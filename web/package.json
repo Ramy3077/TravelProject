@@ -31,7 +31,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.1",
     "fastest-levenshtein": "^1.0.16",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.1",
     "tailwindcss": "^4",
     "tsx": "^4.19.0",
     "typescript": "^5",

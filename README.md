@@ -20,6 +20,20 @@ The same question turned around, at [`/explore`](https://web-production-a9b34.up
 - **Keyboard and touch.** Arrow keys move between cities, Enter opens the trip, `+` `-` `0` zoom and reset, Shift with arrows pans. Drag, pinch and tap work on a phone. The list holds the same cities as the map.
 - **Cost only.** It knows nothing about safety, visas or which routes are flown. Check official travel advice.
 
+## Grand Tour
+
+At `/tour`: give it a budget, a number of days, a starting city and what you care about, and it plans a multi-city trip through Europe. It chooses the cities, their order and the nights in each together, then draws the route beside what each day costs.
+
+![A route from Barcelona to Athens on a map of Europe above a bar for each day's cost, with controls to change each stop](docs/grand-tour.png)
+
+- **Three different trips.** The best match, a slower trip through other cities, and one that spends at most two thirds of the budget. Later trips avoid the area around the earlier ones.
+- **Bend it.** Keep or skip a city, drag to reorder, change nights or slide the budget. The rest re-plans and one sentence says what you gave up and why.
+- **No invented ratings.** The data does not say how interesting a city is, so you choose from what it does hold: size, distance to the sea, latitude, cost and new countries.
+- **Ground travel is modelled, not looked up.** Times and fares come from distance and a stated speed and price per km. No timetable, operator or live fare is checked, and a direct service may not exist.
+- **Shareable and printable.** The trip and every change are in the URL. Print fits on one page, tested up to the longest trip (31 days, 28 cities).
+
+How good is the search? `npm run bench:tour` compares it with exact answers. Method, results and decisions are in [docs/grand-tour.md](docs/grand-tour.md).
+
 ## Check one trip
 
 ![The app estimating a week in Paris from London for two people on a $2,500 budget](docs/screenshot.png)
@@ -74,7 +88,8 @@ API: `POST /api/trips/afford`, `POST /api/trips/estimate`, `GET /api/locations/c
 
 - Costs are estimates from 2019 data, not prices. Cities without their own cost data fall back to the country median or a global default.
 - 1,774 cities have a cost row with gaps, which the engine fills with world averages but still tags as high confidence. The map marks those that matter for the chosen style as rough guesses; the single-trip page does not yet.
-- Every trip is priced as a flight, even between neighbouring cities.
+- Outside Grand Tour, every trip is priced as a flight, even between neighbouring cities.
+- Grand Tour covers 392 European cities. Its ground fares are our assumptions, ferries are not modelled, and its search can miss the best trip.
 - With the CPU slowed 4x and no GPU, dragging the budget runs at about 20 frames a second, not 60.
 - Airfare ignores airline, route competition and how far ahead you book.
 - The rate limit is per instance and resets on restart.

@@ -84,6 +84,7 @@ The question reversed: every city coloured by verdict, on a canvas map plus list
 - `basisOf` (the dot shapes) reads the engine's `factors`, so the map and the single-trip page agree on what is a rough guess.
 - `renderer.ts` draws; `splat.ts` blits dots into a pixel buffer (`drawImage` was about 10x slower without a GPU).
 - `urlState.ts` and `lib/tripLink.ts` own the URL. Both pages read state from it; `/` is `trip-checker.tsx`.
+- The map follows every slider step; the list waits for a pause (`useSettled`), because re-rendering its rows dominated slow frames.
 - Links whose href changes with the form use `prefetch={false}`, or every slider step refetches.
 
 **Route handlers are thin** (~20 lines: rate-limit → zod validate → call engine → map errors → JSON).

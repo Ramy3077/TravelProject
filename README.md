@@ -75,7 +75,7 @@ API: `POST /api/trips/afford`, `POST /api/trips/estimate`, `GET /api/locations/c
 - Costs are estimates from 2019 data, not prices. Cities without their own cost data fall back to the country median or a global default.
 - 1,774 cities have a cost row with gaps, which the engine fills with world averages. Those lines are tagged low confidence and named in both views, but the amounts are still guesses.
 - Every trip is priced as a flight, even between neighbouring cities.
-- With the CPU slowed 4x and no GPU, dragging the budget runs at about 20 frames a second, not 60.
+- With the CPU slowed 4x and no GPU, dragging the budget runs at about 24 frames a second, not 60. The list waits for a pause in dragging so that it does not slow this further.
 - Airfare ignores airline, route competition and how far ahead you book.
 - The rate limit is per instance and resets on restart.
 - FX rates are fixed and go stale until updated.

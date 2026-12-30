@@ -17,7 +17,7 @@ export function Notes({ pace }: { pace: Pace }) {
           <h3>What “best” means</h3>
           <p>Each city gets a match from 0 to 1 on the things you ticked, averaged and then squared so standouts win. A stay earns match × (1 − e<sup>−nights/{PACES[pace].tau}</sup>), so each extra night adds less. New countries add {COUNTRY_BONUS} each if you ticked them, and every hour of travel takes off {HOUR_PENALTY}. The planner looks for the highest total that fits your budget and days, with stops at least {MIN_APART_KM} km apart.</p>
           <p>When you bend a trip, its first cities get a head start of 0.35 on that match, so one change does not replace the lot.</p>
-          <p>It is a fast search, not a proof. On 350 small cases solved exactly, it found the best trip in 96% and lost 0.1% of the score on average.</p>
+          <p>It is a fast search, not a proof. On 434 small cases that we also solved exactly, it found the best trip in 97%, and lost 0.1% of the score on average and 11% at worst. Against a much wider search of all the cities, it lost about 1% on average and 23% once.</p>
         </div>
         <div>
           <h3>Trains, coaches and flights</h3>

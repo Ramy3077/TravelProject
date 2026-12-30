@@ -44,6 +44,14 @@ function checkPlan(plan: Plan, s: TourSettings, bends: Bends): void {
 }
 
 describe('grand tour plans', () => {
+  it('say which living costs are world averages', () => {
+    const { cities } = buildProblem(base, repository);
+    const guessed = (id: string) => cities.find((c) => c.id === id)!.guessed;
+    expect(guessed(find('Barcelona', 'ES'))).toEqual([]);
+    expect(guessed(find('Prague', 'CZ'))).toEqual(['accommodation', 'food', 'getting around']);
+    expect(guessed(cities.find((c) => c.name.startsWith('Besan'))!.id)).toEqual(['accommodation']);
+  });
+
   it('never exceed the budget or the days, whatever is asked (75 random trips, each also bent)', () => {
     const rnd = mulberry32(42);
     const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];

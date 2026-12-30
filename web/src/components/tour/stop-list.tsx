@@ -85,7 +85,7 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
       <LegLine leg={plan.legs[0]} money={money} />
       <ol ref={list}>
         {plan.stops.map((s, i) => {
-          const { id, name, country, coverage } = s.city;
+          const { id, name, country, coverage, guessed } = s.city;
           const kept = bends.pins.includes(id) || bends.nights[id] !== undefined;
           const cost = s.accommodation.point + s.food.point + s.localTransport.point;
           const why = reasons(s, cares, money);
@@ -114,6 +114,9 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
                   {why && <p className="t-why">{why[0].toUpperCase() + why.slice(1)}</p>}
                   {coverage !== 'city' && (
                     <p className="t-weak">{coverage === 'country-fallback' ? `No prices of its own: uses the average for ${country}.` : 'No local prices at all: uses a world average, so treat the cost as a guess.'}</p>
+                  )}
+                  {coverage !== 'global-fallback' && guessed.length > 0 && (
+                    <p className="t-weak">No local price for {guessed.join(' or ')}: uses a world average, so treat it as a guess.</p>
                   )}
                 </div>
                 <div className="t-side">

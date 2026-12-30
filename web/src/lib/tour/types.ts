@@ -42,6 +42,8 @@ export interface TourCity {
   population: number;
   coastKm: number;
   coverage: DataCoverage;
+  /** Living costs with no local figure, filled with a world average. */
+  guessed: string[];
   /** Typical spend per person per night at the chosen style: bed, food and getting around. USD. */
   perDay: number;
 }

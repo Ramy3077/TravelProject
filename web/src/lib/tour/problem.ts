@@ -1,5 +1,6 @@
 import { estimateAccommodation } from '@/lib/engine/accommodation';
 import { coverageConfidence, resolveCost } from '@/lib/engine/cost';
+import { worldAverageLines } from '@/lib/explore/compute';
 import { monthOf } from '@/lib/engine/date';
 import { haversineKm } from '@/lib/engine/distance';
 import { estimateFood } from '@/lib/engine/food';
@@ -149,6 +150,7 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
       population: geo.population[i],
       coastKm: geo.coastKm[i],
       coverage: resolveCost(ctx, id, c.iso2).coverage,
+      guessed: worldAverageLines(c, settings.tier, ctx),
       perDay: sum(stayCost(ctx, c, settings, 10, 10)) / 10 / settings.travellers,
     };
   });

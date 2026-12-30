@@ -91,21 +91,27 @@ function frame(points: Point[], aspect: number, wide: boolean, small: boolean): 
 
 interface Label { x: number; y: number; anchor: 'start' | 'end' | 'middle'; hide?: boolean }
 
-/** Puts each name where it covers the fewest others: right, left, above or below its dot. */
+/** Puts each name where it covers the fewest others: beside, above, below or at a corner of its dot. */
 function placeLabels(stops: { at: Point; name: string; size: number }[], lines: Point[][], unit: number, nights: boolean, view: Box): Label[] {
   const taken: Box[] = stops.map(({ at }) => ({ x: at[0] - 9 * unit, y: at[1] - 9 * unit, w: 18 * unit, h: 18 * unit }));
   const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const outside = (b: Box) => (b.x < view.x + 4 * unit || b.y < view.y + 4 * unit || b.x + b.w > view.x + view.w - 4 * unit || b.y + b.h > view.y + view.h - 4 * unit ? 1e5 : 0);
   return stops.map(({ at: [x, y], name, size }) => {
-    const w = name.length * size * 0.56 * unit;
+    const w = name.length * size * 0.64 * unit;
     const h = size * (nights ? 2.15 : 1.2) * unit;
     const gap = 14 * unit;
+    const near = 7 * unit;
     const line = size * 0.92 * unit; // first baseline
     const options: [Label, Box][] = [
       [{ x: x + gap, y: y - h / 2 + line, anchor: 'start' }, { x: x + gap, y: y - h / 2, w, h }],
       [{ x: x - gap, y: y - h / 2 + line, anchor: 'end' }, { x: x - gap - w, y: y - h / 2, w, h }],
       [{ x, y: y - gap - h + line, anchor: 'middle' }, { x: x - w / 2, y: y - gap - h, w, h }],
       [{ x, y: y + gap + line, anchor: 'middle' }, { x: x - w / 2, y: y + gap, w, h }],
+      // Corners, for crowded stretches.
+      [{ x: x + near, y: y - near - h + line, anchor: 'start' }, { x: x + near, y: y - near - h, w, h }],
+      [{ x: x - near, y: y - near - h + line, anchor: 'end' }, { x: x - near - w, y: y - near - h, w, h }],
+      [{ x: x + near, y: y + near + line, anchor: 'start' }, { x: x + near, y: y + near, w, h }],
+      [{ x: x - near, y: y + near + line, anchor: 'end' }, { x: x - near - w, y: y + near, w, h }],
     ];
     let best = options[0];
     let least = Infinity;
@@ -113,7 +119,7 @@ function placeLabels(stops: { at: Point; name: string; size: number }[], lines: 
     for (const o of options) {
       const crossed = lines.reduce((n, l) => n + l.filter((p) => p[0] > o[1].x && p[0] < o[1].x + w && p[1] > o[1].y && p[1] < o[1].y + h).length, 0);
       const over = taken.reduce((n, b) => n + overlap(o[1], b), 0) / (unit * unit);
-      const bad = over + crossed * 25 + outside(o[1]);
+      const bad = 3 * over + crossed * 25 + outside(o[1]);
       if (bad < least - 1) [best, least, covers] = [o, bad, over];
     }
     // No room for this name: the number stays, and the list has the rest.

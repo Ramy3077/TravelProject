@@ -179,3 +179,10 @@
     line-height: 1.5;
   }
 }
+/* Budget slider: a thumb big enough for a finger, and no vertical-scroll fights. */
+.budget-slider {
+  height: 2.75rem;
+  accent-color: var(--primary);
+  cursor: pointer;
+  touch-action: pan-y;
+}

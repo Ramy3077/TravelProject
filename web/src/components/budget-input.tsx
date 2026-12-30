@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CURRENCIES, symbolOf, type DisplayCurrency } from '@/lib/currency';
+import { CURRENCIES, maxBudget, symbolOf, type DisplayCurrency } from '@/lib/currency';
 
 interface BudgetInputProps {
   value: number | '';
@@ -35,9 +35,10 @@ export function BudgetInput({ value, onChange, currency, onCurrencyChange, id }:
           id={id}
           type="number"
           min={0}
+          max={maxBudget(currency)}
           inputMode="numeric"
           value={value}
-          onChange={(e) => onChange(e.target.value === '' ? '' : Math.max(0, Number(e.target.value)))}
+          onChange={(e) => onChange(e.target.value === '' ? '' : Math.min(maxBudget(currency), Math.max(0, Number(e.target.value))))}
           placeholder="e.g. 1500"
           className="w-full px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all placeholder:italic placeholder:text-muted-foreground/60"
         />

@@ -2,22 +2,20 @@
 
 import React from 'react';
 import { Plane, Hotel, Utensils, Bus, Info } from 'lucide-react';
-import type { Confidence, EstimateResult } from '@/lib/api/tripApi';
+import type { EstimateResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-
+import { CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-const confidenceConfig: Record<Confidence, { color: string; label: string }> = {
-  high: { color: 'bg-green-100 text-green-800 border-green-200', label: 'High' },
-  medium: { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', label: 'Medium' },
-  low: { color: 'bg-orange-100 text-orange-800 border-orange-200', label: 'Low' },
-};
-
-export function TripCostBreakdown({ estimate, currency }: { estimate: EstimateResult; currency: DisplayCurrency }) {
+export function TripCostBreakdown({ estimate, destination, currency }: {
+  estimate: EstimateResult;
+  destination: string;
+  currency: DisplayCurrency;
+}) {
   const fmt = (n: number) => formatUsd(n, currency);
   const { breakdown, factors, metadata, nights, days } = estimate;
 
@@ -46,7 +44,7 @@ export function TripCostBreakdown({ estimate, currency }: { estimate: EstimateRe
       <div className="space-y-3">
         {sections.map((section) => {
           const Icon = section.icon;
-          const conf = confidenceConfig[section.cost.confidence];
+          const conf = CONFIDENCE_STYLE[section.cost.confidence];
           return (
             <div key={section.label} className="flex items-center gap-4 p-4 bg-accent/50 rounded-lg border border-border">
               <div className={`p-3 ${section.bg} rounded-lg`}>
@@ -69,6 +67,7 @@ export function TripCostBreakdown({ estimate, currency }: { estimate: EstimateRe
       </div>
 
       <div className="pt-4 border-t border-border space-y-1.5 text-xs text-muted-foreground">
+        <p>{livingCostNote(destination, factors)}</p>
         <p>
           {seasonNote} · transport is modelled, not a live quote.
         </p>

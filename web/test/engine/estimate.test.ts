@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLOBAL_DEFAULT_COST } from '@/lib/engine/cost';
 import { estimateTrip } from '@/lib/engine/estimate';
 import { EngineError } from '@/lib/engine/errors';
 import { ALL_TIERS } from '@/lib/engine/tiers';
@@ -71,6 +72,38 @@ describe('estimateTrip', () => {
     const r = estimateTrip(trip('balanced'), makeContext({ costs: {} }));
     expect(r.factors.dataCoverage).toBe('global-fallback');
     expect(r.breakdown.food.confidence).toBe('low');
+  });
+
+  it('tags only the line filled with a world average as low, and names it', () => {
+    const paris = { foodDaily: 30, transitDaily: null, accLow: null, accMid: 120, dataQuality: 1 };
+    const gappy = makeContext({ costs: { [PARIS.id]: paris } });
+    const complete = makeContext({
+      costs: { [PARIS.id]: { ...paris, transitDaily: GLOBAL_DEFAULT_COST.transitDaily, accLow: GLOBAL_DEFAULT_COST.accLow } },
+    });
+
+    const balanced = estimateTrip(trip('balanced'), gappy);
+    expect(balanced.breakdown.accommodation.confidence).toBe('high');
+    expect(balanced.breakdown.food.confidence).toBe('high');
+    expect(balanced.breakdown.localTransport.confidence).toBe('low');
+    expect(balanced.breakdown.total.confidence).toBe('low');
+    expect(balanced.factors.worldAverageLines).toEqual(['localTransport']);
+
+    // The missing budget-tier rate only matters at the budget tier.
+    const budget = estimateTrip(trip('budget'), gappy);
+    expect(budget.breakdown.accommodation.confidence).toBe('low');
+    expect(budget.factors.worldAverageLines).toEqual(['accommodation', 'localTransport']);
+
+    // Confidence only: the amounts are what the same figures would give as local data.
+    expect(budget.breakdown.total.point).toBe(estimateTrip(trip('budget'), complete).breakdown.total.point);
+  });
+
+  it('tags a gap in a country median as low too', () => {
+    const r = estimateTrip(trip('balanced'), makeContext({
+      costs: {},
+      countryMedians: { FR: { foodDaily: null, transitDaily: 6, accLow: 50, accMid: 100, dataQuality: null } },
+    }));
+    expect(r.breakdown.food.confidence).toBe('low');
+    expect(r.breakdown.localTransport.confidence).toBe('medium');
   });
 
   it('throws a typed error for an unknown city', () => {

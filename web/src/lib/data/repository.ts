@@ -10,12 +10,16 @@ import metaJson from './generated/meta.json';
 // + Supabase Postgres entirely: the data is static reference data shipped with
 // the app, loaded once into memory on the server. No DB connection, no pausing,
 // no credentials. `import 'server-only'` guarantees this (and the ~1.4 MB of
-// JSON) never leaks into the client bundle.
+// JSON) never leaks into the client bundle. The map on /explore needs every city
+// in the browser, so it downloads a packed copy from /api/explore/dataset.
 
 const cities = citiesJson as unknown as CityRecord[];
 const costs = costsJson as unknown as Record<string, CostRecord>;
 const countryMedians = countryMediansJson as unknown as Record<string, CostRecord>;
 const meta = metaJson as unknown as DatasetMeta;
+
+/** Every city, largest population first. */
+export const allCities: readonly CityRecord[] = cities;
 
 const cityById = new Map<string, CityRecord>(cities.map((c) => [c.id, c]));
 const cityCostList = cities.filter((c) => costs[c.id] !== undefined);

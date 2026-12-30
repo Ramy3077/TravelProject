@@ -1,5 +1,5 @@
 import { estimateAccommodation } from './accommodation';
-import { coverageConfidence, resolveCost } from './cost';
+import { lineConfidence, resolveCost, type CostField } from './cost';
 import { monthOf, nightsBetween } from './date';
 import { haversineKm } from './distance';
 import { EngineError } from './errors';
@@ -7,11 +7,13 @@ import { estimateFood } from './food';
 import { estimateLocalTransport } from './localTransport';
 import { sumRanges } from './money';
 import { seasonality } from './seasonality';
+import { TIERS } from './tiers';
 import { estimateTransport } from './transport';
-import type { DataContext, EstimateInput, EstimateResult } from './types';
+import type { DataContext, EstimateInput, EstimateResult, LivingCostLine } from './types';
 
 // 1.1.0: distance-band (non-linear) transport model + CPI-adjusted cost data.
-export const MODEL_VERSION = '1.1.0';
+// 1.2.0: a line priced from a world average is always low confidence. Amounts unchanged.
+export const MODEL_VERSION = '1.2.0';
 
 /**
  * The heart of the app: build a transparent, uncertainty-aware cost breakdown.
@@ -35,15 +37,20 @@ export function estimateTrip(input: EstimateInput, ctx: DataContext): EstimateRe
 
   const distanceKm = haversineKm(origin.lat, origin.lon, dest.lat, dest.lon);
 
-  const { cost, coverage } = resolveCost(ctx, dest.id, dest.iso2);
-  const dbConfidence = coverageConfidence(coverage);
+  const { cost, coverage, isWorldAverage } = resolveCost(ctx, dest.id, dest.iso2);
+  const fieldOf: Record<LivingCostLine, CostField> = {
+    accommodation: TIERS[tier].accomKey,
+    food: 'foodDaily',
+    localTransport: 'transitDaily',
+  };
+  const confidence = (line: LivingCostLine) => lineConfidence(coverage, isWorldAverage(fieldOf[line]));
 
   const season = seasonality(monthOf(input.startDate), dest.lat);
 
   const transport = estimateTransport(distanceKm, travellers, tier, season.multiplier);
-  const accommodation = estimateAccommodation(cost, nights, travellers, tier, season.multiplier, dbConfidence);
-  const food = estimateFood(cost, days, travellers, tier, dbConfidence);
-  const localTransport = estimateLocalTransport(cost, days, travellers, tier, dbConfidence);
+  const accommodation = estimateAccommodation(cost, nights, travellers, tier, season.multiplier, confidence('accommodation'));
+  const food = estimateFood(cost, days, travellers, tier, confidence('food'));
+  const localTransport = estimateLocalTransport(cost, days, travellers, tier, confidence('localTransport'));
   const total = sumRanges([transport, accommodation, food, localTransport]);
 
   const meta = ctx.meta();
@@ -58,6 +65,7 @@ export function estimateTrip(input: EstimateInput, ctx: DataContext): EstimateRe
       seasonality: season,
       tier,
       dataCoverage: coverage,
+      worldAverageLines: (Object.keys(fieldOf) as LivingCostLine[]).filter((line) => isWorldAverage(fieldOf[line])),
     },
     metadata: {
       dataSource: meta.inflationAdjusted

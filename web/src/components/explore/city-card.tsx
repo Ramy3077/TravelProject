@@ -73,6 +73,7 @@ export function CityCard({ city, input, budgetUsd, currency, ctx, href, onClose 
       <p className="text-xs text-muted-foreground">
         {livingCostNote(city.name, factors)}{' '}
         {factors.distanceKm.toLocaleString('en-GB')} km away, {factors.seasonality.label === 'off' ? 'off-peak' : factors.seasonality.label} season.
+        Safety, visas and real routes are not checked.
       </p>
       <Link href={href} prefetch={false} className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90">
         See the full trip verdict <ArrowRight className="size-4" />

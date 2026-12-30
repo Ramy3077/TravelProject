@@ -140,9 +140,14 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           />
         </div>
 
+        <p className="text-sm">
+          <strong>Cost only.</strong> Safety, visas and whether a flight route exists are not considered. Check official travel
+          advice before you choose.
+        </p>
+
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">
-            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-26.5rem))] rounded-xl border border-border shadow-sm bg-[#e8f0f5]">
+            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-28.75rem))] rounded-xl border border-border shadow-sm bg-[#e8f0f5]">
               <WorldMap scene={scene} initialView={state.view} onView={onView} onSelect={pickOnMap} onOpen={open}>
                 {!scene && (
                   <div role="status" className="absolute inset-0 grid place-items-center pointer-events-none">
@@ -233,10 +238,6 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           <strong>Estimates, not live prices.</strong> They come from a 2019 cost-of-living dataset adjusted for inflation, plus
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
-        </p>
-        <p>
-          This looks at cost only. It does not know about safety, visas or whether a route is flown, so check official travel
-          advice before planning around a result.
         </p>
         <p>Map: Natural Earth, Equal Earth projection.</p>
       </footer>

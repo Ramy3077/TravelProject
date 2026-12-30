@@ -4,7 +4,7 @@ import { sumRanges, weakestConfidence } from '@/lib/engine/money';
 import { seasonality } from '@/lib/engine/seasonality';
 import type { DataContext } from '@/lib/engine/types';
 
-import { optimise, type Route, type Rules } from './optimise';
+import { leastNights, optimise, type Route, type Rules } from './optimise';
 import { flightHop } from './ground';
 import { TOUR_GEO, homeHop, isHome, originNode, pairIndex, stayCost, stopHop, type Problem } from './problem';
 import type { Bends, DayCost, Leg, Outcome, Pace, Plan, Stop, TourSettings } from './types';
@@ -115,6 +115,8 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
   const at = (id: string) => p.indexOf.get(id);
   const idx = (ids: readonly string[]) => [...new Set(ids.map(at).filter((i): i is number => i !== undefined))];
   const bans = new Set(idx(bends.bans));
+  const self = at(p.origin.id);
+  if (self !== undefined) bans.add(self); // home is where the trip starts, never a stop
   const order = bends.order ? idx(bends.order).filter((i) => !bans.has(i)) : null;
   const fixedNights = new Map<number, number>();
   for (const [id, n] of Object.entries(bends.nights)) {
@@ -146,8 +148,23 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
   // An island has too few neighbours by land to build a trip around.
   const isolated = (i: number) => allowed.reduce((c, j) => c + (p.hopCost[i * n + j] < Infinity ? 1 : 0), 0) < FEW_NEIGHBOURS;
   let bent = bentProblem(p, ordered ?? pins.filter(isolated), ordered ?? allowed, home);
+  /** Shorter stays than the pace asks for, before giving up on what the traveller fixed. */
+  const squeeze = (r: Rules): Route | null => {
+    for (let least = leastNights(p, r.pins?.length ?? 0); least >= 1; least--) {
+      const found = optimise(bent, { ...r, least });
+      if (found) return found;
+    }
+    return null;
+  };
+  let route: Route | null = null;
+  const loose = pins.filter((i) => !fixedNights.has(i));
+  if (!ordered && loose.length > 0) {
+    // If the best trip has the kept cities anyway, keeping them must change nothing.
+    const free = optimise(bent, { ...rules, pins: [...fixedNights.keys()], width: fixedNights.size > 1 ? 12 : undefined });
+    if (free && loose.every((i) => free.stops.includes(i))) route = free;
+  }
   // A hand-made order keeps every city if the money allows; only then may some drop out.
-  let route = (ordered ? optimise(bent, { ...rules, pins: ordered }) : null) ?? optimise(bent, rules);
+  route ??= (ordered ? squeeze({ ...rules, pins: ordered }) : null) ?? (rules.fixedNights ? squeeze(rules) : optimise(bent, rules));
   if (!route && !ordered && pins.length > 1) {
     // The must-see cities cannot be joined over land: let any of them be flown to.
     bent = bentProblem(p, pins, allowed, home);
@@ -171,6 +188,8 @@ export const VARIANTS: { name: string; what: string }[] = [
   { name: 'Slower, elsewhere', what: 'Longer stays, none of the same cities' },
   { name: 'Money left over', what: 'Two thirds of the budget, a third set of cities' },
 ];
+/** Nothing is slower than slow, so there the second trip only goes elsewhere. */
+export const variantName = (v: Variant, pace: Pace): string => (v === 1 && pace === 'slow' ? 'Elsewhere' : VARIANTS[v].name);
 const SLOWER: Record<Pace, Pace> = { quick: 'steady', steady: 'slow', slow: 'slow' };
 const THRIFTY = 0.66;
 /** Another trip may not stop this close to a city in an earlier one. */

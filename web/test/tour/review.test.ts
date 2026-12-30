@@ -3,7 +3,7 @@ import { repository } from '@/lib/data/repository';
 import { flightHop } from '@/lib/tour/ground';
 import { haversineKm } from '@/lib/engine/distance';
 import { costOf } from '@/lib/tour/optimise';
-import { planTrip } from '@/lib/tour/plan';
+import { planTrip, variantName } from '@/lib/tour/plan';
 import { Planner } from '@/lib/tour/planner';
 import { buildProblem, stopHop } from '@/lib/tour/problem';
 import { NO_BENDS, type Bends, type Outcome, type Plan, type TourSettings } from '@/lib/tour/types';
@@ -33,6 +33,11 @@ describe('trains', () => {
       });
     });
   });
+});
+
+it('calls the second trip slower only when it is', () => {
+  expect(variantName(1, 'steady')).toBe('Slower, elsewhere');
+  expect(variantName(1, 'slow')).toBe('Elsewhere');
 });
 
 describe('bending', () => {

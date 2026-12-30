@@ -2,7 +2,7 @@ import { resolveCost } from '@/lib/engine/cost';
 import type { DataContext } from '@/lib/engine/types';
 import { avoidFor, planTrip, variantSettings, type Variant } from './plan';
 import { TOUR_GEO, buildProblem, displayName, type Problem } from './problem';
-import { NO_BENDS, type Bends, type Outcome, type TourSettings } from './types';
+import { NO_BENDS, type Bends, type Outcome, type Plan, type TourSettings } from './types';
 
 export interface TourRequest {
   settings: TourSettings;
@@ -18,6 +18,17 @@ export interface TourAnswer {
 
 export const isBent = (b: Bends): boolean =>
   b.pins.length > 0 || b.bans.length > 0 || b.order !== null || Object.keys(b.nights).length > 0;
+
+/** Whether a trip already is what these changes ask for. */
+function satisfies(plan: Plan, b: Bends): boolean {
+  const nights = new Map(plan.stops.map((s) => [s.city.id, s.nights]));
+  return (
+    b.pins.every((id) => nights.has(id)) &&
+    !b.bans.some((id) => nights.has(id)) &&
+    Object.entries(b.nights).every(([id, n]) => nights.get(id) === n) &&
+    (b.order === null || b.order.join() === [...nights.keys()].join())
+  );
+}
 
 /** Answers requests, remembering the last settings so that a pin or a drag re-plans one trip, not three. */
 export class Planner {
@@ -41,7 +52,7 @@ export class Planner {
     const p = this.problems[variant];
     const offer = this.offers[variant];
     const original = offer.ok ? offer.plan.stops.map((s) => s.city.id) : [];
-    const active = isBent(bends) ? planTrip(p, this.ctx, bends, avoidFor(p, this.offers.slice(0, variant)), original) : offer;
+    const active = isBent(bends) && !(offer.ok && satisfies(offer.plan, bends)) ? planTrip(p, this.ctx, bends, avoidFor(p, this.offers.slice(0, variant)), original) : offer;
     return { offers: this.offers, active };
   }
 }

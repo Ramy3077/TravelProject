@@ -26,6 +26,8 @@ export interface Rules {
   /** Visit only these, in this order. Unpinned ones may be skipped. */
   order?: readonly number[] | null;
   fixedNights?: ReadonlyMap<number, number>;
+  /** Fewest nights in a stop, when shorter than the pace asks for. */
+  least?: number;
   /** Labels kept per (nights, city). */
   width?: number;
   /** Turns off the screening, for benchmarks. */
@@ -140,7 +142,7 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
   const budget = rules.budget ?? p.settings.budget;
   const pins = new Set(rules.pins ?? []);
   const fixed = rules.fixedNights;
-  const least = leastNights(p, pins.size);
+  const least = Math.min(rules.least ?? Infinity, leastNights(p, pins.size));
   // On a long route every city has many places to go, so only the shortlist is tried.
   const pool = start.stops.length > 8 && rules.allowed.length > SCREEN_ABOVE ? screen(p, rules.allowed, [...pins], budget) : rules.allowed;
   let best = start;
@@ -249,7 +251,7 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
   if (pool.length === 0 || N < 1) return null;
 
   const tau = PACES[p.settings.pace].tau;
-  const least = leastNights(p, pinCount);
+  const least = Math.min(rules.least ?? Infinity, leastNights(p, pinCount));
   const cap = pool.length <= 12 ? N : Math.min(N, LONGEST_STAY);
   const worth = Float64Array.from({ length: N + 1 }, (_, n) => nightsWorth(n, tau));
   const newCountry = p.settings.cares.includes('borders') ? COUNTRY_BONUS : 0;

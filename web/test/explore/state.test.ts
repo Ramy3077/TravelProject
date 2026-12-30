@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { affordInputSchema } from '@/lib/validation/schemas';
-import { toUsd } from '@/lib/currency';
+import { CURRENCIES, convertBudget, isBudget, maxBudget, toUsd } from '@/lib/currency';
 import { SLIDER_STEPS, budgetAt, positionOf } from '@/lib/explore/budgetScale';
 import { exploreQuery, parseExplore, type ExploreState } from '@/lib/explore/urlState';
 import { clampEnd, isRealDate, parseTrip, tripHref } from '@/lib/tripLink';
@@ -53,6 +53,24 @@ describe('trip link', () => {
       travellers: back.people, tier: back.style, budget: toUsd(back.budget!, back.cur!),
     };
     expect(affordInputSchema.safeParse(request).success).toBe(true);
+  });
+
+  it.each(CURRENCIES)('accepts a %s budget only if the API will', (cur) => {
+    const request = { originCityId: 'a', destinationCityId: 'b', startDate: '2027-02-10', endDate: '2027-02-15', travellers: 2, tier: 'balanced' };
+    const top = maxBudget(cur);
+    expect(parse(`budget=${top}&cur=${cur}`).trip.budget).toBe(top);
+    expect(affordInputSchema.safeParse({ ...request, budget: toUsd(top, cur) }).success).toBe(true);
+    for (const b of [top + 1, 1e-320]) expect(parse(`budget=${b}&cur=${cur}`).trip.budget).toBe(1500);
+    for (const from of CURRENCIES) expect(isBudget(convertBudget(maxBudget(from), from, cur), cur)).toBe(true);
+  });
+
+  it('ignores start dates too early for a date box or too late for four-digit years', () => {
+    for (const start of ['0000-01-01', '2019-12-31', '2100-01-01', '9999-12-31']) {
+      expect(parse(`start=${start}`).trip, start).toEqual(parse('').trip);
+    }
+    const last = parse('start=2099-12-31&end=2100-01-30');
+    expect(last.trip.end).toBe('2100-01-30');
+    expect(parse(exploreQuery(last))).toEqual(last);
   });
 
   it('keeps trips between 1 and 30 nights', () => {

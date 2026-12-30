@@ -1,7 +1,7 @@
 import { addDays, nightsBetween } from '@/lib/engine/date';
 import type { Tier } from '@/lib/engine/types';
-import { CURRENCIES, type DisplayCurrency } from '@/lib/currency';
-import { MAX_BUDGET, MAX_NIGHTS, MAX_TRAVELLERS } from '@/lib/limits';
+import { CURRENCIES, DEFAULT_CURRENCY, isBudget, type DisplayCurrency } from '@/lib/currency';
+import { MAX_NIGHTS, MAX_START, MAX_TRAVELLERS, MIN_START } from '@/lib/limits';
 
 // The trip inputs both views keep in the URL. Parsing never throws: a bad or
 // missing value becomes null and the page falls back to its default.
@@ -29,6 +29,8 @@ export function isRealDate(s: string | null): s is string {
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
 }
 
+export const isStartDate = (s: string | null): s is string => isRealDate(s) && s >= MIN_START && s <= MAX_START;
+
 /** The end date moved, if needed, so the trip is 1 to 30 nights. */
 export function clampEnd(start: string, end: string): string {
   const nights = nightsBetween(start, end);
@@ -39,12 +41,12 @@ const number = (s: string | null): number => (s === null || s.trim() === '' ? Na
 const cityId = (s: string | null): string | null => (s && /^[\w-]{1,32}$/.test(s) ? s : null);
 
 export function parseTrip(p: Params): { [K in keyof TripParams]: TripParams[K] | null } & { to: string | null } {
-  const start = isRealDate(p.get('start')) ? p.get('start')! : null;
+  const start = isStartDate(p.get('start')) ? p.get('start')! : null;
   const end = isRealDate(p.get('end')) ? p.get('end')! : null;
   const people = number(p.get('people'));
   const budget = number(p.get('budget'));
   const style = p.get('style') as Tier;
-  const cur = p.get('cur') as DisplayCurrency;
+  const cur = CURRENCIES.find((c) => c === p.get('cur')) ?? null;
   return {
     from: cityId(p.get('from')),
     to: cityId(p.get('to')),
@@ -52,8 +54,8 @@ export function parseTrip(p: Params): { [K in keyof TripParams]: TripParams[K] |
     end: start && end ? clampEnd(start, end) : null,
     people: Number.isInteger(people) && people >= 1 && people <= MAX_TRAVELLERS ? people : null,
     style: TIERS.includes(style) ? style : null,
-    budget: budget > 0 && budget <= MAX_BUDGET ? budget : null,
-    cur: CURRENCIES.includes(cur) ? cur : null,
+    budget: isBudget(budget, cur ?? DEFAULT_CURRENCY) ? budget : null,
+    cur,
   };
 }
 

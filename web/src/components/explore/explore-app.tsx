@@ -4,7 +4,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } fr
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
-import { FX, convert, toUsd, type DisplayCurrency } from '@/lib/currency';
+import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
 import { VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
 import type { Scene } from '@/lib/explore/renderer';
@@ -116,7 +116,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     />
   );
 
-  const changeCurrency = (cur: DisplayCurrency) => patchTrip({ cur, budget: Math.max(1, convert(trip.budget, trip.cur, cur)) });
+  const changeCurrency = (cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) });
   const tripUrl = state.city ? hrefFor(state.city) : tripBase;
   const filtered = Boolean(region || minPopulation || search) || data !== 'all' || filters.verdicts.includes(false);
 

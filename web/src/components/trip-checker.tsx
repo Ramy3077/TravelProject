@@ -13,7 +13,7 @@ import { BudgetInput } from '@/components/budget-input';
 import { AffordabilityVerdict } from '@/components/affordability-verdict';
 import { WhatToCut } from '@/components/what-to-cut';
 import { TripCostBreakdown } from '@/components/trip-cost-breakdown';
-import { DEFAULT_CURRENCY, FX, convert, toUsd, type DisplayCurrency } from '@/lib/currency';
+import { DEFAULT_CURRENCY, FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import { assessAfford, type AffordResult, type City, type Lever, type Tier } from '@/lib/api/tripApi';
 import { parseTrip, tripHref, tripQuery, type TripParams } from '@/lib/tripLink';
 
@@ -131,7 +131,7 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
   }, [result]);
 
   const changeCurrency = (next: DisplayCurrency) => {
-    if (typeof budget === 'number') setBudget(convert(budget, currency, next));
+    if (typeof budget === 'number') setBudget(convertBudget(budget, currency, next));
     setCurrency(next);
   };
 

@@ -7,7 +7,7 @@ import { addDays, nightsBetween } from '@/lib/engine/date';
 import type { Tier } from '@/lib/engine/types';
 import type { City } from '@/lib/api/tripApi';
 import { MAX_NIGHTS, MAX_TRAVELLERS } from '@/lib/limits';
-import { clampEnd, isRealDate, type TripParams } from '@/lib/tripLink';
+import { clampEnd, isStartDate, type TripParams } from '@/lib/tripLink';
 
 const STYLES: [Tier, string][] = [['budget', 'Budget'], ['balanced', 'Balanced'], ['comfort', 'Comfort']];
 const field = 'w-full h-12 px-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20';
@@ -32,8 +32,8 @@ function DateField({ id, label, value, min, max, onCommit }: {
         max={max}
         onChange={(e) => {
           const v = e.target.value;
-          // Typing a year passes through 0002, 0020, 0202: wait for a full one.
-          if (isRealDate(v) && v >= '2020-01-01' && v < '2100-01-01') {
+          // Typing a year passes through 0002, 0020, 0202: wait for a plausible one.
+          if (isStartDate(v)) {
             setDraft(null);
             onCommit(v);
           } else {

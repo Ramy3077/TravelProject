@@ -12,7 +12,7 @@ Each city gets a match from 0 to 1: the average of the things the traveller tick
 | Cheap days | the engine's cost per person per day |
 | New countries | each country on the route, counted once |
 
-A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus 0.2 for each new country if ticked, minus 0.03 for each hour of travel. τ is 1.6, 2.6 or 4.5 for a quick, steady or slow pace, with at least 1, 2 or 3 nights a stop. Stops are at least 90 km apart. The total must fit the budget and the days.
+A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus 0.2 for each new country if ticked, minus 0.03 for each hour of travel. τ is 1.6, 2.6 or 4.5 for a quick, steady or slow pace, with at least 1, 2 or 3 nights a stop. A fixed stay or a hand-made order may shorten the others below that. Stops are at least 90 km apart. The total must fit the budget and the days.
 
 These weights are judgement, not data. They live in `web/src/lib/tour/objective.ts`.
 
@@ -24,16 +24,17 @@ The search is fast, not a proof. Results from `npm run bench:tour`:
 
 | Compared with | Cases | Best found | Mean loss | Worst loss |
 |---|---|---|---|---|
-| Brute force, small cases (seeds 1, 2) | 434 | 420 (97%) | 0.1% | 11% |
-| A much wider search, all cities (seeds 1 to 3) | 57 | 45 (79%) | 0.8% | 23% |
+| Brute force, small cases (seeds 1, 2) | 424 | 409 (96%) | 0.1% | 11% |
+| A much wider search, all cities (seeds 1 to 3) | 84 | 71 (85%) | 0.6% | 23% |
 
-In 83 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed. The 23% loss was a trip where only "New countries" was ticked: it found another cluster of small countries.
+In 81 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed. The 23% loss was a trip where only "New countries" was ticked: it found another cluster of small countries.
 
 One search takes about 60 ms. A page load needs up to three plus the bends. In headless Chromium the default three trips took 0.3 to 0.4 s in the worker. The slowest setting found, 31 days at a quick pace with flights allowed, took 1.5 to 1.9 s, which misses the one-second target.
 
 ## Decisions
 
 - **Ground travel is an assumption.** Train: $9 + $0.13 a km at 130 km/h. Coach: $5 + $0.06 a km at 70 km/h. Each adds 20% for detours and 45 minutes, and no journey runs over 9 hours. The range shown is −30% to +50%. We found no open fare data to check these against.
+- **No trains across four countries' borders.** Albania, North Macedonia, Kosovo and Greece have no regular international passenger trains (checked December 2026), so journeys there go by coach. Elsewhere the model is generous: Zagreb to Split comes out near 3 hours, against more than 6 in reality.
 - **Distances follow land.** They come from the shortest path over a 6 km land grid, with the Channel Tunnel, the Danish and Swedish bridges and the Messina train ferry added by hand. Other ferries are missing, so islands are reached by air.
 - **Flights use the engine's fare,** half the return each way.
 - **Bending keeps the trip recognisable.** Cities already on the route get a head start of 0.35 in match. Without it, skipping one city replaced the whole trip.

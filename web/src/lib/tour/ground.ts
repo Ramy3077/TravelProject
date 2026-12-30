@@ -24,11 +24,12 @@ export const GROUND = {
 
 /**
  * Countries with no regular passenger train across any border: Albania, North
- * Macedonia and Kosovo (seat61.com and everyrail.com, checked December 2026).
- * Journeys into and out of them go by coach. Everywhere else a train is assumed,
- * which is generous: the rest of the Balkans has very few.
+ * Macedonia, Kosovo and Greece (seat61.com, everyrail.com and greekreporter.com,
+ * checked December 2026; Greece may regain Sofia in 2027). Journeys into and out
+ * of them go by coach. Everywhere else a train is assumed, which is generous:
+ * the rest of the Balkans has very few.
  */
-const NO_TRAINS_ABROAD = ['AL', 'MK', 'XK'];
+const NO_TRAINS_ABROAD = ['AL', 'MK', 'XK', 'GR'];
 export const trainsCross = (a: string, b: string): boolean => a === b || !(NO_TRAINS_ABROAD.includes(a) || NO_TRAINS_ABROAD.includes(b));
 
 /** Door-to-door time for a flight: airports at both ends, then cruising. */

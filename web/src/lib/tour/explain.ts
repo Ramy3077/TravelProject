@@ -81,7 +81,7 @@ export function explain(before: Outcome | null, after: Outcome, change: Change, 
       if (same) return `${change.name} was already the best use of your nights, so nothing moved.`;
       const paid = d.lost.length ? `cost you ${some(d.lost)}` : cut.length ? `took nights from ${some(cut)}` : 'changed the order';
       const extra = d.won.filter((n) => n !== change.name);
-      return `Keeping ${change.name} ${paid}${extra.length ? ` and brought in ${some(extra)}` : ''}, because there are only ${count(b.days.length - 1, 'night')} to share, ${price}.`;
+      return `Keeping ${change.name} ${paid}${extra.length ? ` and brought in ${some(extra)}` : ''}, because your budget and ${count(b.days.length - 1, 'night')} have to cover everything, ${price}.`;
     }
     case 'order': {
       const swap = d.lost.length ? `In this order the budget no longer covers ${some(d.lost)}` : 'Your order is set';

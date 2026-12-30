@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { repository } from '@/lib/data/repository';
+import { explain } from '@/lib/tour/explain';
 import { flightHop } from '@/lib/tour/ground';
 import { haversineKm } from '@/lib/engine/distance';
 import { costOf } from '@/lib/tour/optimise';
@@ -28,7 +29,7 @@ const shape = (p: Plan) => p.stops.map((x) => [x.city.id, x.nights]);
 describe('trains', () => {
   it('are never offered across borders that no passenger train crosses', () => {
     const p = buildProblem(base, repository);
-    const cut = ['AL', 'MK', 'XK'];
+    const cut = ['AL', 'MK', 'XK', 'GR'];
     p.cities.forEach((a, i) => {
       p.cities.forEach((b, j) => {
         if (i < j && a.iso2 !== b.iso2 && (cut.includes(a.iso2) || cut.includes(b.iso2))) expect(stopHop(p, i, j)?.mode ?? 'none').not.toBe('train');
@@ -40,6 +41,15 @@ describe('trains', () => {
 it('calls the second trip slower only when it is', () => {
   expect(variantName(1, 'steady')).toBe('Slower, elsewhere');
   expect(variantName(1, 'slow')).toBe('Elsewhere');
+});
+
+it('does not blame the nights alone when a kept city pushes others out', () => {
+  const planner = new Planner(repository);
+  const s = { ...base, budget: 3200 };
+  const before = planner.answer({ settings: s, variant: 0, bends: NO_BENDS }).active;
+  const after = planner.answer({ settings: s, variant: 0, bends: { ...NO_BENDS, pins: [find('Vienna', 'AT')] } }).active;
+  const line = explain(before, after, { kind: 'pin', name: 'Vienna' }, (n) => `$${Math.round(n)}`)!;
+  expect(line).toContain('your budget and 13 nights');
 });
 
 describe('bending', () => {

@@ -24,7 +24,7 @@ The same question turned around, at [`/explore`](https://web-production-a9b34.up
 
 At `/tour`: give it a budget, a number of days, a starting city and what you care about, and it plans a multi-city trip through Europe. It chooses the cities, their order and the nights in each together, then draws the route beside what each day costs.
 
-![A route from Barcelona to Athens on a map of Europe above a bar for each day's cost, with controls to change each stop](docs/grand-tour.png)
+![A route from Genoa to Lisbon on a map of Europe above a bar for each day's cost, with controls to change each stop](docs/grand-tour.png)
 
 - **Three different trips.** The best match, a slower trip through other cities, and one that spends at most two thirds of the budget. Later trips avoid the area around the earlier ones.
 - **Bend it.** Keep or skip a city, drag to reorder, change nights or slide the budget. The rest re-plans and one sentence says what you gave up and why.

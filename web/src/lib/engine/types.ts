@@ -20,6 +20,9 @@ export type Currency = 'USD';
 /** Where the destination's cost numbers came from — drives confidence + honesty in the UI. */
 export type DataCoverage = 'city' | 'country-fallback' | 'global-fallback';
 
+/** The breakdown lines that come from cost-of-living data (transport is modelled). */
+export type LivingCostLine = 'accommodation' | 'food' | 'localTransport';
+
 export interface CostRange {
   /** Low end of the plausible range. */
   min: number;
@@ -71,6 +74,8 @@ export interface EstimateResult {
     seasonality: SeasonalityInfo;
     tier: Tier;
     dataCoverage: DataCoverage;
+    /** Lines priced from a world average because the source has no local figure at this tier. */
+    worldAverageLines: LivingCostLine[];
   };
   metadata: {
     dataSource: string;

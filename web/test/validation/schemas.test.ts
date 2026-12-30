@@ -67,6 +67,12 @@ describe('trip validation contract', () => {
     });
   });
 
+  it('rejects years whose shifted dates would need five digits', async () => {
+    expect(await fieldsFor({ ...VALID, startDate: '9999-12-20', endDate: '9999-12-30' })).toEqual({
+      startDate: 'The trip must start before 2100',
+    });
+  });
+
   it('never shows zod default wording for a missing or malformed field', async () => {
     for (const field of ['originCityId', 'destinationCityId', 'startDate', 'endDate', 'travellers', 'tier', 'budget']) {
       const message = (await fieldsFor({ ...VALID, [field]: undefined }))[field];

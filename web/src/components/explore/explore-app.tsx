@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
-import { FX, convert, toUsd, type DisplayCurrency } from '@/lib/currency';
+import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
 import { VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
 import type { Scene } from '@/lib/explore/renderer';
@@ -18,6 +18,7 @@ import { Mark } from './mark';
 import { ResultList } from './result-list';
 import { TripFields } from './trip-fields';
 import { useEstimates } from './use-estimates';
+import { useSettled } from './use-settled';
 import { WorldMap } from './world-map';
 
 const PAGE = 50;
@@ -80,15 +81,19 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     [cities, estimates, codes, mask, filters.verdicts, origin, selected],
   );
 
-  // The list may trail the map by a frame or two while the slider moves.
-  const listCodes = useDeferredValue(codes);
-  const listBudget = useDeferredValue(budgetUsd);
+  // The map follows every slider step. The list waits for a pause: re-rendering its
+  // rows on each step costs a slow phone more than redrawing the map does.
+  const listBudget = useSettled(budgetUsd, 120);
+  const listCodes = useMemo(() => (estimates ? verdictCodes(estimates.point, listBudget) : EMPTY), [estimates, listBudget]);
   const order = useMemo(() => (estimates ? baseOrder(estimates, sort) : new Uint32Array(0)), [estimates, sort]);
   const ids = useMemo(
-    () => (listCodes.length === order.length ? rank(order, listCodes, mask, filters.verdicts, sort, limit) : []),
+    () => (rank(order, listCodes, mask, filters.verdicts, sort, limit)),
     [order, listCodes, mask, filters.verdicts, sort, limit],
   );
-  const shown = counts.reduce((sum, n, i) => sum + (filters.verdicts[i] ? n : 0), 0);
+  const shown = useMemo(
+    () => countVerdicts(listCodes, mask).reduce((sum, n, i) => sum + (filters.verdicts[i] ? n : 0), 0),
+    [listCodes, mask, filters.verdicts],
+  );
 
   const tripBase = `/?${tripQuery(trip)}`;
   const hrefFor = useCallback((id: string) => `${tripBase}&to=${id}`, [tripBase]);
@@ -116,7 +121,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     />
   );
 
-  const changeCurrency = (cur: DisplayCurrency) => patchTrip({ cur, budget: Math.max(1, convert(trip.budget, trip.cur, cur)) });
+  const changeCurrency = (cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) });
   const tripUrl = state.city ? hrefFor(state.city) : tripBase;
   const filtered = Boolean(region || minPopulation || search) || data !== 'all' || filters.verdicts.includes(false);
 
@@ -135,9 +140,14 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           />
         </div>
 
+        <p className="text-sm">
+          <strong>Cost only.</strong> Safety, visas and whether a flight route exists are not considered. Check official travel
+          advice before you choose.
+        </p>
+
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">
-            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-26.5rem))] rounded-xl border border-border shadow-sm bg-[#e8f0f5]">
+            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-28.75rem))] rounded-xl border border-border shadow-sm bg-[#e8f0f5]">
               <WorldMap scene={scene} initialView={state.view} onView={onView} onSelect={pickOnMap} onOpen={open}>
                 {!scene && (
                   <div role="status" className="absolute inset-0 grid place-items-center pointer-events-none">
@@ -228,10 +238,6 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           <strong>Estimates, not live prices.</strong> They come from a 2019 cost-of-living dataset adjusted for inflation, plus
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
-        </p>
-        <p>
-          This looks at cost only. It does not know about safety, visas or whether a route is flown, so check official travel
-          advice before planning around a result.
         </p>
         <p>Map: Natural Earth, Equal Earth projection.</p>
       </footer>

@@ -1,12 +1,12 @@
 import { estimateAccommodation } from '@/lib/engine/accommodation';
-import { coverageConfidence, resolveCost } from '@/lib/engine/cost';
-import { worldAverageLines } from '@/lib/explore/compute';
+import { lineConfidence, resolveCost, type CostField } from '@/lib/engine/cost';
 import { monthOf } from '@/lib/engine/date';
 import { haversineKm } from '@/lib/engine/distance';
 import { estimateFood } from '@/lib/engine/food';
 import { estimateLocalTransport } from '@/lib/engine/localTransport';
 import { seasonality } from '@/lib/engine/seasonality';
-import type { CityRecord, CostRange, DataContext } from '@/lib/engine/types';
+import { TIERS } from '@/lib/engine/tiers';
+import type { CityRecord, CostRange, DataContext, LivingCostLine, Tier } from '@/lib/engine/types';
 import tourJson from '@/lib/data/generated/tour.json';
 import { bestHop, type Hop } from './ground';
 import { MIN_APART_KM, matchOf } from './objective';
@@ -71,14 +71,28 @@ export function overlandKm(geo: TourGeo, i: number, j: number): number {
   return i === j ? 0 : geo.km[pairIndex(i, j, geo.id.length)];
 }
 
+const fieldsOf = (tier: Tier): Record<LivingCostLine, CostField> => ({
+  accommodation: TIERS[tier].accomKey,
+  food: 'foodDaily',
+  localTransport: 'transitDaily',
+});
+
+/** Living costs at this stop that the engine fills with a world average. */
+function worldAverages(ctx: DataContext, city: CityRecord, tier: Tier): LivingCostLine[] {
+  const { isWorldAverage } = resolveCost(ctx, city.id, city.iso2);
+  const fields = fieldsOf(tier);
+  return (Object.keys(fields) as LivingCostLine[]).filter((line) => isWorldAverage(fields[line]));
+}
+
 export function stayCost(ctx: DataContext, city: CityRecord, s: TourSettings, nights: number, days: number): StayCost {
-  const { cost, coverage } = resolveCost(ctx, city.id, city.iso2);
-  const confidence = coverageConfidence(coverage);
+  const { cost, coverage, isWorldAverage } = resolveCost(ctx, city.id, city.iso2);
+  const fields = fieldsOf(s.tier);
+  const confidence = (line: LivingCostLine) => lineConfidence(coverage, isWorldAverage(fields[line]));
   const season = seasonality(monthOf(s.start), city.lat).multiplier;
   return {
-    accommodation: estimateAccommodation(cost, nights, s.travellers, s.tier, season, confidence),
-    food: estimateFood(cost, days, s.travellers, s.tier, confidence),
-    localTransport: estimateLocalTransport(cost, days, s.travellers, s.tier, confidence),
+    accommodation: estimateAccommodation(cost, nights, s.travellers, s.tier, season, confidence('accommodation')),
+    food: estimateFood(cost, days, s.travellers, s.tier, confidence('food')),
+    localTransport: estimateLocalTransport(cost, days, s.travellers, s.tier, confidence('localTransport')),
   };
 }
 const sum = (c: StayCost): number => c.accommodation.point + c.food.point + c.localTransport.point;
@@ -150,7 +164,7 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
       population: geo.population[i],
       coastKm: geo.coastKm[i],
       coverage: resolveCost(ctx, id, c.iso2).coverage,
-      guessed: worldAverageLines(c, settings.tier, ctx),
+      guessed: worldAverages(ctx, c, settings.tier),
       perDay: sum(stayCost(ctx, c, settings, 10, 10)) / 10 / settings.travellers,
     };
   });

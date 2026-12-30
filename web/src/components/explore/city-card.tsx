@@ -5,14 +5,9 @@ import { formatUsd, type DisplayCurrency } from '@/lib/currency';
 import { caveatFor, verdictFor } from '@/lib/engine/afford';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { CityRecord, DataContext } from '@/lib/engine/types';
-import { BASES, VERDICTS, dataBasis, worldAverageLines, type TripInput } from '@/lib/explore/compute';
-import { CAVEAT_LABELS, CONFIDENCE_STYLE, VERDICT_LABELS } from '@/lib/verdictStyle';
+import { BASES, VERDICTS, basisOf, type TripInput } from '@/lib/explore/compute';
+import { CAVEAT_LABELS, CONFIDENCE_STYLE, VERDICT_LABELS, livingCostNote } from '@/lib/verdictStyle';
 import { Mark } from './mark';
-
-const BASIS_TEXT = {
-  city: 'Living costs use this city’s own data.',
-  country: 'No data for this city: living costs use the country’s typical figures.',
-};
 
 interface CityCardProps {
   city: CityRecord;
@@ -30,8 +25,6 @@ export function CityCard({ city, input, budgetUsd, currency, ctx, href, onClose 
   const { breakdown: b, factors } = estimateTrip({ ...input, destinationCityId: city.id }, ctx);
   const verdict = verdictFor(b.total.point, budgetUsd);
   const caveat = caveatFor(verdict, b.total.max, budgetUsd);
-  const basis = dataBasis(city, input.tier, ctx);
-  const filled = worldAverageLines(city, input.tier, ctx);
   const headroom = Math.round(budgetUsd - b.total.point);
   const lines = [
     ['Transport', b.transport],
@@ -43,7 +36,7 @@ export function CityCard({ city, input, budgetUsd, currency, ctx, href, onClose 
   return (
     <div className="bg-card border border-border rounded-xl shadow-lg p-4 space-y-3 text-sm">
       <div className="flex items-start gap-3">
-        <Mark code={VERDICTS.indexOf(verdict)} basis={BASES.indexOf(basis)} className="size-5 mt-0.5" />
+        <Mark code={VERDICTS.indexOf(verdict)} basis={BASES.indexOf(basisOf(factors))} className="size-5 mt-0.5" />
         <div className="flex-1 min-w-0">
           <h3 className="text-base font-semibold leading-tight">
             {city.name}, <span className="font-normal text-muted-foreground">{city.country}</span>
@@ -78,12 +71,9 @@ export function CityCard({ city, input, budgetUsd, currency, ctx, href, onClose 
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
-        {basis === 'rough'
-          ? `Rough guess: there is no local figure for ${new Intl.ListFormat('en-GB').format(filled)}, so a world average is used${
-              factors.dataCoverage === 'city' ? ', even where the tag says High' : ''
-            }.`
-          : BASIS_TEXT[basis]}{' '}
+        {livingCostNote(city.name, factors)}{' '}
         {factors.distanceKm.toLocaleString('en-GB')} km away, {factors.seasonality.label === 'off' ? 'off-peak' : factors.seasonality.label} season.
+        Safety, visas and real routes are not checked.
       </p>
       <Link href={href} prefetch={false} className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90">
         See the full trip verdict <ArrowRight className="size-4" />

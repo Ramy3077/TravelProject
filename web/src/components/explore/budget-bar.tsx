@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CURRENCIES, symbolOf, type DisplayCurrency } from '@/lib/currency';
+import { CURRENCIES, isBudget, maxBudget, symbolOf, type DisplayCurrency } from '@/lib/currency';
 import { SLIDER_STEPS, budgetAt, positionOf } from '@/lib/explore/budgetScale';
-import { MAX_BUDGET } from '@/lib/limits';
 
 /** Slider for sweeping, number box for exact amounts. */
 export function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }: {
@@ -35,12 +34,12 @@ export function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }
           type="number"
           inputMode="decimal"
           min={1}
-          max={MAX_BUDGET}
+          max={maxBudget(currency)}
           aria-label="Budget amount"
           value={draft ?? budget}
           onChange={(e) => {
             const n = Number(e.target.value);
-            if (n > 0 && n <= MAX_BUDGET) {
+            if (isBudget(n, currency)) {
               setDraft(null);
               onBudget(n);
             } else {

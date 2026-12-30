@@ -1,5 +1,6 @@
 'use client';
 
+import { LINE_NAMES } from '@/lib/verdictStyle';
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Bus, GripVertical, Home, Minus, Pin, PinOff, Plane, Plus, TrainFront, X } from 'lucide-react';
 import type { Bends, Care, Leg, Plan } from '@/lib/tour/types';
@@ -116,7 +117,7 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
                     <p className="t-weak">{coverage === 'country-fallback' ? `No prices of its own: uses the average for ${country}.` : 'No local prices at all: uses a world average, so treat the cost as a guess.'}</p>
                   )}
                   {coverage !== 'global-fallback' && guessed.length > 0 && (
-                    <p className="t-weak">No local price for {guessed.join(' or ')}: uses a world average, so treat it as a guess.</p>
+                    <p className="t-weak">No local price for {guessed.map((l) => LINE_NAMES[l]).join(' or ')}: uses a world average, so treat it as a guess.</p>
                   )}
                 </div>
                 <div className="t-side">

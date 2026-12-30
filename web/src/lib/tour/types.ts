@@ -1,4 +1,4 @@
-import type { Confidence, CostRange, DataCoverage, Tier } from '@/lib/engine/types';
+import type { Confidence, CostRange, DataCoverage, LivingCostLine, Tier } from '@/lib/engine/types';
 
 /** What a traveller can say they care about. Each is measured from data in the repo. */
 export type Care = 'big' | 'small' | 'sea' | 'south' | 'north' | 'value' | 'borders';
@@ -43,7 +43,7 @@ export interface TourCity {
   coastKm: number;
   coverage: DataCoverage;
   /** Living costs with no local figure, filled with a world average. */
-  guessed: string[];
+  guessed: LivingCostLine[];
   /** Typical spend per person per night at the chosen style: bed, food and getting around. USD. */
   perDay: number;
 }

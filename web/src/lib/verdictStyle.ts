@@ -1,4 +1,4 @@
-import type { Confidence, Verdict } from '@/lib/engine/types';
+import type { Confidence, EstimateResult, LivingCostLine, Verdict } from '@/lib/engine/types';
 
 // Shared wording and map colours, so a verdict reads the same in both views.
 
@@ -38,3 +38,16 @@ export const CONFIDENCE_STYLE: Record<Confidence, { color: string; label: string
   medium: { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', label: 'Medium' },
   low: { color: 'bg-orange-100 text-orange-800 border-orange-200', label: 'Low' },
 };
+
+export const LINE_NAMES: Record<LivingCostLine, string> = { accommodation: 'accommodation', food: 'food', localTransport: 'getting around' };
+
+/** Where the living costs come from, in one sentence. Shown under the breakdown in both views. */
+export function livingCostNote(city: string, { worldAverageLines, dataCoverage }: EstimateResult['factors']): string {
+  if (worldAverageLines.length > 0) {
+    const names = new Intl.ListFormat('en-GB').format(worldAverageLines.map((l) => LINE_NAMES[l]));
+    return `Rough guess: there is no local figure for ${names} in ${city}, so a world average is used.`;
+  }
+  return dataCoverage === 'city'
+    ? `Living costs use ${city}’s own data.`
+    : `No cost data for ${city}: living costs use the country’s typical figures.`;
+}

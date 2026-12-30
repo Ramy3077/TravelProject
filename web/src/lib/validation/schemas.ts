@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { nightsBetween } from '@/lib/engine/date';
-import { MAX_BUDGET, MAX_NIGHTS, MAX_TRAVELLERS } from '@/lib/limits';
+import { MAX_BUDGET, MAX_NIGHTS, MAX_START, MAX_TRAVELLERS } from '@/lib/limits';
 
 export const tierSchema = z.enum(['budget', 'balanced', 'comfort'], {
   error: 'Travel style must be budget, balanced or comfort',
@@ -17,7 +17,7 @@ const TRAVELLERS_MESSAGE = `Travellers must be a whole number from 1 to ${MAX_TR
 export const estimateInputObject = z.object({
   originCityId: cityId('Origin'),
   destinationCityId: cityId('Destination'),
-  startDate: isoDate('startDate'),
+  startDate: isoDate('startDate').refine((d) => d <= MAX_START, 'The trip must start before 2100'),
   endDate: isoDate('endDate'),
   travellers: z.int({ error: TRAVELLERS_MESSAGE }).min(1, TRAVELLERS_MESSAGE).max(MAX_TRAVELLERS, TRAVELLERS_MESSAGE),
   tier: tierSchema,

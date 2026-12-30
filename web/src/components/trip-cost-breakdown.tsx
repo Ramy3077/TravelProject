@@ -4,14 +4,18 @@ import React from 'react';
 import { Plane, Hotel, Utensils, Bus, Info } from 'lucide-react';
 import type { EstimateResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-import { CONFIDENCE_STYLE } from '@/lib/verdictStyle';
+import { CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-export function TripCostBreakdown({ estimate, currency }: { estimate: EstimateResult; currency: DisplayCurrency }) {
+export function TripCostBreakdown({ estimate, destination, currency }: {
+  estimate: EstimateResult;
+  destination: string;
+  currency: DisplayCurrency;
+}) {
   const fmt = (n: number) => formatUsd(n, currency);
   const { breakdown, factors, metadata, nights, days } = estimate;
 
@@ -63,6 +67,7 @@ export function TripCostBreakdown({ estimate, currency }: { estimate: EstimateRe
       </div>
 
       <div className="pt-4 border-t border-border space-y-1.5 text-xs text-muted-foreground">
+        <p>{livingCostNote(destination, factors)}</p>
         <p>
           {seasonNote} · transport is modelled, not a live quote.
         </p>

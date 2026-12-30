@@ -5,7 +5,7 @@ import { addDays } from '@/lib/engine/date';
 import { ALL_CARES } from '@/lib/tour/objective';
 import { avoidFor, planTrip, variantSettings, type Variant } from '@/lib/tour/plan';
 import { Planner } from '@/lib/tour/planner';
-import { TOUR_GEO, buildProblem } from '@/lib/tour/problem';
+import { TOUR_GEO, buildProblem, stayCost } from '@/lib/tour/problem';
 import { flightHop } from '@/lib/tour/ground';
 import { NO_BENDS, type Bends, type Plan, type TourSettings } from '@/lib/tour/types';
 import { mulberry32 } from './random';
@@ -47,8 +47,16 @@ describe('grand tour plans', () => {
   it('say which living costs are world averages', () => {
     const { cities } = buildProblem(base, repository);
     const guessed = (id: string) => cities.find((c) => c.id === id)!.guessed;
+    // The engine must name the same lines, for every city.
+    for (const c of cities) {
+      if (c.id === LONDON) continue;
+      const e = estimateTrip({ originCityId: LONDON, destinationCityId: c.id, startDate: base.start, endDate: addDays(base.start, 4), travellers: 2, tier: base.tier }, repository);
+      expect(c.guessed).toEqual(e.factors.worldAverageLines);
+      const stay = stayCost(repository, repository.getCity(c.id)!, base, 4, 5);
+      expect(stay).toEqual({ accommodation: e.breakdown.accommodation, food: e.breakdown.food, localTransport: e.breakdown.localTransport });
+    }
     expect(guessed(find('Barcelona', 'ES'))).toEqual([]);
-    expect(guessed(find('Prague', 'CZ'))).toEqual(['accommodation', 'food', 'getting around']);
+    expect(guessed(find('Prague', 'CZ'))).toEqual(['accommodation', 'food', 'localTransport']);
     expect(guessed(cities.find((c) => c.name.startsWith('Besan'))!.id)).toEqual(['accommodation']);
   });
 

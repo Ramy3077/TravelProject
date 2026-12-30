@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { CityAutocomplete } from '@/components/city-autocomplete';
 import type { City } from '@/lib/api/tripApi';
-import { CURRENCIES, convert, symbolOf } from '@/lib/currency';
-import { MAX_BUDGET, MAX_TRAVELLERS } from '@/lib/limits';
+import { CURRENCIES, convertBudget, isBudget, symbolOf } from '@/lib/currency';
+import { MAX_START, MAX_TRAVELLERS } from '@/lib/limits';
 import { ALL_CARES, CARES, PACES } from '@/lib/tour/objective';
 import type { Care, Pace } from '@/lib/tour/types';
 import { MAX_DAYS, MIN_DAYS, type TourState } from '@/lib/tour/urlState';
-import { isRealDate } from '@/lib/tripLink';
+import { isStartDate } from '@/lib/tripLink';
 import type { Tier } from '@/lib/engine/types';
 
 const STYLES: [Tier, string][] = [['budget', 'Budget'], ['balanced', 'Balanced'], ['comfort', 'Comfort']];
@@ -66,13 +66,13 @@ export function BudgetControl({ state, onChange }: { state: TourState; onChange:
             const text = e.target.value;
             setDraft(text);
             const n = Number(text.replace(/[^\d.]/g, ''));
-            if (n > 0 && n <= MAX_BUDGET) onChange({ budget: n });
+            if (isBudget(n, state.cur)) onChange({ budget: n });
           }}
           onBlur={() => setDraft(null)}
         />
         <select aria-label="Currency" value={state.cur} onChange={(e) => {
           const cur = e.target.value as TourState['cur'];
-          onChange({ cur, budget: convert(state.budget, state.cur, cur) });
+          onChange({ cur, budget: convertBudget(state.budget, state.cur, cur) });
         }}>
           {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
         </select>
@@ -114,9 +114,9 @@ export function Brief({ state, origin, today, onOrigin, onChange }: {
       <div className="t-row">
         <div className="t-date">
           <label htmlFor="t-start">Leaving</label>
-          <input id="t-start" type="date" defaultValue={state.start} min={today} max="2099-12-31" onChange={(e) => {
+          <input id="t-start" type="date" defaultValue={state.start} min={today} max={MAX_START} onChange={(e) => {
             const v = e.target.value;
-            if (isRealDate(v) && v >= '2020-01-01' && v < '2100-01-01') onChange({ start: v });
+            if (isStartDate(v)) onChange({ start: v });
           }} />
         </div>
         <Counter label="Days" value={state.days} min={MIN_DAYS} max={MAX_DAYS} onChange={(days) => onChange({ days })} />

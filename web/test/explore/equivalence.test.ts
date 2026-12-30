@@ -4,7 +4,7 @@ import { allCities, repository } from '@/lib/data/repository';
 import { assessAffordability, verdictFor } from '@/lib/engine/afford';
 import { estimateTrip } from '@/lib/engine/estimate';
 import { toUsd } from '@/lib/currency';
-import { BASES, NO_VERDICT, VERDICTS, dataBasis, estimateAll, verdictCodes, type TripInput } from '@/lib/explore/compute';
+import { BASES, NO_VERDICT, VERDICTS, basisOf, estimateAll, verdictCodes, type TripInput } from '@/lib/explore/compute';
 import { readPackedDataset, unpackDataset } from '@/lib/explore/dataset';
 
 // The promise of the map: a city's colour is the verdict you get when you click
@@ -76,21 +76,32 @@ describe('packed dataset', () => {
   });
 });
 
-describe('data basis', () => {
-  it('marks a city as rough whenever any figure it needs is a world average', () => {
-    const seen = new Set<string>();
-    for (const city of allCities) {
-      const basis = dataBasis(city, 'balanced', repository);
-      const { factors } = estimateTrip({ ...base, originCityId: city.id === LONDON ? '1392685764' : LONDON, destinationCityId: city.id }, repository);
-      const row = repository.getCost(city.id);
-      if (factors.dataCoverage === 'global-fallback') expect(basis).toBe('rough');
-      if (basis === 'city') {
-        expect(factors.dataCoverage).toBe('city');
-        expect([row?.foodDaily, row?.transitDaily, row?.accMid]).not.toContain(null);
-      }
-      if (factors.dataCoverage === 'city' && row?.accMid == null) expect(basis).toBe('rough');
-      seen.add(basis);
-    }
-    expect([...seen].sort()).toEqual([...BASES].sort());
+describe('confidence and data basis', () => {
+  // Read straight from the source rows, so the engine cannot vouch for itself.
+  it.each(['budget', 'balanced', 'comfort'] as const)('%s: a line is low confidence exactly when its figure is a world average', (tier) => {
+    const wrong: string[] = [];
+    let filledCityRows = 0;
+    const est = estimateAll({ ...base, tier }, client.cities, client.ctx);
+    allCities.forEach((city, i) => {
+      if (city.id === LONDON) return;
+      const { breakdown: b, factors } = estimateTrip({ ...base, tier, destinationCityId: city.id }, repository);
+      const own = repository.getCost(city.id);
+      const row = own ?? repository.getCountryMedian(city.iso2);
+      const figures = [
+        [b.accommodation, tier === 'budget' ? row?.accLow : row?.accMid],
+        [b.food, row?.foodDaily],
+        [b.localTransport, row?.transitDaily],
+      ] as const;
+      const gaps = figures.filter(([, figure]) => figure == null).length;
+      const expected = own ? 'high' : 'medium';
+      if (figures.some(([line, figure]) => line.confidence !== (figure == null ? 'low' : expected))) wrong.push(city.name);
+      if (b.total.confidence !== (gaps ? 'low' : 'medium')) wrong.push(`${city.name} total`);
+      // The map's mark and the single-trip page read the same field.
+      const basis = gaps ? 'rough' : own ? 'city' : 'country';
+      if (basisOf(factors) !== basis || BASES[est.basis[i]] !== basis) wrong.push(`${city.name} basis`);
+      if (own && gaps) filledCityRows++;
+    });
+    expect(wrong).toEqual([]);
+    expect(filledCityRows).toBeGreaterThan(1000);
   });
 });

@@ -16,6 +16,7 @@ export function Notes({ pace }: { pace: Pace }) {
         <div>
           <h3>What “best” means</h3>
           <p>Each city gets a match from 0 to 1 on the things you ticked, averaged and then squared so standouts win. A stay earns match × (1 − e<sup>−nights/{PACES[pace].tau}</sup>), so each extra night adds less. New countries add {COUNTRY_BONUS} each if you ticked them, and every hour of travel takes off {HOUR_PENALTY}. The planner looks for the highest total that fits your budget and days, with stops at least {MIN_APART_KM} km apart.</p>
+          <p>When you bend a trip, its first cities get a head start of 0.35 on that match, so one change does not replace the lot.</p>
           <p>It is a fast search, not a proof. On 350 small cases solved exactly, it found the best trip in 96% and lost 0.1% of the score on average.</p>
         </div>
         <div>
@@ -26,7 +27,7 @@ export function Notes({ pace }: { pace: Pace }) {
         <div>
           <h3>Prices and places</h3>
           <p>Beds, food and getting around come from the same engine as the rest of this site: {meta.vintage} living costs, adjusted to {meta.adjustedYear} prices. They are estimates, not quotes.</p>
-          <p>Czechia has no cost data here, so Prague is never suggested. You can add it, but at a world-average price. Russia, Belarus and Ukraine are left out because the war closes most routes the model assumes. Nothing here covers visas or safety, so check official travel advice.</p>
+          <p>Czechia has no cost data here, so Prague is never suggested. You can add it, but at a world-average price. Russia, Belarus, Ukraine and Transnistria are left out because of the war and official warnings. Nothing here covers visas or safety, so check official travel advice.</p>
         </div>
       </div>
     </section>

@@ -39,7 +39,9 @@ export class Planner {
       this.key = key;
     }
     const p = this.problems[variant];
-    const active = isBent(bends) ? planTrip(p, this.ctx, bends, avoidFor(p, this.offers.slice(0, variant))) : this.offers[variant];
+    const offer = this.offers[variant];
+    const original = offer.ok ? offer.plan.stops.map((s) => s.city.id) : [];
+    const active = isBent(bends) ? planTrip(p, this.ctx, bends, avoidFor(p, this.offers.slice(0, variant)), original) : offer;
     return { offers: this.offers, active };
   }
 }

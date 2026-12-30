@@ -15,16 +15,18 @@ export interface StopActions {
   onOrder: (ids: string[]) => void;
 }
 
-function LegLine({ leg, money }: { leg: Leg; money: (n: number) => string }) {
+function LegLine({ leg, money, forced }: { leg: Leg; money: (n: number) => string; forced?: boolean }) {
   const Icon = ICON[leg.mode];
-  return <p className="t-leg"><Icon aria-hidden /><span>{legText(leg, money)}</span></p>;
+  return <p className="t-leg"><Icon aria-hidden /><span>{legText(leg, money)}{forced && '. No ground journey under 9 hours joins these two'}</span></p>;
 }
 
-export function StopList({ plan, start, bends, cares, travellers, active, onActive, money, ...act }: {
+export function StopList({ plan, start, bends, cares, fly, travellers, active, onActive, money, ...act }: {
   plan: Plan;
   start: string;
   bends: Bends;
   cares: readonly Care[];
+  /** Whether flights between stops were asked for. */
+  fly: boolean;
   travellers: number;
   active: number | null;
   onActive: (i: number | null) => void;
@@ -131,7 +133,7 @@ export function StopList({ plan, start, bends, cares, travellers, active, onActi
                   </span>
                 </div>
               </div>
-              {i < ids.length - 1 && <LegLine leg={plan.legs[i + 1]} money={money} />}
+              {i < ids.length - 1 && <LegLine leg={plan.legs[i + 1]} money={money} forced={!fly && plan.legs[i + 1].mode === 'flight'} />}
             </li>
           );
         })}

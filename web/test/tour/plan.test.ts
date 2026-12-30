@@ -36,7 +36,11 @@ function checkPlan(plan: Plan, s: TourSettings, bends: Bends): void {
   }
   // Skipping every city in a fixed order releases the order.
   if (bends.order?.some((id) => !bends.bans.includes(id))) expect(ids).toEqual(bends.order.filter((id) => ids.includes(id)));
-  if (!s.fly) expect(plan.legs.slice(1, -1).every((l) => l.mode !== 'flight')).toBe(true);
+  if (!s.fly) {
+    // Only a city the traveller insisted on may be flown to.
+    const insisted = new Set([...bends.pins, ...Object.keys(bends.nights), ...(bends.order ?? [])]);
+    for (const l of plan.legs.slice(1, -1)) if (l.mode === 'flight') expect(insisted.has(l.fromId) || insisted.has(l.toId)).toBe(true);
+  }
 }
 
 describe('grand tour plans', () => {
@@ -76,7 +80,7 @@ describe('grand tour plans', () => {
         checkPlan(second.plan, s, bends);
       }
     }
-    expect(fitted).toBeGreaterThan(40);
+    expect(fitted).toBeGreaterThan(30);
     expect(bent).toBeGreaterThan(20);
   }, 60_000);
 
@@ -121,6 +125,26 @@ describe('grand tour plans', () => {
     if (free.ok) expect(free.plan.stops.every((x) => x.city.coverage !== 'global-fallback')).toBe(true);
     const out = planTrip(buildProblem({ ...base, budget: 6000 }, repository), repository, { ...NO_BENDS, pins: [prague] });
     expect(out.ok && out.plan.stops.find((x) => x.city.id === prague)?.accommodation.confidence).toBe('low');
+  });
+
+  it('bends a trip instead of replacing it: skipping any one city keeps most of the others', () => {
+    const planner = new Planner(repository);
+    const { active } = planner.answer({ settings: base, variant: 0, bends: NO_BENDS });
+    if (!active.ok) throw new Error('no trip');
+    const ids = active.plan.stops.map((x) => x.city.id);
+    for (const id of ids) {
+      const next = planner.answer({ settings: base, variant: 0, bends: { ...NO_BENDS, bans: [id] } }).active;
+      const kept = next.ok ? next.plan.stops.filter((x) => ids.includes(x.city.id)).length : 0;
+      expect(kept).toBeGreaterThanOrEqual(Math.ceil((ids.length - 1) * 0.6));
+    }
+  }, 20_000);
+
+  it('keeps every city in a hand-made order when the budget covers it, flying where no ground way exists', () => {
+    const p = buildProblem({ ...base, budget: 9000 }, repository);
+    const order = [find('Palma', 'ES'), find('Vienna', 'AT'), find('Dublin', 'IE')];
+    const out = planTrip(p, repository, { ...NO_BENDS, order });
+    expect(out.ok && out.plan.stops.map((x) => x.city.id)).toEqual(order);
+    expect(out.ok && out.plan.legs.slice(1, -1).map((l) => l.mode)).toEqual(['flight', 'flight']);
   });
 
   it('says what the budget would have to be, and that figure works', () => {

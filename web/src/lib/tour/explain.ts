@@ -15,6 +15,8 @@ export function list(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+/** Names up to three, then a count: a sentence should not read like a timetable. */
+const some = (all: readonly string[]): string => (all.length <= 3 ? list(all) : `${all.length} other cities`);
 const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 const names = (p: Plan): string[] => p.stops.map((s) => s.city.name);
 
@@ -60,27 +62,29 @@ export function explain(before: Outcome | null, after: Outcome, change: Change, 
       const short = a.total.point - change.to;
       if (change.to < change.from) {
         const why = short > 0 ? `the old route is now ${money(short)} over` : 'the old route no longer leaves the best use of the money';
-        if (d.lost.length) return `You gave up ${list(d.lost)}${d.won.length ? ` for ${list(d.won)}` : ''}, because ${why}.`;
-        return `Same cities, ${cut.length ? `fewer nights in ${list(cut)}` : 'in a cheaper order'}, because ${why}.`;
+        if (d.lost.length) return `You gave up ${some(d.lost)}${d.won.length ? ` for ${some(d.won)}` : ''}, because ${why}.`;
+        return `Same cities, ${cut.length ? `fewer nights in ${some(cut)}` : 'in a cheaper order'}, because ${why}.`;
       }
       if (d.won.length) {
-        return `${money(change.to - change.from)} more buys ${list(d.won)}${d.lost.length ? ` in place of ${list(d.lost)}` : ''}${travel}.`;
+        return `${money(change.to - change.from)} more buys ${some(d.won)}${d.lost.length ? ` in place of ${some(d.lost)}` : ''}${travel}.`;
       }
-      return `${money(change.to - change.from)} more buys ${moved.length ? `longer in ${list(moved)}` : 'a better order'}${travel}.`;
+      return `${money(change.to - change.from)} more buys ${moved.length ? `a longer stay in ${list(moved)}` : 'a better order'}${travel}.`;
     }
     case 'ban': {
       const also = others(change.name);
-      const into = d.won.length ? `${list(d.won)} ${d.won.length === 1 ? 'takes' : 'take'} its place` : moved.length ? `its nights go to ${list(moved)}` : 'the rest closes up';
-      return `Without ${change.name}, ${into}${also.length ? `, ${list(also)} no longer ${also.length === 1 ? 'fits' : 'fit'} the route` : ''}, ${price}.`;
+      if (!a.stops.some((x) => x.city.name === change.name)) return `${change.name} was not in this trip, so nothing had to move.`;
+      const into = d.won.length ? `brings in ${some(d.won)}` : moved.length ? `gives its nights to ${some(moved)}` : 'closes up the route';
+      const why = also.length ? ` and loses ${some(also)}, because the new mix scores better within your budget` : '';
+      return `Skipping ${change.name} ${into}${why}, ${price}.`;
     }
     case 'pin': {
       if (same) return `${change.name} was already the best use of your nights, so nothing moved.`;
-      const paid = d.lost.length ? `cost you ${list(d.lost)}` : cut.length ? `took nights from ${list(cut)}` : 'changed the order';
+      const paid = d.lost.length ? `cost you ${some(d.lost)}` : cut.length ? `took nights from ${some(cut)}` : 'changed the order';
       const extra = d.won.filter((n) => n !== change.name);
-      return `Keeping ${change.name} ${paid}${extra.length ? ` and brought in ${list(extra)}` : ''}, because there are only ${count(b.days.length - 1, 'night')} to share, ${price}.`;
+      return `Keeping ${change.name} ${paid}${extra.length ? ` and brought in ${some(extra)}` : ''}, because there are only ${count(b.days.length - 1, 'night')} to share, ${price}.`;
     }
     case 'order': {
-      const swap = d.lost.length ? `In this order ${list(d.lost)} no longer ${d.lost.length === 1 ? 'fits' : 'fit'}` : 'Your order is set';
+      const swap = d.lost.length ? `In this order the budget no longer covers ${some(d.lost)}` : 'Your order is set';
       return `${swap}${travel || ', at no extra travel time'}, ${price}.`;
     }
     case 'nights': {
@@ -88,11 +92,11 @@ export function explain(before: Outcome | null, after: Outcome, change: Change, 
       const rest = by > 0 ? [...d.lost, ...cut] : [...d.won, ...moved].filter((n) => n !== change.name);
       const head = `${count(Math.abs(by), 'night')} ${by > 0 ? 'more' : 'fewer'} in ${change.name}`;
       if (rest.length === 0) return `${head}, ${price}.`;
-      return by > 0 ? `${head} came out of ${list(rest)}, ${price}.` : `${head} went to ${list(rest)}, ${price}.`;
+      return by > 0 ? `${head} came out of ${some(rest)}, ${price}.` : `${head} went to ${some(rest)}, ${price}.`;
     }
     case 'other': {
       if (same) return null;
-      return d.lost.length ? `That swapped ${list(d.lost)} for ${list(d.won) || 'longer stays'}, ${price}${travel}.` : null;
+      return d.lost.length ? `That swapped ${some(d.lost)} for ${some(d.won) || 'longer stays'}${travel}, ${price}.` : null;
     }
   }
 }

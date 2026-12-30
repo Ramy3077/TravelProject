@@ -20,7 +20,7 @@ describe('explanations', () => {
   it('is one sentence that names what was lost', () => {
     const cases: [ReturnType<typeof run>, Change, string][] = [
       [run(2600), { kind: 'budget', from: 4000, to: 2600 }, 'You gave up'],
-      [run(4000, { ...NO_BENDS, bans: [stops[1].id] }), { kind: 'ban', name: stops[1].name }, `Without ${stops[1].name}`],
+      [run(4000, { ...NO_BENDS, bans: [stops[1].id] }), { kind: 'ban', name: stops[1].name }, `Skipping ${stops[1].name}`],
       [run(4000, { ...NO_BENDS, order: stops.map((c) => c.id).reverse() }), { kind: 'order' }, 'order'],
     ];
     for (const [after, change, text] of cases) {

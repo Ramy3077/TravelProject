@@ -33,7 +33,7 @@ export function reasons(stop: Stop, cares: readonly Care[], money: (usd: number)
   const c = stop.city;
   const out: string[] = [];
   if (cares.includes('big') || cares.includes('small')) out.push(peopleText(c.population));
-  if (cares.includes('sea')) out.push(c.coastKm <= 10 ? 'on the coast' : `${c.coastKm} km from the sea`);
+  if (cares.includes('sea')) out.push(c.coastKm <= 10 ? 'coastal' : `${c.coastKm} km inland`);
   if (cares.includes('value')) out.push(`about ${money(c.perDay)} a day each`);
   if (cares.includes('south') || cares.includes('north')) out.push(`${Math.round(c.lat)}° north`);
   return out.join(', ');
@@ -49,4 +49,36 @@ export function totals(plan: Plan): Record<(typeof SERIES)[number]['key'], numbe
     food: sum((s) => s.food.point),
     around: sum((s) => s.localTransport.point),
   };
+}
+
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+
+/** What kind of trip this is, in one or two sentences drawn from its own numbers. */
+export function character(plan: Plan, money: (usd: number) => string): string {
+  const { stops, legs } = plan;
+  const between = legs.slice(1, -1);
+  const hours = Math.round(between.reduce((n, l) => n + l.hours, 0));
+  if (stops.length === 1) return `One city, no moving on: ${plural(stops[0].nights, 'night')} in ${stops[0].city.name}.`;
+  const [a, b] = [stops[0].city, stops[stops.length - 1].city];
+  const angle = (Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI;
+  const way = COMPASS[Math.round(((angle + 360) % 360) / 45) % 8];
+  const modes = [...new Set(between.map((l) => l.mode))].map((m) => ({ train: 'train', coach: 'coach', flight: 'air' })[m]);
+  const how = modes.length > 1 ? `${modes.slice(0, -1).join(', ')} and ${modes[modes.length - 1]}` : modes[0];
+  const coastal = stops.filter((s) => s.city.coastKm <= 10).length;
+  const sea =
+    coastal === stops.length ? 'with the sea at every stop' : coastal > stops.length / 2 ? `with the sea at ${coastal} of ${stops.length} stops` : coastal === 0 ? 'inland all the way' : '';
+  const byCost = [...stops].sort((x, y) => x.city.perDay - y.city.perDay);
+  const [low, high] = [byCost[0].city, byCost[byCost.length - 1].city];
+  const spread = high.perDay / low.perDay > 1.25 ? ` A day costs about ${money(low.perDay)} each in ${low.name} and ${money(high.perDay)} in ${high.name}.` : '';
+  return `Heading ${way} by ${how}, about ${hours} hours in all${sea ? `, ${sea}` : ''}.${spread}`;
+}
+
+/** A few words for a trip card. */
+export function gist(plan: Plan): string {
+  const coastal = plan.stops.filter((s) => s.city.coastKm <= 10).length;
+  const n = plan.stops.length;
+  return [
+    `${plan.countries.length} ${plan.countries.length === 1 ? 'country' : 'countries'}`,
+    ...(coastal === n ? ['all coast'] : coastal === 0 ? ['all inland'] : []),
+  ].join(', ');
 }

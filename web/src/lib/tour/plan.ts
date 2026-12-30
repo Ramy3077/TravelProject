@@ -1,11 +1,13 @@
-import { addDays } from '@/lib/engine/date';
+import { addDays, monthOf } from '@/lib/engine/date';
+import { haversineKm } from '@/lib/engine/distance';
 import { sumRanges, weakestConfidence } from '@/lib/engine/money';
+import { seasonality } from '@/lib/engine/seasonality';
 import type { DataContext } from '@/lib/engine/types';
 
 import { optimise, type Route, type Rules } from './optimise';
+import { flightHop } from './ground';
 import { TOUR_GEO, homeHop, isHome, originNode, pairIndex, stayCost, stopHop, type Problem } from './problem';
 import type { Bends, DayCost, Leg, Outcome, Pace, Plan, Stop, TourSettings } from './types';
-import { haversineKm } from '@/lib/engine/distance';
 
 // Turns a route into the full plan the page shows, and asks the optimiser for
 // the three trips on offer.
@@ -19,6 +21,39 @@ function overlandPath(i: number, j: number): [number, number][] {
   return i < j ? out : out.reverse();
 }
 
+function flyBetween(p: Problem, i: number, j: number) {
+  const [a, b] = [p.cities[i], p.cities[j]];
+  const { travellers, tier, start } = p.settings;
+  return flightHop(haversineKm(a.lat, a.lon, b.lat, b.lon), travellers, tier, seasonality(monthOf(start), b.lat).multiplier);
+}
+
+/**
+ * The tables a bent trip is planned with:
+ *  - a city the traveller insists on can be reached by air where no ground
+ *    journey exists, even if flights are otherwise off;
+ *  - the cities of the trip being bent get a head start, so that skipping one
+ *    bends the trip instead of replacing it with a different one.
+ */
+function bentProblem(p: Problem, insisted: readonly number[], among: readonly number[], original: readonly number[]): Problem {
+  const n = p.cities.length;
+  const hopCost = insisted.length ? p.hopCost.slice() : p.hopCost;
+  const hopHours = insisted.length ? p.hopHours.slice() : p.hopHours;
+  for (const i of insisted) {
+    for (const j of among) {
+      if (i === j || hopCost[i * n + j] < Infinity) continue;
+      const hop = flyBetween(p, i, j);
+      hopCost[i * n + j] = hopCost[j * n + i] = hop.cost.point;
+      hopHours[i * n + j] = hopHours[j * n + i] = hop.hours;
+    }
+  }
+  const match = p.match.slice();
+  for (const i of original) match[i] += HEAD_START;
+  return { ...p, hopCost, hopHours, match };
+}
+/** On the 0 to 1 match scale. Large enough to hold a trip together, small enough to let a poor fit go. */
+const HEAD_START = 0.35;
+const FEW_NEIGHBOURS = 12;
+
 export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {
   const { settings: s, origin } = p;
   const near = originNode(origin, p.cities);
@@ -29,7 +64,7 @@ export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {
     const from = route.stops[i - 1];
     const to = route.stops[i];
     const home = i === 0 || i === count;
-    const hop = home ? homeHop(p, i === 0 ? to : from, near) : stopHop(p, from, to)!;
+    const hop = home ? homeHop(p, i === 0 ? to : from, near) : (stopHop(p, from, to) ?? flyBetween(p, from, to));
     const a = i === 0 ? near.node : from;
     const b = i === count ? near.node : to;
     legs.push({
@@ -76,7 +111,7 @@ export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {
 }
 
 /** The best trip under the traveller's own changes, or why there is none. */
-export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: ReadonlySet<number> = new Set()): Outcome {
+export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: ReadonlySet<number> = new Set(), original: readonly string[] = []): Outcome {
   const at = (id: string) => p.indexOf.get(id);
   const idx = (ids: readonly string[]) => [...new Set(ids.map(at).filter((i): i is number => i !== undefined))];
   const bans = new Set(idx(bends.bans));
@@ -105,13 +140,25 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
     budget: Math.floor(p.settings.budget),
     ...(order ? { width: 40 } : pins.length > 1 ? { width: 12 } : {}),
   };
-  const route = optimise(p, rules);
+  const home = idx(original);
+  const n = p.cities.length;
+  const ordered = rules.order ? order! : null;
+  // An island has too few neighbours by land to build a trip around.
+  const isolated = (i: number) => allowed.reduce((c, j) => c + (p.hopCost[i * n + j] < Infinity ? 1 : 0), 0) < FEW_NEIGHBOURS;
+  let bent = bentProblem(p, ordered ?? pins.filter(isolated), ordered ?? allowed, home);
+  // A hand-made order keeps every city if the money allows; only then may some drop out.
+  let route = (ordered ? optimise(bent, { ...rules, pins: ordered }) : null) ?? optimise(bent, rules);
+  if (!route && !ordered && pins.length > 1) {
+    // The must-see cities cannot be joined over land: let any of them be flown to.
+    bent = bentProblem(p, pins, allowed, home);
+    route = optimise(bent, rules);
+  }
   if (route) return { ok: true, plan: toPlan(p, route, ctx) };
 
   const mustNights = pins.reduce((s, i) => s + (fixedNights.get(i) ?? 1), 0);
   if (mustNights > p.nights) return { ok: false, reason: 'nights' };
   const cheapest = [...allowed].sort((a, b) => p.cities[a].perDay - p.cities[b].perDay).slice(0, 90);
-  const least = optimise(p, { ...rules, goal: 'cheapest', width: 2, allowed: [...new Set([...pins, ...cheapest])] });
+  const least = optimise(bent, { ...rules, goal: 'cheapest', width: 2, allowed: [...new Set([...pins, ...cheapest])] });
   if (least) return { ok: false, reason: 'budget', needed: Math.ceil(least.cost) };
   return { ok: false, reason: fixedNights.size || order ? 'nights' : 'unreachable' };
 }

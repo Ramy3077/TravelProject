@@ -18,6 +18,7 @@ export function DayStrip({ plan, budget, active, arrived, onActive, money }: {
   const row = useRef<HTMLDivElement>(null);
   const sums = totals(plan);
   const top = Math.max(...plan.days.map((d) => d.total));
+  const dearest = plan.days.find((d) => d.total === top);
   const at = picked !== null && picked < plan.days.length ? picked : null;
   const day = at === null ? null : plan.days[at];
   const spent = at === null ? 0 : plan.days.slice(0, at + 1).reduce((s, d) => s + d.total, 0);
@@ -91,6 +92,7 @@ export function DayStrip({ plan, budget, active, arrived, onActive, money }: {
                   onPointerEnter={(e) => e.pointerType === 'mouse' && choose(d.day - 1)}
                   onClick={() => choose(d.day - 1)}
                 >
+                  {d === dearest && <span className="t-top">{money(d.total)}</span>}
                   <div className="t-stack" style={{ height: `${(100 * d.total) / top}%` }}>
                     {[...SERIES].map((c) => d[c.key] > 0 && <i key={c.key} style={{ background: c.colour, flexGrow: d[c.key] }} />)}
                   </div>

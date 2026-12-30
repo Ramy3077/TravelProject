@@ -26,16 +26,29 @@ function legPoints(a: Point, b: Point, via: Point[], flight: boolean): Point[] {
     }
     return out;
   }
-  const p = [a, ...via, b];
-  for (let i = 0; i < p.length - 1; i++) {
-    const [p0, p1, p2, p3] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]];
-    for (let k = i === 0 ? 0 : 1; k <= 12; k++) {
-      const t = k / 12;
-      const f = (v0: number, v1: number, v2: number, v3: number) =>
-        // Catmull-Rom at half tension, so the line does not swing out to sea.
-        v1 + t * (0.25 * (v2 - v0) + t * (0.5 * v0 - 2.75 * v1 + 2.5 * v2 - 0.25 * v3 + t * (-0.25 * v0 + 1.75 * v1 - 1.75 * v2 + 0.25 * v3)));
-      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+  // Corner cutting: rounds every bend while staying inside the overland line,
+  // so the route never swings out to sea.
+  let line: Point[] = [a, ...via, b];
+  for (let round = 0; round < 4 && line.length > 2; round++) {
+    const next: Point[] = [line[0]];
+    for (let i = 0; i < line.length - 1; i++) {
+      const [p, q] = [line[i], line[i + 1]];
+      const mix = (t: number): Point => [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+      if (i > 0) next.push(mix(0.3));
+      if (i < line.length - 2) next.push(mix(0.7));
     }
+    next.push(line[line.length - 1]);
+    line = next;
+  }
+  // Even steps, so the traveller moves at a steady speed.
+  const along = [0];
+  for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const whole = along[along.length - 1] || 1;
+  for (let k = 0, i = 1; k <= 60; k++) {
+    const d = (whole * k) / 60;
+    while (i < line.length - 1 && along[i] < d) i++;
+    const t = (d - along[i - 1]) / (along[i] - along[i - 1] || 1);
+    out.push([line[i - 1][0] + t * (line[i][0] - line[i - 1][0]), line[i - 1][1] + t * (line[i][1] - line[i - 1][1])]);
   }
   return out;
 }
@@ -79,18 +92,19 @@ function frame(points: Point[], aspect: number, wide: boolean, small: boolean): 
 interface Label { x: number; y: number; anchor: 'start' | 'end' | 'middle' }
 
 /** Puts each name where it covers the fewest others: right, left, above or below its dot. */
-function placeLabels(stops: { at: Point; name: string; size: number }[], lines: Point[][], unit: number): Label[] {
+function placeLabels(stops: { at: Point; name: string; size: number }[], lines: Point[][], unit: number, nights: boolean): Label[] {
   const taken: Box[] = stops.map(({ at }) => ({ x: at[0] - 9 * unit, y: at[1] - 9 * unit, w: 18 * unit, h: 18 * unit }));
   const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   return stops.map(({ at: [x, y], name, size }) => {
     const w = name.length * size * 0.56 * unit;
-    const h = size * 1.2 * unit;
-    const gap = 13 * unit;
+    const h = size * (nights ? 2.15 : 1.2) * unit;
+    const gap = 14 * unit;
+    const line = size * 0.92 * unit; // first baseline
     const options: [Label, Box][] = [
-      [{ x: x + gap, y: y + h * 0.32, anchor: 'start' }, { x: x + gap, y: y - h / 2, w, h }],
-      [{ x: x - gap, y: y + h * 0.32, anchor: 'end' }, { x: x - gap - w, y: y - h / 2, w, h }],
-      [{ x, y: y - gap, anchor: 'middle' }, { x: x - w / 2, y: y - gap - h * 0.8, w, h }],
-      [{ x, y: y + gap + h * 0.7, anchor: 'middle' }, { x: x - w / 2, y: y + gap - h * 0.1, w, h }],
+      [{ x: x + gap, y: y - h / 2 + line, anchor: 'start' }, { x: x + gap, y: y - h / 2, w, h }],
+      [{ x: x - gap, y: y - h / 2 + line, anchor: 'end' }, { x: x - gap - w, y: y - h / 2, w, h }],
+      [{ x, y: y - gap - h + line, anchor: 'middle' }, { x: x - w / 2, y: y - gap - h, w, h }],
+      [{ x, y: y + gap + line, anchor: 'middle' }, { x: x - w / 2, y: y + gap, w, h }],
     ];
     let best = options[0];
     let least = Infinity;
@@ -222,9 +236,9 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
   const labels = useMemo(
     () =>
       plan && drawn
-        ? placeLabels(plan.stops.map((s, i) => ({ at: drawn.stops[i], name: s.city.name, size: labelSize })), drawn.legs, unit)
+        ? placeLabels(plan.stops.map((s, i) => ({ at: drawn.stops[i], name: s.city.name, size: labelSize })), drawn.legs, unit, !small)
         : [],
-    [plan, drawn, unit, labelSize],
+    [plan, drawn, unit, labelSize, small],
   );
   const dots = useMemo(() => cities.map((c) => ({ c, at: toMap(c.lat, c.lon) })), [cities]);
   const visited = new Set(plan?.stops.map((s) => s.city.id));
@@ -269,7 +283,8 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
                 ref={(el) => { lines.current[i] = el; }}
                 fill="none"
                 stroke="var(--c-travel)"
-                strokeWidth={(l.mode === 'flight' ? 1.8 : 3.4) * unit}
+                strokeWidth={(l.mode === 'flight' ? 1.8 : 3.6) * unit}
+                strokeOpacity={i === 0 || i === plan.legs.length - 1 ? 0.6 : 1}
                 strokeDasharray={l.mode === 'flight' ? `${5 * unit} ${5 * unit}` : l.mode === 'coach' ? `${10 * unit} ${4.5 * unit}` : undefined}
                 strokeLinecap={l.mode === 'train' ? 'round' : 'butt'}
                 strokeLinejoin="round"
@@ -289,7 +304,10 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
                 <g key={s.city.id} className={`t-stop${on ? ' on' : ''}`} onPointerEnter={() => onActive(i)} onPointerLeave={() => onActive(null)}>
                   <circle cx={x} cy={y} r={(big ? 13 : 10) * unit} fill={big ? 'var(--c-travel)' : 'var(--ink)'} stroke="#fff" strokeWidth={2.2 * unit} />
                   <text x={x} y={y + 4.1 * unit} textAnchor="middle" className="t-num" style={{ fontSize: 11.5 * unit }}>{i + 1}</text>
-                  <text x={labels[i]?.x} y={labels[i]?.y} textAnchor={labels[i]?.anchor} className="t-name" style={{ fontSize: labelSize * unit, strokeWidth: 4 * unit }}>{s.city.name}</text>
+                  <text x={labels[i]?.x} y={labels[i]?.y} textAnchor={labels[i]?.anchor} className="t-name" style={{ fontSize: labelSize * unit, strokeWidth: 4 * unit }}>
+                    {s.city.name}
+                    {!small && <tspan x={labels[i]?.x} dy={labelSize * 1.02 * unit} style={{ fontSize: 12.5 * unit, fontWeight: 600 }}>{plural(s.nights, 'night')}</tspan>}
+                  </text>
                 </g>
               );
             })}

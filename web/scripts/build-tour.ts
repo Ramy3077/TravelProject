@@ -30,6 +30,8 @@ const costs = read<Record<string, CostRecord>>('costs.json');
 // ---- which cities can be suggested -----------------------------------------
 /** The war closes most routes this model assumes, so these are left out entirely. */
 const CLOSED = new Set(['RU', 'BY', 'UA']);
+/** Transnistria: outside Moldovan control, and most governments advise against going. */
+const CLOSED_PLACES = new Set(['Tiraspol|MD']);
 const MIN_POPULATION = 100_000;
 /** Smaller places qualify when the source marks their own prices as good. */
 const MIN_POPULATION_WITH_PRICES = 40_000;
@@ -47,7 +49,7 @@ const chosen: CityRecord[] = [];
 for (const c of cities
   .map((c) => ({ ...c, population: (c.iso2 === 'NL' && POPULATION_FIXES[c.name]) || c.population }))
   .sort((a, b) => b.population - a.population)) {
-  if (regionOf(c.iso2) !== 'europe' || CLOSED.has(c.iso2) || !inWindow(c) || BAD_ROWS.has(`${c.name}|${c.iso2}`)) continue;
+  if (regionOf(c.iso2) !== 'europe' || CLOSED.has(c.iso2) || !inWindow(c) || BAD_ROWS.has(`${c.name}|${c.iso2}`) || CLOSED_PLACES.has(`${c.name}|${c.iso2}`)) continue;
   const cost = costs[c.id];
   const own = cost && cost.dataQuality === 1;
   if (!(own && c.population >= MIN_POPULATION_WITH_PRICES) && c.population < MIN_POPULATION * (cost ? 1 : 3)) continue;

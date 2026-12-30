@@ -16,7 +16,7 @@ import { parseTour, toSettings, tourQuery, type TourState } from '@/lib/tour/url
 import { tripQuery } from '@/lib/tripLink';
 import { BudgetControl, Brief } from './brief';
 import { CityAdder } from './city-adder';
-import { dateText, plural } from './copy';
+import { character, dateText, plural } from './copy';
 import { DayStrip } from './day-strip';
 import { Notes } from './notes';
 import { RouteMap } from './route-map';
@@ -183,6 +183,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
                   {plural(plan.stops.length, 'city').replace('citys', 'cities')}, {plural(plan.countries.length, 'country').replace('countrys', 'countries')}, {dateText(state.start)} to {dateText(addDays(state.start, state.days - 1))}.{' '}
                   <b>About {money(plan.total.point)}</b> for {state.people}, {money(budgetUsd - plan.total.point)} under budget. Could run from {money(plan.total.min)} to {money(plan.total.max)}.
                 </p>
+                <p className="t-gist">{character(plan, money)}</p>
               </>
             ) : failed ? (
               <><h2>The planner did not start</h2><p>The city data could not be loaded. <button type="button" className="t-link" onClick={retry}>Try again</button></p></>
@@ -190,7 +191,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
               <>
                 <h2>{outcome.reason === 'budget' ? 'Not on this budget' : outcome.reason === 'nights' ? 'Not enough nights' : 'No way through'}</h2>
                 <p role="status">
-                  {outcome.reason === 'budget' && <>The cheapest {state.days}-day trip{bent ? ' with your changes' : ''} comes to about {money(outcome.needed)}. <button type="button" className="t-link" onClick={() => raise(outcome.needed)}>Raise the budget to fit</button></>}
+                  {outcome.reason === 'budget' && <>The cheapest {state.days}-day trip{bent ? ' with your changes' : ''} comes to about {money(outcome.needed)}. <button type="button" className="t-link" onClick={() => raise(outcome.needed)}>Raise the budget to fit</button>{state.days > 8 && <> or <button type="button" className="t-link" onClick={() => onBrief({ days: 7 })}>make it a week</button></>}</>}
                   {outcome.reason === 'nights' && <>Your must-see cities and fixed nights do not add up to {plural(state.days - 1, 'night')}. </>}
                   {outcome.reason === 'unreachable' && <>These cities cannot be joined over land in journeys of 9 hours or less. {!state.fly && <button type="button" className="t-link" onClick={() => onBrief({ fly: true })}>Allow flights between them</button>} </>}
                   {bent && <> <button type="button" className="t-link" onClick={() => bend({ kind: 'other' }, () => NO_BENDS)}>Undo all my changes</button></>}
@@ -232,7 +233,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
             <button type="button" onClick={() => window.print()} disabled={!plan}><Printer aria-hidden />Print</button>
           </div>
           {plan && (
-            <StopList plan={plan} start={state.start} bends={bends} cares={state.cares} travellers={state.people} active={active} onActive={setActive} money={money} onKeep={keep} onSkip={skip} onNights={setNights} onOrder={setOrder} />
+            <StopList plan={plan} start={state.start} bends={bends} cares={state.cares} fly={state.fly} travellers={state.people} active={active} onActive={setActive} money={money} onKeep={keep} onSkip={skip} onNights={setNights} onOrder={setOrder} />
           )}
           <CityAdder cities={cities} inTrip={inTrip} onAdd={(c) => keep(c.id, c.name, true)} />
           {chips.length > 0 && (

@@ -6,11 +6,13 @@ import { costOf } from '@/lib/tour/optimise';
 import { planTrip, variantName } from '@/lib/tour/plan';
 import { Planner } from '@/lib/tour/planner';
 import { buildProblem, stopHop } from '@/lib/tour/problem';
+import { parseTour, tourQuery } from '@/lib/tour/urlState';
 import { NO_BENDS, type Bends, type Outcome, type Plan, type TourSettings } from '@/lib/tour/types';
 
 // Cases found in the independent review of the first version.
 
 const find = (name: string, iso2: string) => repository.searchCities(name, 10).find((c) => c.name === name && c.iso2 === iso2)!.id;
+const AMSTERDAM = find('Amsterdam', 'NL');
 const LONDON = find('London', 'GB');
 const NEW_YORK = find('New York', 'US');
 const base: TourSettings = {
@@ -88,6 +90,22 @@ describe('bending', () => {
       for (const x of was.stops) expect(shape(planOf(planner.answer({ settings, variant, bends: { ...bends, pins: [x.city.id] } }).active))).toEqual(shape(was));
     }
   }, 30_000);
+
+  it('blames the budget, not the nights, when a fixed stay leaves one night no city can be paid for', () => {
+    const nights = { [AMSTERDAM]: 3 };
+    const s = { ...base, days: 5, tier: 'comfort' as const, travellers: 4 };
+    const poor = planTrip(buildProblem({ ...s, budget: 1500 }, repository), repository, { ...NO_BENDS, nights });
+    if (poor.ok || poor.reason !== 'budget') throw new Error(JSON.stringify(poor));
+    expect(planTrip(buildProblem({ ...s, budget: poor.needed }, repository), repository, { ...NO_BENDS, nights }).ok).toBe(true);
+  });
+
+  it('keeps every stop of a long hand-made order in the link', () => {
+    const order = Array.from({ length: 28 }, (_, i) => String(1100000000 + i));
+    const q = `days=31&order=${order.join('.')}`;
+    const s = parseTour(new URLSearchParams(q), '2026-12-30');
+    expect(s.bends.order).toEqual(order);
+    expect(parseTour(new URLSearchParams(tourQuery(s)), '2026-12-30')).toEqual(s);
+  });
 
   it('never makes home a stop, even from a link that asks for it', () => {
     const p = buildProblem(base, repository);

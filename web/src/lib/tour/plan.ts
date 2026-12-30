@@ -175,7 +175,11 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
   const mustNights = pins.reduce((s, i) => s + (fixedNights.get(i) ?? 1), 0);
   if (mustNights > p.nights) return { ok: false, reason: 'nights' };
   const cheapest = [...allowed].sort((a, b) => p.cities[a].perDay - p.cities[b].perDay).slice(0, 90);
-  const least = optimise(bent, { ...rules, goal: 'cheapest', width: 2, allowed: [...new Set([...pins, ...cheapest])] });
+  // Cheap cities may all be out of a must-see city's reach, so its cheapest neighbours count too.
+  const beside = pins.flatMap((i) => allowed.filter((j) => p.hopCost[i * n + j] < Infinity).sort((a, b) => p.cities[a].perDay - p.cities[b].perDay).slice(0, 20));
+  const least = optimise(bent, { ...rules, goal: 'cheapest', width: 2, least: rules.fixedNights || ordered ? 1 : undefined, allowed: [...new Set([...pins, ...cheapest, ...beside])] });
+  // The search is not exhaustive: the cheapest trip may fit after all.
+  if (least && least.cost <= rules.budget!) return { ok: true, plan: toPlan(p, least, ctx) };
   if (least) return { ok: false, reason: 'budget', needed: Math.ceil(least.cost) };
   return { ok: false, reason: fixedNights.size || order ? 'nights' : 'unreachable' };
 }

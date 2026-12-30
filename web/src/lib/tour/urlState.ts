@@ -29,7 +29,8 @@ export interface TourState {
 export const LONDON_ID = '1826645935';
 export const MIN_DAYS = 3;
 export const MAX_DAYS = MAX_NIGHTS + 1;
-const MAX_LIST = 20;
+/** A trip can have a stop for every night, and a link must hold them all. */
+const MAX_LIST = MAX_NIGHTS;
 const ID = /^\d{6,12}$/;
 
 const ids = (s: string | null): string[] => [...new Set((s ?? '').split('.').filter((x) => ID.test(x)))].slice(0, MAX_LIST);

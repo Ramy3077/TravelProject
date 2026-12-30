@@ -67,7 +67,7 @@ describe('projection', () => {
 });
 
 describe('speed', () => {
-  // Runs on every slider frame, so it must be a sliver of 16.7 ms. Typically ~0.1 ms.
+  // Runs on every slider frame, so it must be a sliver of 16.7 ms. Typically ~0.2 ms.
   it('re-judges every city against a new budget well inside one frame', () => {
     const times = Array.from({ length: 21 }, (_, k) => {
       const t = performance.now();

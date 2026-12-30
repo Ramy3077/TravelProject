@@ -18,9 +18,9 @@ export function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }
   const amount = `${symbolOf(currency)}${budget.toLocaleString('en-GB')}`;
   const count = affordable === null ? '' : `${affordable.toLocaleString('en-GB')} ${affordable === 1 ? 'city' : 'cities'} within budget`;
   return (
-    <section aria-label="Budget" className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-card border border-border rounded-xl shadow-sm px-4 py-3">
-      <label htmlFor="budget-slider" className="shrink-0">Total budget</label>
-      <div className="flex items-center gap-1 ml-auto sm:ml-0">
+    <section aria-label="Budget" className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 bg-card border border-border rounded-xl shadow-sm px-4 py-2 sm:py-3">
+      <label htmlFor="budget-slider" className="sr-only sm:not-sr-only shrink-0">Total budget</label>
+      <div className="flex items-center gap-1">
         <select
           aria-label="Currency"
           value={currency}
@@ -62,9 +62,9 @@ export function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }
           onBudget(budgetAt(Number(e.target.value)));
         }}
         aria-valuetext={count ? `${amount}, ${count}` : amount}
-        className="budget-slider basis-full sm:basis-0 grow min-w-0"
+        className="budget-slider order-last sm:order-none basis-full sm:basis-0 grow min-w-0"
       />
-      <output htmlFor="budget-slider" className="text-sm tabular-nums sm:w-48 sm:text-right">
+      <output htmlFor="budget-slider" className="flex-1 basis-0 sm:flex-none sm:w-48 text-sm leading-tight tabular-nums text-right text-balance">
         {count || 'Counting cities…'}
       </output>
     </section>

@@ -4,7 +4,7 @@ import { VERDICT_COLOURS } from '@/lib/verdictStyle';
 import { BASES, NO_VERDICT, VERDICTS } from './compute';
 import { WORLD_HEIGHT, WORLD_WIDTH, project } from './projection';
 import type { Filters } from './select';
-import { makeSprite, splat, type Sprite } from './splat';
+import { RADIUS_STEP, makeSprite, splat, spriteKey, type Sprite } from './splat';
 import { MAX_ZOOM, type MapView } from './urlState';
 
 // Canvas map in two layers. The coastline sits on its own canvas underneath and is
@@ -358,7 +358,7 @@ export class MapRenderer {
   }
 
   private sprite(code: number, basis: number, r: number): Sprite {
-    const key = r * 64 + code * 8 + basis; // r is a multiple of 1/4, so keys never clash
+    const key = spriteKey(code, basis, r);
     let sprite = this.sprites.get(key);
     if (!sprite) {
       const c = document.createElement('canvas');
@@ -377,7 +377,7 @@ export class MapRenderer {
 
   private radius(i: number, zoom = this.dotZoom()): number {
     const r = this.size[i] * zoom * (this.scene!.codes[i] === OVER ? 0.72 : 1);
-    return Math.max(1, Math.round(r * 4) / 4);
+    return Math.max(1, Math.round(r / RADIUS_STEP) * RADIUS_STEP);
   }
 
   /** Dots grow with the map, but more slowly. */

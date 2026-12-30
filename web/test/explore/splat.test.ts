@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { makeSprite, splat } from '@/lib/explore/splat';
+import { BASES, VERDICTS } from '@/lib/explore/compute';
+import { RADIUS_STEP, makeSprite, splat, spriteKey } from '@/lib/explore/splat';
 
 const rgba = (r: number, g: number, b: number, a: number) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const one = (p: number) => makeSprite(Uint32Array.of(p), 1, 1);
+
+describe('sprite cache', () => {
+  // A clash once drew comfortable cities amber at some zoom levels.
+  it('never shares a key between two different dots', () => {
+    const seen = new Set<number>();
+    let n = 0;
+    for (let step = 4; step <= 80; step++) {
+      for (let code = 0; code < VERDICTS.length; code++) {
+        for (let basis = 0; basis < BASES.length; basis++, n++) seen.add(spriteKey(code, basis, step * RADIUS_STEP));
+      }
+    }
+    expect(seen.size).toBe(n);
+  });
+});
 
 describe('splat', () => {
   it('replaces on empty or opaque, skips clear, and mixes by alpha', () => {

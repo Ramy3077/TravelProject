@@ -1,6 +1,5 @@
 import { VARIANTS, type Variant } from '@/lib/tour/plan';
 import { toMap } from '@/lib/tour/projection';
-import { gist } from './copy';
 import type { Outcome, Plan } from '@/lib/tour/types';
 
 /** The route's own shape, as a thumbnail. */
@@ -39,9 +38,8 @@ export function TripTabs({ offers, variant, bent, onPick, money }: {
               <span className="t-tab">
                 {o?.ok ? <Sketch plan={o.plan} /> : <svg viewBox="0 0 48 48" aria-hidden />}
                 <span>
-                  <b>{v.name}{bent && variant === i ? ', with your changes' : ''}</b>
-                  <small>{o?.ok ? o.plan.stops.map((s) => s.city.name).join(', ') : o ? 'Nothing else fits this budget' : v.what}</small>
-                  {o?.ok && <em>{money(o.plan.total.point)}<i>{gist(o.plan)}</i></em>}
+                  <b><span>{v.name}</span>{o?.ok && <em>{money(o.plan.total.point)}</em>}</b>
+                  <small>{o?.ok ? `${bent && variant === i ? 'First offered as ' : ''}${o.plan.stops.map((s) => s.city.name).join(', ')}` : o ? 'Nothing else fits this budget' : v.what}</small>
                 </span>
               </span>
             </label>

@@ -67,7 +67,7 @@
 /* ---- three trips ---- */
 .tour fieldset { min-width: 0; }
 .tour :is(.t-cares, .t-choice, .t-tabs) label { position: relative; }
-.t-main { min-width: 0; display: grid; gap: 1rem; }
+.t-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .t-tabs legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .t-tabs > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
 .t-tab { display: flex; gap: 0.625rem; height: 100%; padding: 0.625rem 0.75rem; background: #fff; border: 1px solid var(--line); border-radius: 0.625rem; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
@@ -75,10 +75,10 @@
 .t-tab polyline { fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linejoin: round; }
 .t-tab circle { fill: var(--ink-2); }
 .t-tab > span { min-width: 0; display: grid; align-content: start; }
-.t-tab b { font-weight: 600; font-size: 0.9375rem; line-height: 1.3; }
+.t-tab > span { flex: 1; }
+.t-tab b { display: flex; justify-content: space-between; gap: 0.375rem; font-weight: 600; font-size: 0.875rem; line-height: 1.4; }
 .t-tab small { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 4.05em; }
-.t-tab em { font-style: normal; font-weight: 600; font-size: 0.875rem; margin-top: 0.125rem; }
-.t-tab em i { font-style: normal; font-weight: 400; color: var(--ink-2); margin-left: 0.5rem; font-size: 0.8125rem; }
+.t-tab em { font-style: normal; }
 .t-tabs label:hover .t-tab { border-color: var(--ink); }
 .t-tabs input:checked + .t-tab { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .t-tabs input:checked + .t-tab :is(polyline) { stroke: var(--c-travel); }
@@ -86,18 +86,29 @@
 .t-tabs .none .t-tab { opacity: 0.6; cursor: default; }
 
 .t-head { min-height: 6.25rem; }
+@media (min-width: 1100px) {
+  .t-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); column-gap: 2rem; align-items: end; }
+  .t-head h2 { grid-column: 1 / -1; }
+}
 .t-head h2 { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
 .t-head p { margin-top: 0.625rem; max-width: 70ch; line-height: 1.5; color: var(--ink-2); }
-.t-head .t-gist { margin-top: 0.25rem; color: var(--ink); }
+.t-head p { font-size: 0.9375rem; align-self: start; }
+.t-head .t-gist { color: var(--ink); }
 .t-head b { color: var(--ink); }
 .t-link { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); font-weight: 600 !important; }
-.t-line { padding: 0.625rem 0.875rem; background: #fff; border-radius: 0.5rem; line-height: 1.45; font-weight: 500; }
-.t-line[data-empty='true'] { display: none; }
+.t-line { position: fixed; z-index: 40; left: 50%; bottom: 1rem; translate: -50% 0; width: min(44rem, calc(100vw - 1.5rem)); display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.375rem 0.5rem 1.125rem; background: var(--ink); color: #fff; border-radius: 0.75rem; box-shadow: 0 10px 36px #10313d59; line-height: 1.4; animation: t-rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@media (min-width: 1241px) { .t-line { left: auto; right: max(1.5rem, calc(50vw - 50rem + 1.5rem)); translate: none; width: 22rem; } }
+.t-line p { flex: 1; font-weight: 500; }
+.t-line button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.5rem; }
+.t-line button:hover { background: #ffffff26; }
+.tour .t-line button:focus-visible { outline-color: #fff; }
+.t-line[data-empty='true'] { visibility: hidden; animation: none; }
+@keyframes t-rise { from { transform: translateY(1.5rem); opacity: 0; } }
 
 /* ---- the map ---- */
-.t-map-holder { position: relative; }
-.t-map { position: relative; height: clamp(340px, 56vh, 620px); border-radius: 0.875rem; overflow: hidden; background: #bfdcdf; }
-.t-map > svg { width: 100%; height: 100%; display: block; }
+.t-map-holder { position: relative; margin-bottom: -1rem; }
+.t-map { position: relative; height: clamp(360px, calc(100vh - 36.5rem), 640px); border-radius: 0.875rem 0.875rem 0 0; overflow: hidden; background: #bfdcdf; }
+.t-map > svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .t-dots circle { fill: #7fa3a5; cursor: pointer; }
 .t-dots .skipped { fill: #fff; stroke: var(--ink-2); }
 .t-map text { font-family: var(--font-tour), sans-serif; paint-order: stroke; stroke: #fffffff2; stroke-linejoin: round; fill: var(--ink); pointer-events: none; }
@@ -120,9 +131,14 @@
 .t-pop > div { display: flex; gap: 0.375rem; margin-top: 0.5rem; }
 .t-pop button { background: var(--paper); }
 
+.t-plaque { position: absolute; left: 0.625rem; top: 0.625rem; display: grid; min-width: 10.5rem; padding: 0.5rem 0.75rem 0.5625rem; background: #fff; border-radius: 0.5rem; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-2); }
+.t-plaque b { font-family: var(--font-tour), sans-serif; font-weight: 800; font-size: 1.0625rem; color: var(--ink); }
+.t-meter { height: 5px; margin: 0.3125rem 0; border-radius: 3px; background: #dbe5e6; overflow: hidden; }
+.t-meter i { display: block; height: 100%; background: var(--c-travel); transition: width 0.5s; }
+
 /* ---- day by day ---- */
-.t-money { background: #fff; border-radius: 0.875rem; padding: 1.125rem 1.25rem; }
-.t-total { display: flex; gap: 2px; height: 0.75rem; margin-top: 0.875rem; }
+.t-money { background: #fff; border-radius: 0 0 0.875rem 0.875rem; padding: 0.5rem 1.25rem 0.75rem; }
+.t-total { display: flex; gap: 2px; height: 0.75rem; margin-top: 0.5rem; }
 .t-total i { min-width: 2px; flex-basis: 0; transition: flex-grow 0.5s; }
 .t-total i:first-child { border-radius: 4px 0 0 4px; }
 .t-total i:last-child { border-radius: 0 4px 4px 0; }
@@ -131,11 +147,11 @@
 .t-legend li { display: flex; align-items: center; gap: 0.375rem; }
 .t-legend i { width: 0.75rem; height: 0.75rem; border-radius: 3px; }
 .t-legend b { color: var(--ink); font-weight: 600; }
-.t-readout { margin-top: 0.875rem; min-height: 3em; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+.t-readout { margin-top: 0.625rem; min-height: 3em; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
 .t-readout b { color: var(--ink); font-weight: 600; }
 .t-strip { display: flex; gap: 10px; margin-top: 1.25rem; border-radius: 0.375rem; touch-action: pan-y; }
 .t-group { flex-basis: 0; min-width: 0; }
-.t-bars { display: flex; height: 9.5rem; border-bottom: 1px solid var(--line); }
+.t-bars { display: flex; height: 7rem; border-bottom: 1px solid var(--line); }
 .t-top { position: absolute; bottom: 100%; font-size: 0.75rem; color: var(--ink-2); }
 .t-day { position: relative; flex: 1 1 0; min-width: 0; padding: 0 1px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
 .t-day.picked, .t-group.active .t-day { background: linear-gradient(#e7eff0, #e7eff0) center / 100% 100%; }
@@ -155,6 +171,11 @@
 .t-table :is(th, td):first-child, .t-table td:nth-child(2), .t-table thead th:nth-child(2) { text-align: left; }
 .t-table thead th { border: 0; color: var(--ink-2); }
 .t-table th span { color: var(--ink-2); }
+
+/* A long trip: numbers carry the names, and everything tightens. */
+.many .t-strip { gap: 4px; }
+.many .t-group-name { justify-content: center; font-size: 0.75rem; }
+.many .t-group-name span { display: none; }
 
 /* ---- bending ---- */
 .t-bend { display: grid; gap: 1rem; min-width: 0; }
@@ -227,10 +248,14 @@
   .t-tabs label { flex: 0 0 84%; scroll-snap-align: center; }
   .t-tab small { min-height: 0; }
   .t-head { min-height: 0; }
-  .t-map-holder { margin: 0 -1rem; }
-  .t-map { border-radius: 0; height: min(110vw, 62vh); }
+  .t-map-holder { margin: 0 -1rem -1rem; }
+  .t-head .t-gist { margin-top: 0.25rem; }
+  .t-map { border-radius: 0; height: min(112vw, 62vh); }
+  .t-plaque { min-width: 8.5rem; padding: 0.375rem 0.625rem 0.4375rem; font-size: 0.75rem; }
+  .t-map-tools { top: auto; bottom: 0.625rem; }
+  .t-map-key { bottom: auto; top: 0.625rem; left: auto; right: 0.625rem; display: grid; gap: 0.125rem; font-size: 0.75rem; }
   .t-map-tools button { padding: 0 0.625rem; font-size: 0.8125rem; }
-  .t-money { padding: 1rem; margin: 0 -0.25rem; }
+  .t-money { padding: 0.5rem 1rem 1rem; margin: 0 -1rem; border-radius: 0; }
   .t-strip { gap: 6px; }
   .t-group-name span { display: none; }
   .t-group-name { justify-content: center; }
@@ -246,16 +271,21 @@
   @page { size: A4 portrait; margin: 11mm; }
   body { background: #fff; }
   .tour { background: #fff; min-height: 0; font-size: 9pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .tour > header, .t-ask, .t-tabs, .t-line, .t-share, .t-hint, .t-map-tools, .t-pop, .t-acts, .t-adder, .t-chips, .t-notes, .t-readout, .t-table, .t-stops > h2, .t-nights button, .t-grip svg { display: none !important; }
+  .tour > header, .t-ask, .t-tabs, .t-line, .t-share, .t-hint, .t-map-tools, .t-pop, .t-plaque, .t-acts, .t-adder, .t-chips, .t-notes, .t-readout, .t-table, .t-stops > h2, .t-nights button, .t-grip svg { display: none !important; }
   .t-layout { display: block; padding: 0; max-width: none; }
   .t-main { display: block; }
   .t-head { min-height: 0; }
   .t-head h2 { font-size: 26pt; }
   .t-head p { margin-top: 1.5mm; max-width: none; }
-  .t-map { height: 92mm; margin-top: 4mm; border-radius: 2mm; }
+  .t-map-holder { margin: 4mm 0 0; }
+  .t-map { height: 96mm; border-radius: 2mm; }
+  .t-map-key { left: 2mm; right: auto; top: auto; bottom: 2mm; display: flex; }
   .t-stop { opacity: 1; }
   .t-money { padding: 0; margin: 4mm 0 0; }
-  .t-money h2 { font-size: 11pt; }
+  .t-strip { margin-top: 4mm; }
+  .t-group-name span { display: inline; }
+  .t-group-name { justify-content: flex-start; }
+  .t-head { display: block; }
   .t-total { margin-top: 1.5mm; }
   .t-bars { height: 24mm; }
   .t-stack { transform: none; opacity: 1; }
@@ -270,5 +300,14 @@
   .t-leg { padding: 0.6mm 0 0.6mm 6mm; }
   .t-stops > .t-leg:first-of-type { margin: 0; }
   .t-home-line { padding-left: 6mm; }
+  .many .t-map { height: 66mm; }
+  .many .t-bars { height: 15mm; }
+  .many .t-group-name span { display: none; }
+  .many .t-stops { margin-top: 2mm; }
+  .many .t-stops ol { columns: 4; column-gap: 4mm; }
+  .many .t-why { display: none; }
+  .many .t-card h3 { font-size: 8.5pt; }
+  .many :is(.t-where p, .t-leg, .t-nights, .t-cost) { font-size: 7pt; line-height: 1.25; padding-block: 0; }
+  .many .t-grip b { font-size: 9pt; }
   .t-print-foot { display: block; margin-top: 3mm; font-size: 7.5pt; line-height: 1.4; color: var(--ink-2); }
 }

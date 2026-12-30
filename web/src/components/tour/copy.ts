@@ -1,3 +1,4 @@
+import { haversineKm } from '@/lib/engine/distance';
 import type { Care, Leg, Plan, Stop } from '@/lib/tour/types';
 
 export const MODE_LABEL = { train: 'Train', coach: 'Coach', flight: 'Flight' } as const;
@@ -62,6 +63,8 @@ export function character(plan: Plan, money: (usd: number) => string): string {
   const [a, b] = [stops[0].city, stops[stops.length - 1].city];
   const angle = (Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI;
   const way = COMPASS[Math.round(((angle + 360) % 360) / 45) % 8];
+  const straight = haversineKm(a.lat, a.lon, b.lat, b.lon);
+  const loop = between.reduce((n, l) => n + l.km, 0) > 3.5 * straight;
   const modes = [...new Set(between.map((l) => l.mode))].map((m) => ({ train: 'train', coach: 'coach', flight: 'air' })[m]);
   const how = modes.length > 1 ? `${modes.slice(0, -1).join(', ')} and ${modes[modes.length - 1]}` : modes[0];
   const coastal = stops.filter((s) => s.city.coastKm <= 10).length;
@@ -70,15 +73,6 @@ export function character(plan: Plan, money: (usd: number) => string): string {
   const byCost = [...stops].sort((x, y) => x.city.perDay - y.city.perDay);
   const [low, high] = [byCost[0].city, byCost[byCost.length - 1].city];
   const spread = high.perDay / low.perDay > 1.25 ? ` A day costs about ${money(low.perDay)} each in ${low.name} and ${money(high.perDay)} in ${high.name}.` : '';
-  return `Heading ${way} by ${how}, about ${hours} hours in all${sea ? `, ${sea}` : ''}.${spread}`;
+  return `${loop ? 'A loop' : `Heading ${way}`} by ${how}, about ${hours} hours in all${sea ? `, ${sea}` : ''}.${spread}`;
 }
 
-/** A few words for a trip card. */
-export function gist(plan: Plan): string {
-  const coastal = plan.stops.filter((s) => s.city.coastKm <= 10).length;
-  const n = plan.stops.length;
-  return [
-    `${plan.countries.length} ${plan.countries.length === 1 ? 'country' : 'countries'}`,
-    ...(coastal === n ? ['all coast'] : coastal === 0 ? ['all inland'] : []),
-  ].join(', ');
-}

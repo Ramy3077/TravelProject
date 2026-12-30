@@ -48,26 +48,7 @@ export function DayStrip({ plan, budget, active, arrived, onActive, money }: {
 
   return (
     <section className="t-money" aria-labelledby="t-money-h">
-      <h2 id="t-money-h">Day by day</h2>
-      <div className="t-total" aria-hidden>
-        {SERIES.map((s) => (
-          <i key={s.key} style={{ background: s.colour, flexGrow: sums[s.key] }} />
-        ))}
-        {left > 0 && <i className="left" style={{ flexGrow: left }} />}
-      </div>
-      <ul className="t-legend">
-        {SERIES.map((s) => (
-          <li key={s.key}><i style={{ background: s.colour }} />{s.label} <b>{money(sums[s.key])}</b></li>
-        ))}
-        {left > 0 && <li><i className="left" />Left <b>{money(left)}</b></li>}
-      </ul>
-      <p className="t-readout" aria-live="polite">
-        {day ? (
-          <><b>Day {day.day}, {dateText(day.date, true)}, {plan.stops[day.stop].city.name}: {money(day.total)}.</b> {describe(day).replace(/^./, (c) => c.toUpperCase())}. {money(spent)} spent so far.</>
-        ) : (
-          <>Each column is one day. Point at one, or use the arrow keys, for its costs.</>
-        )}
-      </p>
+      <h2 id="t-money-h" className="sr-only">Day by day</h2>
       <div
         ref={row}
         className="t-strip"
@@ -103,6 +84,25 @@ export function DayStrip({ plan, budget, active, arrived, onActive, money }: {
           </div>
         ))}
       </div>
+      <p className="t-readout" aria-live="polite">
+        {day ? (
+          <><b>Day {day.day}, {dateText(day.date, true)}, {plan.stops[day.stop].city.name}: {money(day.total)}.</b> {describe(day).replace(/^./, (c) => c.toUpperCase())}. {money(spent)} spent so far.</>
+        ) : (
+          <>Each column is one day. Point at one, or use the arrow keys, for its costs.</>
+        )}
+      </p>
+      <div className="t-total" aria-hidden>
+        {SERIES.map((s) => (
+          <i key={s.key} style={{ background: s.colour, flexGrow: sums[s.key] }} />
+        ))}
+        {left > 0 && <i className="left" style={{ flexGrow: left }} />}
+      </div>
+      <ul className="t-legend">
+        {SERIES.map((s) => (
+          <li key={s.key}><i style={{ background: s.colour }} />{s.label} <b>{money(sums[s.key])}</b></li>
+        ))}
+        {left > 0 && <li><i className="left" />Left <b>{money(left)}</b></li>}
+      </ul>
       <details className="t-table">
         <summary>See the days as a table</summary>
         <div>

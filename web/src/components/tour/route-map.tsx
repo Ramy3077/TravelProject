@@ -5,7 +5,7 @@ import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { MAP_HEIGHT, MAP_WIDTH, toMap } from '@/lib/tour/projection';
 import type { Candidate } from '@/lib/tour/planner';
 import type { Plan } from '@/lib/tour/types';
-import { plural } from './copy';
+import { dateText, plural } from './copy';
 import { useReducedMotion } from './use-reduced-motion';
 
 type Point = [number, number];
@@ -70,7 +70,7 @@ function frame(points: Point[], aspect: number, wide: boolean, small: boolean): 
   const pts: Point[] = wide || points.length === 0 ? [[90, 90], [MAP_WIDTH - 60, MAP_HEIGHT - 60]] : points;
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys) - (wide ? 0 : 0.16 * (Math.max(...ys) - Math.min(...ys))), Math.max(...ys)]; // headroom for the plaque
   const room = small ? 1.42 : 1.34;
   let w = Math.max(260, (x1 - x0) * room);
   let h = Math.max(200, (y1 - y0) * room);
@@ -89,12 +89,13 @@ function frame(points: Point[], aspect: number, wide: boolean, small: boolean): 
   };
 }
 
-interface Label { x: number; y: number; anchor: 'start' | 'end' | 'middle' }
+interface Label { x: number; y: number; anchor: 'start' | 'end' | 'middle'; hide?: boolean }
 
 /** Puts each name where it covers the fewest others: right, left, above or below its dot. */
-function placeLabels(stops: { at: Point; name: string; size: number }[], lines: Point[][], unit: number, nights: boolean): Label[] {
+function placeLabels(stops: { at: Point; name: string; size: number }[], lines: Point[][], unit: number, nights: boolean, view: Box): Label[] {
   const taken: Box[] = stops.map(({ at }) => ({ x: at[0] - 9 * unit, y: at[1] - 9 * unit, w: 18 * unit, h: 18 * unit }));
   const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const outside = (b: Box) => (b.x < view.x + 4 * unit || b.y < view.y + 4 * unit || b.x + b.w > view.x + view.w - 4 * unit || b.y + b.h > view.y + view.h - 4 * unit ? 1e5 : 0);
   return stops.map(({ at: [x, y], name, size }) => {
     const w = name.length * size * 0.56 * unit;
     const h = size * (nights ? 2.15 : 1.2) * unit;
@@ -108,17 +109,21 @@ function placeLabels(stops: { at: Point; name: string; size: number }[], lines: 
     ];
     let best = options[0];
     let least = Infinity;
+    let covers = 0;
     for (const o of options) {
       const crossed = lines.reduce((n, l) => n + l.filter((p) => p[0] > o[1].x && p[0] < o[1].x + w && p[1] > o[1].y && p[1] < o[1].y + h).length, 0);
-      const bad = taken.reduce((n, b) => n + overlap(o[1], b), 0) / (unit * unit) + crossed * 25;
-      if (bad < least - 1) [best, least] = [o, bad];
+      const over = taken.reduce((n, b) => n + overlap(o[1], b), 0) / (unit * unit);
+      const bad = over + crossed * 25 + outside(o[1]);
+      if (bad < least - 1) [best, least, covers] = [o, bad, over];
     }
+    // No room for this name: the number stays, and the list has the rest.
+    if (covers > 0.12 * w * h / (unit * unit)) return { ...best[0], hide: true };
     taken.push(best[1]);
     return best[0];
   });
 }
 
-export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArrive, playKey }: {
+export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArrive, playKey, money, budget }: {
   plan: Plan | null;
   cities: Candidate[];
   /** Stop the reader is looking at, from the list or the day strip. */
@@ -129,6 +134,8 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
   onArrive: (legsDone: number) => void;
   /** Changes when the journey should be drawn again from the start. */
   playKey: string;
+  money: (usd: number) => string;
+  budget: number;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 560 });
@@ -158,7 +165,15 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
   const small = size.w < 560;
   const target = useMemo(() => {
     const pts = drawn ? [...drawn.stops, ...drawn.legs.slice(1, -1).flat(), ...(inMap(drawn.home) ? [drawn.home] : [])] : [];
-    return frame(pts, size.w / size.h, wide, small);
+    const f = frame(pts, size.w / size.h, wide, small);
+    // Slide the map down until the plaque in the corner covers no part of the
+    // trip, as far as the southernmost stop allows.
+    const px = f.w / size.w;
+    const hidden = pts.filter((p) => p[0] < f.x + 200 * px);
+    const top = Math.min(...hidden.map((p) => p[1])) - 145 * px;
+    const floor = Math.max(...pts.map((p) => p[1])) + 34 * px - f.h;
+    if (hidden.length && top < f.y) f.y = Math.max(-PAD, Math.min(f.y, Math.max(top, floor)));
+    return f;
   }, [drawn, size, wide, small]);
 
   // Glide to the new frame.
@@ -232,13 +247,15 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
   }, [playKey, replay, reduced]);
 
   const unit = target.w / size.w; // map units per screen pixel
-  const labelSize = small ? 13 : 16;
+  const many = (plan?.stops.length ?? 0) > 9;
+  const labelSize = small || many ? 13 : 16;
+  const nightsShown = !small && !many;
   const labels = useMemo(
     () =>
       plan && drawn
-        ? placeLabels(plan.stops.map((s, i) => ({ at: drawn.stops[i], name: s.city.name, size: labelSize })), drawn.legs, unit, !small)
+        ? placeLabels(plan.stops.map((s, i) => ({ at: drawn.stops[i], name: s.city.name, size: labelSize })), drawn.legs, unit, nightsShown, target)
         : [],
-    [plan, drawn, unit, labelSize, small],
+    [plan, drawn, unit, labelSize, nightsShown, target],
   );
   const dots = useMemo(() => cities.map((c) => ({ c, at: toMap(c.lat, c.lon) })), [cities]);
   const visited = new Set(plan?.stops.map((s) => s.city.id));
@@ -261,9 +278,14 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
     ? `Map of the route: ${plan.origin.name}, ${plan.stops.map((s) => `${s.city.name} (${plural(s.nights, 'night')})`).join(', ')}, then home.`
     : 'Map of Europe';
 
+  // What the journey has cost by the time it reaches each stop, then home.
+  const here = plan ? Math.min(done, plan.stops.length) : 0;
+  const day = plan ? (done > plan.stops.length ? plan.days.length : done === 0 ? 0 : plan.stops[here - 1].firstDay + 1) : 0;
+  const spent = plan ? plan.days.slice(0, day).reduce((n, d) => n + d.total, 0) : 0;
+
   return (
     <div ref={holder} className="t-map">
-      <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={summary} onClick={pick} preserveAspectRatio="xMidYMid slice">
+      <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={summary} onClick={pick} preserveAspectRatio="xMidYMid meet">
         <image href="/tour/europe.svg" x={-PAD} y={-PAD} width={MAP_WIDTH + 2 * PAD} height={MAP_HEIGHT + 2 * PAD} />
         <g className="t-dots">
           {dots.map(({ c, at }) => (
@@ -293,7 +315,7 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
             {inMap(drawn.home) && (
               <g>
                 <rect x={drawn.home[0] - 5 * unit} y={drawn.home[1] - 5 * unit} width={10 * unit} height={10 * unit} fill="var(--ink)" stroke="#fff" strokeWidth={2 * unit} />
-                <text x={drawn.home[0]} y={drawn.home[1] - 11 * unit} textAnchor="middle" className="t-home" style={{ fontSize: 12 * unit, strokeWidth: 3.5 * unit }}>{plan.origin.name}</text>
+                <text x={drawn.home[0]} y={drawn.home[1] + 18 * unit} textAnchor="middle" className="t-home" style={{ fontSize: 12 * unit, strokeWidth: 3.5 * unit }}>{plan.origin.name}</text>
               </g>
             )}
             {plan.stops.map((s, i) => {
@@ -304,10 +326,10 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
                 <g key={s.city.id} className={`t-stop${on ? ' on' : ''}`} onPointerEnter={() => onActive(i)} onPointerLeave={() => onActive(null)}>
                   <circle cx={x} cy={y} r={(big ? 13 : 10) * unit} fill={big ? 'var(--c-travel)' : 'var(--ink)'} stroke="#fff" strokeWidth={2.2 * unit} />
                   <text x={x} y={y + 4.1 * unit} textAnchor="middle" className="t-num" style={{ fontSize: 11.5 * unit }}>{i + 1}</text>
-                  <text x={labels[i]?.x} y={labels[i]?.y} textAnchor={labels[i]?.anchor} className="t-name" style={{ fontSize: labelSize * unit, strokeWidth: 4 * unit }}>
+                  {(big || !labels[i]?.hide) && <text x={labels[i]?.x} y={labels[i]?.y} textAnchor={labels[i]?.anchor} className="t-name" style={{ fontSize: labelSize * unit, strokeWidth: 4 * unit }}>
                     {s.city.name}
-                    {!small && <tspan x={labels[i]?.x} dy={labelSize * 1.02 * unit} style={{ fontSize: 12.5 * unit, fontWeight: 600 }}>{plural(s.nights, 'night')}</tspan>}
-                  </text>
+                    {nightsShown && <tspan x={labels[i]?.x} dy={labelSize * 1.02 * unit} style={{ fontSize: 12.5 * unit, fontWeight: 600 }}>{plural(s.nights, 'night')}</tspan>}
+                  </text>}
                 </g>
               );
             })}
@@ -323,6 +345,14 @@ export function RouteMap({ plan, cities, active, bans, onActive, onPick, onArriv
           {wide ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{wide ? 'This route' : 'All of Europe'}
         </button>
       </div>
+      {plan && (
+        <p className="t-plaque" aria-hidden>
+          <b>{done === 0 ? 'Setting off' : done > plan.stops.length ? 'Home' : plan.stops[here - 1].city.name}</b>
+          <span>{day === 0 ? dateText(plan.days[0].date) : `Day ${day} of ${plan.days.length}`}</span>
+          <span className="t-meter"><i style={{ width: `${Math.min(100, (100 * spent) / budget)}%` }} /></span>
+          <span>{money(spent)} of {money(budget)}</span>
+        </p>
+      )}
       <ul className="t-map-key" aria-label="Line styles">
         <li><i className="train" />Train</li><li><i className="coach" />Coach</li><li><i className="flight" />Flight</li>
       </ul>

@@ -35,6 +35,8 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
   const [active, setActive] = useState<number | null>(null);
   const [arrived, setArrived] = useState(0);
   const [picked, setPicked] = useState<Candidate | null>(null);
+  /** The explanation the reader has closed. */
+  const [hushed, setHushed] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const query = tourQuery(state);
@@ -55,6 +57,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
   const [told, setTold] = useState<{ what: Change; before: Outcome | null; at: number } | null>(null);
   const alter = useCallback((what: Change, patch: (s: TourState) => Partial<TourState>) => {
     const at = performance.now();
+    setHushed(null);
     setTold((last) =>
       what.kind === 'budget' && last?.what.kind === 'budget' && at - last.at < SAME_SLIDE_MS
         ? { what: { ...what, from: last.what.from }, before: last.before, at }
@@ -139,7 +142,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
   const playKey = plan ? `${plan.origin.id}>${plan.stops.map((s) => s.city.id).join('>')}` : 'none';
 
   return (
-    <div className="tour">
+    <div className={`tour${(plan?.stops.length ?? 0) > 9 ? ' many' : ''}`}>
       <SiteHeader
         title="Grand Tour"
         subtitle="The best trip through Europe your money can buy"
@@ -202,10 +205,9 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
             )}
           </header>
 
-          <p className="t-line" role="status" aria-live="polite" data-empty={!shownLine}>{shownLine}</p>
 
           <div className="t-map-holder">
-            <RouteMap plan={plan} cities={cities} active={active} bans={bends.bans} onActive={setActive} onPick={setPicked} onArrive={setArrived} playKey={playKey} />
+            <RouteMap plan={plan} cities={cities} active={active} bans={bends.bans} onActive={setActive} onPick={setPicked} onArrive={setArrived} playKey={playKey} money={money} budget={budgetUsd} />
             {picked && (
               <div className="t-pop" role="dialog" aria-label={picked.name}>
                 <p><b>{picked.name}</b>, {picked.country}{!picked.priced && <small>No local prices: it would use a world average.</small>}</p>
@@ -247,6 +249,10 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
           )}
         </div>
 
+        <div className="t-line" data-empty={!shownLine || hushed === shownLine}>
+          <p role="status" aria-live="polite">{shownLine}</p>
+          <button type="button" aria-label="Close" onClick={() => setHushed(shownLine)}><X aria-hidden /></button>
+        </div>
         <Notes pace={state.pace} />
         <p className="t-print-foot">
           {VARIANTS[state.variant].name} for {origin?.name}, {plural(state.people, 'traveller')}, {TIER_LABELS[state.style].toLowerCase()} style, budget {symbolOf(state.cur)}{state.budget.toLocaleString('en-GB')}. Every figure is a model estimate, not a quote. No timetable, operator or live fare was checked, and a direct service may not exist.

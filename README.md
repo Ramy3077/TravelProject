@@ -8,6 +8,20 @@ Enter a trip and a budget. Get a yes or no, how many days the budget covers, and
 
 **These are estimates, not live prices.** They come from a 2019 cost-of-living dataset adjusted for inflation to 2024, plus modelled fares. Nothing is fetched from a booking site.
 
+## Where can I afford?
+
+The same question turned around, at [`/explore`](https://web-production-a9b34.up.railway.app/explore). Enter where you start, your dates, travellers, style and budget, and see all 8,271 cities coloured by verdict on a world map, with a ranked list beside it. Drag the budget and the whole map updates. Click a city to open its full trip verdict with everything filled in.
+
+![World map of cities coloured by how well a £1,500 budget covers them, with a ranked list](docs/explore.png)
+
+- **Same answers as the single-trip check.** The page runs the same engine functions over the same data. A test compares every city's map verdict and totals with the function behind `POST /api/trips/afford`.
+- **Honest about weak data.** A filled dot uses the city's own cost data, a ring uses the country average, and a hollow diamond means at least one figure is a world average. You can hide the last two.
+- **Shareable.** Trip, budget, filters, ranking, selected city and map position are all in the URL. Single-trip verdicts now have shareable URLs too.
+- **Keyboard and touch.** Arrow keys move between cities, Enter opens the trip, `+` `-` `0` zoom and reset, Shift with arrows pans. Drag, pinch and tap work on a phone. The list holds the same cities as the map.
+- **Cost only.** It knows nothing about safety, visas or which routes are flown. Check official travel advice.
+
+## Check one trip
+
 ![The app estimating a week in Paris from London for two people on a $2,500 budget](docs/screenshot.png)
 
 ## How the estimate works
@@ -32,11 +46,13 @@ flowchart LR
   V --> E[Pure TypeScript engine]
   E --> D[(Baked JSON dataset<br/>8,271 cities)]
   E -->|verdict, levers, breakdown| UI
+  D -->|packed once at build, 210 KB| W[Web worker<br/>same engine, every city]
+  W -->|totals per city| M[Map and list at /explore]
 ```
 
 One Next.js 16 app, deployed on Railway from `web/Dockerfile` (standalone output): React 19, TypeScript, Tailwind v4, zod. The engine in [`web/src/lib/engine`](web/src/lib/engine) has no framework imports and no I/O, so it is unit-tested directly with vitest. The dataset is built from CSVs by [`web/scripts/build-dataset.ts`](web/scripts/build-dataset.ts) and committed as JSON, so there is no database.
 
-API: `POST /api/trips/afford`, `POST /api/trips/estimate`, `GET /api/locations/cities?q=`, `GET /api/health`.
+API: `POST /api/trips/afford`, `POST /api/trips/estimate`, `GET /api/locations/cities?q=`, `GET /api/health`, and `GET /api/explore/dataset` (the map's data, a static gzip file).
 
 ## The v1 backend
 
@@ -51,9 +67,15 @@ API: `POST /api/trips/afford`, `POST /api/trips/estimate`, `GET /api/locations/c
 - **Fixed FX rates instead of a live feed.** GBP and EUR use ECB reference rates stored in the dataset meta, with their date in the footer. This keeps every request free of outside calls. Cost: conversions drift from the market until the rates are updated by hand.
 - **Modelled airfare instead of a fare API.** A distance-banded curve, with confidence capped at medium. Skyscanner is partner-only and Kiwi needs an existing audience, so a model was the free option. Cost: real fares on a given route and date can sit well outside the range.
 
+- **The map runs the engine in the browser.** Only the verdict depends on the budget, so a worker prices every city when the trip changes and the slider just compares cached totals. Pricing all cities takes about 25 ms in the worker; judging them against a new budget takes about 0.2 ms; drawing them takes about 3 ms, or 15 ms with the CPU slowed 4x (headless Chromium, no GPU). Cost: a 210 KB download on first visit.
+- **A drawn map instead of map tiles.** The coastline is Natural Earth data baked into the repo by [`build-worldmap.ts`](web/scripts/build-worldmap.ts), so there is no tile server or key. Cost: no streets or terrain when you zoom in.
+
 ## Known limitations
 
 - Costs are estimates from 2019 data, not prices. Cities without their own cost data fall back to the country median or a global default.
+- 1,774 cities have a cost row with gaps, which the engine fills with world averages but still tags as high confidence. The map marks those that matter for the chosen style as rough guesses; the single-trip page does not yet.
+- Every trip is priced as a flight, even between neighbouring cities.
+- With the CPU slowed 4x and no GPU, dragging the budget runs at about 20 frames a second, not 60.
 - Airfare ignores airline, route competition and how far ahead you book.
 - The rate limit is per instance and resets on restart.
 - FX rates are fixed and go stale until updated.
@@ -70,4 +92,4 @@ Then open http://localhost:3000. Checks: `npm run lint`, `npx tsc --noEmit`, `np
 
 ## Data sources
 
-SimpleMaps World Cities (cities and coordinates), OurAirports (airport codes), a Numbeo-derived cost-of-living dataset from Kaggle (~2019), and World Bank CPI (`FP.CPI.TOTL`). The engine's figures are USD estimates, not quotes.
+SimpleMaps World Cities (cities and coordinates), Natural Earth (map outline, public domain), OurAirports (airport codes), a Numbeo-derived cost-of-living dataset from Kaggle (~2019), and World Bank CPI (`FP.CPI.TOTL`). The engine's figures are USD estimates, not quotes.

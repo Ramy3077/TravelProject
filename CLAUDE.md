@@ -43,6 +43,7 @@ npm run build        # production build (does NOT need the source CSVs)
 
 # Data (only needed to refresh the baked dataset):
 npm run fetch:cpi    # World Bank CPI → scripts/cpi-factors.json (committed)
+npm run build:map    # Natural Earth → src/lib/data/generated/world.json (committed)
 npm run build:data   # worker/data/*.csv → src/lib/data/generated/*.json (committed)
 ```
 
@@ -70,6 +71,19 @@ The legacy Java suite still runs (`mvn -f api/pom.xml test`) but is reference-on
 
 `POST /api/trips/estimate` returns just the breakdown (LRU-cached). `GET /api/locations/cities?q=`
 is autocomplete (≤10 server-filtered results). `GET /api/health` → `{status:'ok'}`.
+
+### `/explore`: "Where can I afford?"
+
+The question reversed: every city coloured by verdict, on a canvas map plus list.
+
+- `lib/explore/dataset.ts` packs the repository; `GET /api/explore/dataset` serves it as a static gzip file.
+  Never round values there. Raise `PACK_VERSION` if the shape changes (browsers cache it for good).
+- `lib/explore/compute.ts` runs the real `estimateTrip` per city (in `worker.ts`) and the real `verdictFor` per
+  budget step. **Never re-implement economics here**; `test/explore/equivalence.test.ts` checks every city.
+- `dataBasis` is finer than the engine's coverage tag: it flags cost rows whose gaps were filled with world defaults.
+- `renderer.ts` draws; `splat.ts` blits dots into a pixel buffer (`drawImage` was about 10x slower without a GPU).
+- `urlState.ts` and `lib/tripLink.ts` own the URL. Both pages read state from it; `/` is `trip-checker.tsx`.
+- Links whose href changes with the form use `prefetch={false}`, or every slider step refetches.
 
 **Route handlers are thin** (~20 lines: rate-limit → zod validate → call engine → map errors → JSON).
 Keep economics in `engine/`, not in routes.
@@ -143,7 +157,8 @@ refresh data.
   Caffeine (`@Cacheable`, 15 min / 1000). Both are unit-tested.
 - The Turbopack workspace root is pinned in `web/next.config.ts` (a stray parent-dir lockfile
   otherwise triggers a wrong-root warning). `output: 'standalone'` for container deploys.
-- Tests live in `web/test/` (vitest): engine, affordability, resilience, rate limiting, repository.
+- Tests live in `web/test/` (vitest): engine, affordability, resilience, rate limiting, repository,
+  validation, and the map (`test/explore`).
   `test/server-only-stub.ts` neutralizes the `server-only` import so the repository is testable.
 - `.claude/` is **gitignored** (it holds a local bypass-permissions default + machine-specific
   allowlist — must not ship publicly). `worker/data/*.csv`, `.venv/`, build logs, `.env` are ignored.

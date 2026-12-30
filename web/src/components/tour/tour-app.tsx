@@ -9,7 +9,7 @@ import { formatUsd, fromUsd, symbolOf, toUsd } from '@/lib/currency';
 import { addDays } from '@/lib/engine/date';
 import { TIER_LABELS } from '@/lib/engine/tiers';
 import { explain, type Change } from '@/lib/tour/explain';
-import { VARIANTS, type Variant } from '@/lib/tour/plan';
+import { variantName, type Variant } from '@/lib/tour/plan';
 import { isBent, type Candidate, type TourRequest } from '@/lib/tour/planner';
 import { NO_BENDS, type Bends, type Outcome } from '@/lib/tour/types';
 import { parseTour, toSettings, tourQuery, type TourState } from '@/lib/tour/urlState';
@@ -46,7 +46,9 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
   }, [query]);
 
   const request = useMemo<TourRequest>(() => ({ settings: toSettings(state), variant: state.variant, bends: state.bends }), [state]);
-  const { cities, answered, failed, retry } = usePlanner(request);
+  const { cities: known, answered, failed, retry } = usePlanner(request);
+  // Home cannot be a stop, so it is not offered as one.
+  const cities = useMemo(() => known.filter((c) => c.id !== state.from), [known, state.from]);
   const outcome = answered?.answer.active ?? null;
   const plan = outcome?.ok ? outcome.plan : null;
   const busy = !answered || answered.request !== request;
@@ -172,7 +174,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
         </aside>
 
         <div className="t-main" aria-busy={busy}>
-          <TripTabs offers={answered?.answer.offers ?? []} variant={state.variant} bent={bent} money={money} onPick={(variant: Variant) => {
+          <TripTabs offers={answered?.answer.offers ?? []} variant={state.variant} pace={state.pace} bent={bent} money={money} onPick={(variant: Variant) => {
             setTold(null);
             setPicked(null);
             setState((s) => ({ ...s, variant, bends: NO_BENDS }));
@@ -255,7 +257,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
         </div>
         <Notes pace={state.pace} />
         <p className="t-print-foot">
-          {VARIANTS[state.variant].name} for {origin?.name}, {plural(state.people, 'traveller')}, {TIER_LABELS[state.style].toLowerCase()} style, budget {symbolOf(state.cur)}{state.budget.toLocaleString('en-GB')}. Every figure is a model estimate, not a quote. No timetable, operator or live fare was checked, and a direct service may not exist.
+          {variantName(state.variant, state.pace)} for {origin?.name}, {plural(state.people, 'traveller')}, {TIER_LABELS[state.style].toLowerCase()} style, budget {symbolOf(state.cur)}{state.budget.toLocaleString('en-GB')}. Every figure is a model estimate, not a quote. No timetable, operator or live fare was checked, and a direct service may not exist.
         </p>
       </main>
     </div>

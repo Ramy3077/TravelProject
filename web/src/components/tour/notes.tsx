@@ -21,7 +21,7 @@ export function Notes({ pace }: { pace: Pace }) {
         </div>
         <div>
           <h3>Trains, coaches and flights</h3>
-          <p>No timetable, operator or fare was looked up. A direct service may not exist. Ground distance is the shortest way over land, using the Channel Tunnel, the Danish and Swedish bridges and the Messina train ferry, plus {Math.round((GROUND.detour - 1) * 100)}%. Trains are assumed to cost ${train.base} + ${train.perKm.toFixed(2)} a km at {train.kmh} km/h, coaches ${coach.base} + ${coach.perKm.toFixed(2)} a km at {coach.kmh} km/h, each with 45 minutes to spare and no journey over {GROUND.maxHours} hours. Those are our assumptions, not surveyed fares. Other ferries are not modelled.</p>
+          <p>No timetable, operator or fare was looked up. A direct service may not exist. Ground distance is the shortest way over land, using the Channel Tunnel, the Danish and Swedish bridges and the Messina train ferry, plus {Math.round((GROUND.detour - 1) * 100)}%. Trains are assumed to cost ${train.base} + ${train.perKm.toFixed(2)} a km at {train.kmh} km/h, coaches ${coach.base} + ${coach.perKm.toFixed(2)} a km at {coach.kmh} km/h, each with 45 minutes to spare and no journey over {GROUND.maxHours} hours. Those are our assumptions, not surveyed fares. Real trains are often much slower away from high-speed lines: we assume about 3 hours from Zagreb to Split, where the real ones take over 6. No train is offered across the borders of Albania, North Macedonia or Kosovo, because none runs. Other ferries are not modelled.</p>
           <p>Flights use this site’s fare model, half the return fare each way, plus {FLIGHT.overheadHours} hours for airports.</p>
         </div>
         <div>

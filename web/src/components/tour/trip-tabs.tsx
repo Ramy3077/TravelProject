@@ -1,6 +1,6 @@
-import { VARIANTS, type Variant } from '@/lib/tour/plan';
+import { VARIANTS, variantName, type Variant } from '@/lib/tour/plan';
 import { toMap } from '@/lib/tour/projection';
-import type { Outcome, Plan } from '@/lib/tour/types';
+import type { Outcome, Pace, Plan } from '@/lib/tour/types';
 
 /** The route's own shape, as a thumbnail. */
 function Sketch({ plan }: { plan: Plan }) {
@@ -19,9 +19,10 @@ function Sketch({ plan }: { plan: Plan }) {
   );
 }
 
-export function TripTabs({ offers, variant, bent, onPick, money }: {
+export function TripTabs({ offers, variant, pace, bent, onPick, money }: {
   offers: Outcome[];
   variant: Variant;
+  pace: Pace;
   bent: boolean;
   onPick: (v: Variant) => void;
   money: (usd: number) => string;
@@ -38,7 +39,7 @@ export function TripTabs({ offers, variant, bent, onPick, money }: {
               <span className="t-tab">
                 {o?.ok ? <Sketch plan={o.plan} /> : <svg viewBox="0 0 48 48" aria-hidden />}
                 <span>
-                  <b><span>{v.name}</span>{o?.ok && <em>{money(o.plan.total.point)}</em>}</b>
+                  <b><span>{variantName(i as Variant, pace)}</span>{o?.ok && <em>{money(o.plan.total.point)}</em>}</b>
                   <small>{o?.ok ? `${bent && variant === i ? 'First offered as ' : ''}${o.plan.stops.map((s) => s.city.name).join(', ')}` : o ? 'Nothing else fits this budget' : v.what}</small>
                 </span>
               </span>

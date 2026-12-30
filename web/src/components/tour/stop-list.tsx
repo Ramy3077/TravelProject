@@ -82,6 +82,7 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
     <section className="t-stops" aria-labelledby="t-stops-h">
       <h2 id="t-stops-h">Bend it</h2>
       <p className="t-hint">Drag to reorder, change the nights, keep a city or skip it, or pick any dot on the map. The rest re-plans around you.</p>
+      <p className="t-hint">Journeys are guesses from distance, not timetables. Many real trains are slower, and some do not exist: check before you book.</p>
       <p className="sr-only" aria-live="assertive">{said}</p>
       <LegLine leg={plan.legs[0]} money={money} />
       <ol ref={list}>

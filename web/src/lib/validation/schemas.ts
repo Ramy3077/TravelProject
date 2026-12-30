@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import { nightsBetween } from '@/lib/engine/date';
-
-const MAX_NIGHTS = 30;
-const MAX_TRAVELLERS = 8;
-const MAX_BUDGET = 10_000_000;
+import { MAX_BUDGET, MAX_NIGHTS, MAX_TRAVELLERS } from '@/lib/limits';
 
 export const tierSchema = z.enum(['budget', 'balanced', 'comfort'], {
   error: 'Travel style must be budget, balanced or comfort',

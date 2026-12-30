@@ -43,6 +43,14 @@ it('calls the second trip slower only when it is', () => {
   expect(variantName(1, 'slow')).toBe('Elsewhere');
 });
 
+it('never says a kept city took nights from itself', () => {
+  const p = buildProblem(base, repository);
+  const [paris, lyon] = [find('Paris', 'FR'), find('Lyon', 'FR')];
+  const trip = (nights: Record<string, number>) => planTrip({ ...p, settings: { ...p.settings, budget: 9000 } }, repository, { ...NO_BENDS, order: [paris, lyon], nights });
+  const line = explain(trip({ [paris]: 9 }), trip({ [paris]: 4 }), { kind: 'pin', name: 'Paris' }, (n) => `$${Math.round(n)}`);
+  expect(line).toContain('Paris was already in this trip');
+});
+
 it('does not blame the nights alone when a kept city pushes others out', () => {
   const planner = new Planner(repository);
   const s = { ...base, budget: 3200 };

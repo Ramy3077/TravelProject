@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
@@ -18,6 +18,7 @@ import { Mark } from './mark';
 import { ResultList } from './result-list';
 import { TripFields } from './trip-fields';
 import { useEstimates } from './use-estimates';
+import { useSettled } from './use-settled';
 import { WorldMap } from './world-map';
 
 const PAGE = 50;
@@ -80,15 +81,19 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     [cities, estimates, codes, mask, filters.verdicts, origin, selected],
   );
 
-  // The list may trail the map by a frame or two while the slider moves.
-  const listCodes = useDeferredValue(codes);
-  const listBudget = useDeferredValue(budgetUsd);
+  // The map follows every slider step. The list waits for a pause: re-rendering its
+  // rows on each step costs a slow phone more than redrawing the map does.
+  const listBudget = useSettled(budgetUsd, 120);
+  const listCodes = useMemo(() => (estimates ? verdictCodes(estimates.point, listBudget) : EMPTY), [estimates, listBudget]);
   const order = useMemo(() => (estimates ? baseOrder(estimates, sort) : new Uint32Array(0)), [estimates, sort]);
   const ids = useMemo(
-    () => (listCodes.length === order.length ? rank(order, listCodes, mask, filters.verdicts, sort, limit) : []),
+    () => (rank(order, listCodes, mask, filters.verdicts, sort, limit)),
     [order, listCodes, mask, filters.verdicts, sort, limit],
   );
-  const shown = counts.reduce((sum, n, i) => sum + (filters.verdicts[i] ? n : 0), 0);
+  const shown = useMemo(
+    () => countVerdicts(listCodes, mask).reduce((sum, n, i) => sum + (filters.verdicts[i] ? n : 0), 0),
+    [listCodes, mask, filters.verdicts],
+  );
 
   const tripBase = `/?${tripQuery(trip)}`;
   const hrefFor = useCallback((id: string) => `${tripBase}&to=${id}`, [tripBase]);

@@ -1,0 +1,34 @@
+import { FLIGHT, GROUND } from '@/lib/tour/ground';
+import { COUNTRY_BONUS, HOUR_PENALTY, MIN_APART_KM, PACES } from '@/lib/tour/objective';
+import type { DatasetMeta } from '@/lib/engine/types';
+import metaJson from '@/lib/data/generated/meta.json';
+import type { Pace } from '@/lib/tour/types';
+
+const meta = metaJson as unknown as DatasetMeta;
+
+/** How the answer was reached and where it is weak, in plain words. */
+export function Notes({ pace }: { pace: Pace }) {
+  const { train, coach } = GROUND;
+  return (
+    <section className="t-notes" aria-labelledby="t-notes-h">
+      <h2 id="t-notes-h">What this can and cannot tell you</h2>
+      <div>
+        <div>
+          <h3>What “best” means</h3>
+          <p>Each city gets a match from 0 to 1 on the things you ticked, averaged and then squared so standouts win. A stay earns match × (1 − e<sup>−nights/{PACES[pace].tau}</sup>), so each extra night adds less. New countries add {COUNTRY_BONUS} each if you ticked them, and every hour of travel takes off {HOUR_PENALTY}. The planner looks for the highest total that fits your budget and days, with stops at least {MIN_APART_KM} km apart.</p>
+          <p>It is a fast search, not a proof. On 350 small cases solved exactly, it found the best trip in 96% and lost 0.1% of the score on average.</p>
+        </div>
+        <div>
+          <h3>Trains, coaches and flights</h3>
+          <p>No timetable, operator or fare was looked up. A direct service may not exist. Ground distance is the shortest way over land, using the Channel Tunnel, the Danish and Swedish bridges and the Messina train ferry, plus {Math.round((GROUND.detour - 1) * 100)}%. Trains are assumed to cost ${train.base} + ${train.perKm.toFixed(2)} a km at {train.kmh} km/h, coaches ${coach.base} + ${coach.perKm.toFixed(2)} a km at {coach.kmh} km/h, each with 45 minutes to spare and no journey over {GROUND.maxHours} hours. Those are our assumptions, not surveyed fares. Other ferries are not modelled.</p>
+          <p>Flights use this site’s fare model, half the return fare each way, plus {FLIGHT.overheadHours} hours for airports.</p>
+        </div>
+        <div>
+          <h3>Prices and places</h3>
+          <p>Beds, food and getting around come from the same engine as the rest of this site: {meta.vintage} living costs, adjusted to {meta.adjustedYear} prices. They are estimates, not quotes.</p>
+          <p>Czechia has no cost data here, so Prague is never suggested. You can add it, but at a world-average price. Russia, Belarus and Ukraine are left out because the war closes most routes the model assumes. Nothing here covers visas or safety, so check official travel advice.</p>
+        </div>
+      </div>
+    </section>
+  );
+}

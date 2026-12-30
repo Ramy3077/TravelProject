@@ -65,3 +65,15 @@ describe('projection', () => {
     }
   });
 });
+
+describe('speed', () => {
+  // Runs on every slider frame, so it must be a sliver of 16.7 ms. Typically ~0.1 ms.
+  it('re-judges every city against a new budget well inside one frame', () => {
+    const times = Array.from({ length: 21 }, (_, k) => {
+      const t = performance.now();
+      verdictCodes(est.point, 500 + k * 100);
+      return performance.now() - t;
+    }).sort((a, b) => a - b);
+    expect(times[10]).toBeLessThan(5);
+  });
+});

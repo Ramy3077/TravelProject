@@ -5,14 +5,14 @@ import { assessAffordability, verdictFor } from '@/lib/engine/afford';
 import { estimateTrip } from '@/lib/engine/estimate';
 import { toUsd } from '@/lib/currency';
 import { BASES, NO_VERDICT, VERDICTS, dataBasis, estimateAll, verdictCodes, type TripInput } from '@/lib/explore/compute';
-import { unpackDataset, type PackedDataset } from '@/lib/explore/dataset';
+import { readPackedDataset, unpackDataset } from '@/lib/explore/dataset';
 
 // The promise of the map: a city's colour is the verdict you get when you click
 // through. Checked for every city, against the server's own path, using the
 // dataset exactly as the browser receives it (packed, serialised, unpacked).
 
 const LONDON = '1826645935';
-const packed = (await datasetGET().json()) as PackedDataset;
+const packed = await readPackedDataset(datasetGET());
 const client = unpackDataset(packed);
 
 const base: TripInput = {

@@ -1,3 +1,4 @@
+import metaJson from '@/lib/data/generated/meta.json';
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
 
 // The whole dataset in a compact, column-wise shape the browser can download
@@ -22,6 +23,10 @@ export interface PackedDataset {
   /** 0 when the city has no cost row of its own. */
   cost: (PackedCost | 0)[];
 }
+
+/** Raise when PackedDataset changes shape: browsers cache the download for good. */
+const PACK_VERSION = 1;
+export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}`;
 
 const pack = (c: CostRecord): PackedCost => [c.foodDaily, c.transitDaily, c.accLow, c.accMid];
 const unpack = ([foodDaily, transitDaily, accLow, accMid]: PackedCost): CostRecord => ({
@@ -94,4 +99,11 @@ export function unpackDataset(p: PackedDataset): ExploreDataset {
       meta: () => p.meta,
     },
   };
+}
+
+/** Decompresses and parses the body of DATASET_URL. */
+export async function readPackedDataset(res: Response): Promise<PackedDataset> {
+  if (!res.ok || !res.body) throw new Error(`City data: HTTP ${res.status}`);
+  const json = res.body.pipeThrough(new DecompressionStream('gzip'));
+  return (await new Response(json).json()) as PackedDataset;
 }

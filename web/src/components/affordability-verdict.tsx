@@ -4,22 +4,17 @@ import React from 'react';
 import { CheckCircle2, ThumbsUp, AlertTriangle, XCircle, CalendarRange } from 'lucide-react';
 import type { AffordResult, Verdict } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-
+import { CAVEAT_LABELS, VERDICT_LABELS } from '@/lib/verdictStyle';
 
 const VERDICTS: Record<
   Verdict,
-  { label: string; icon: React.ElementType; text: string; bar: string; ring: string }
+  { icon: React.ElementType; text: string; bar: string; ring: string }
 > = {
-  comfortable: { label: 'Comfortably affordable', icon: CheckCircle2, text: 'text-green-700', bar: 'bg-green-500', ring: 'bg-green-100 text-green-700' },
-  feasible: { label: 'Within budget', icon: ThumbsUp, text: 'text-blue-700', bar: 'bg-blue-500', ring: 'bg-blue-100 text-blue-700' },
-  tight: { label: "It'll be tight", icon: AlertTriangle, text: 'text-amber-700', bar: 'bg-amber-500', ring: 'bg-amber-100 text-amber-700' },
-  over: { label: 'Over budget', icon: XCircle, text: 'text-red-700', bar: 'bg-red-500', ring: 'bg-red-100 text-red-700' },
+  comfortable: { icon: CheckCircle2, text: 'text-green-700', bar: 'bg-green-500', ring: 'bg-green-100 text-green-700' },
+  feasible: { icon: ThumbsUp, text: 'text-blue-700', bar: 'bg-blue-500', ring: 'bg-blue-100 text-blue-700' },
+  tight: { icon: AlertTriangle, text: 'text-amber-700', bar: 'bg-amber-500', ring: 'bg-amber-100 text-amber-700' },
+  over: { icon: XCircle, text: 'text-red-700', bar: 'bg-red-500', ring: 'bg-red-100 text-red-700' },
 };
-
-const CAVEAT_LABELS = {
-  little_margin_at_high_end: 'Affordable, little margin if costs run high',
-  may_exceed_at_high_end: 'Within budget, but could run over at the high end',
-} as const;
 
 export function AffordabilityVerdict({
   result,
@@ -36,7 +31,7 @@ export function AffordabilityVerdict({
   const total = result.estimate.breakdown.total;
   const pct = Math.min(100, Math.round((total.point / result.budget) * 100));
   const over = result.headroom < 0;
-  const label = result.caveat ? CAVEAT_LABELS[result.caveat] : v.label;
+  const label = result.caveat ? CAVEAT_LABELS[result.caveat] : VERDICT_LABELS[result.verdict];
   const { nights } = result.estimate;
   const typicalPct = Math.round((total.point / result.budget) * 100);
   const highPct = Math.round((total.max / result.budget) * 100);

@@ -69,3 +69,15 @@ export function tripHref(t: TripParams, to: string): string {
   q.set('to', to);
   return `/?${q}`;
 }
+
+export type PageSearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** Next's page prop as URLSearchParams, keeping the first of any repeated key. */
+export function toParams(p: Awaited<PageSearchParams>): URLSearchParams {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(p)) {
+    const first = Array.isArray(v) ? v[0] : v;
+    if (first !== undefined) q.set(k, first);
+  }
+  return q;
+}

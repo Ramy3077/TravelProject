@@ -22,6 +22,15 @@ export const GROUND = {
   high: 1.5,
 } as const;
 
+/**
+ * Countries with no regular passenger train across any border: Albania, North
+ * Macedonia and Kosovo (seat61.com and everyrail.com, checked December 2026).
+ * Journeys into and out of them go by coach. Everywhere else a train is assumed,
+ * which is generous: the rest of the Balkans has very few.
+ */
+const NO_TRAINS_ABROAD = ['AL', 'MK', 'XK'];
+export const trainsCross = (a: string, b: string): boolean => a === b || !(NO_TRAINS_ABROAD.includes(a) || NO_TRAINS_ABROAD.includes(b));
+
 /** Door-to-door time for a flight: airports at both ends, then cruising. */
 export const FLIGHT = { overheadHours: 3.5, kmh: 750 } as const;
 
@@ -70,10 +79,13 @@ export function bestHop(o: {
   tier: Tier;
   season: number;
   fly: boolean;
+  /** False when no passenger train crosses the border between the two. */
+  train?: boolean;
 }): Hop | null {
   const options: Hop[] = [];
   if (o.overlandKm > 0) {
-    options.push(groundHop('train', o.overlandKm, o.travellers, o.tier), groundHop('coach', o.overlandKm, o.travellers, o.tier));
+    if (o.train !== false) options.push(groundHop('train', o.overlandKm, o.travellers, o.tier));
+    options.push(groundHop('coach', o.overlandKm, o.travellers, o.tier));
   }
   const allowed = options.filter((h) => h.hours <= GROUND.maxHours);
   if (o.fly) allowed.push(flightHop(o.distanceKm, o.travellers, o.tier, o.season));

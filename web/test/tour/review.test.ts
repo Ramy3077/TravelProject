@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { repository } from '@/lib/data/repository';
+import { flightHop } from '@/lib/tour/ground';
+import { haversineKm } from '@/lib/engine/distance';
+import { costOf } from '@/lib/tour/optimise';
+import { planTrip } from '@/lib/tour/plan';
+import { Planner } from '@/lib/tour/planner';
+import { buildProblem, stopHop } from '@/lib/tour/problem';
+import { NO_BENDS, type Bends, type Outcome, type Plan, type TourSettings } from '@/lib/tour/types';
+
+// Cases found in the independent review of the first version.
+
+const find = (name: string, iso2: string) => repository.searchCities(name, 10).find((c) => c.name === name && c.iso2 === iso2)!.id;
+const LONDON = find('London', 'GB');
+const NEW_YORK = find('New York', 'US');
+const base: TourSettings = {
+  originId: LONDON, start: '2027-05-10', days: 14, travellers: 2, tier: 'balanced', budget: 4000,
+  cares: ['big', 'sea', 'borders'], pace: 'steady', fly: false,
+};
+const planOf = (o: Outcome): Plan => {
+  if (!o.ok) throw new Error(`no plan: ${JSON.stringify(o)}`);
+  return o.plan;
+};
+const shape = (p: Plan) => p.stops.map((x) => [x.city.id, x.nights]);
+
+describe('trains', () => {
+  it('are never offered across borders that no passenger train crosses', () => {
+    const p = buildProblem(base, repository);
+    const cut = ['AL', 'MK', 'XK'];
+    p.cities.forEach((a, i) => {
+      p.cities.forEach((b, j) => {
+        if (i < j && a.iso2 !== b.iso2 && (cut.includes(a.iso2) || cut.includes(b.iso2))) expect(stopHop(p, i, j)?.mode ?? 'none').not.toBe('train');
+      });
+    });
+  });
+});
+
+describe('bending', () => {
+  it('lets every + and − work: the other stays shrink below the pace instead of failing', () => {
+    let tried = 0;
+    for (const pace of ['steady', 'slow'] as const) {
+      for (const days of [5, 6, 8]) {
+        const s = { ...base, pace, days, budget: 5000 };
+        const planner = new Planner(repository);
+        const { stops } = planOf(planner.answer({ settings: s, variant: 0, bends: NO_BENDS }).active);
+        for (const x of stops) {
+          for (const to of [x.nights - 1, x.nights + 1]) {
+            if (to < 1 || to > days - 1) continue;
+            const now = planOf(planner.answer({ settings: s, variant: 0, bends: { ...NO_BENDS, nights: { [x.city.id]: to } } }).active);
+            expect(now.stops.find((y) => y.city.id === x.city.id)?.nights).toBe(to);
+            tried++;
+          }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(15);
+  }, 30_000);
+
+  it('drops a city from a hand-made order only when no split of the nights can pay for it', () => {
+    const order = [find('Vienna', 'AT'), find('Barcelona', 'ES')];
+    const p = buildProblem({ ...base, days: 8, budget: 9000 }, repository);
+    const [a, b] = order.map((id) => p.indexOf.get(id)!);
+    const [x, y] = [p.cities[a], p.cities[b]];
+    const hopCost = p.hopCost.slice();
+    hopCost[a * p.cities.length + b] = flightHop(haversineKm(x.lat, x.lon, y.lat, y.lon), 2, 'balanced', 1).cost.point;
+    const costs = Array.from({ length: 6 }, (_, k) => costOf({ ...p, hopCost }, [a, b], [k + 1, 6 - k]));
+    const budget = Math.ceil(Math.min(...costs));
+    const out = planOf(planTrip({ ...p, settings: { ...p.settings, budget } }, repository, { ...NO_BENDS, order }));
+    expect(out.stops.map((s) => s.city.id)).toEqual(order);
+    expect(out.total.point).toBeLessThanOrEqual(budget);
+  });
+
+  it('changes nothing when the city to keep is already in the trip', () => {
+    const cases: [TourSettings, 0 | 1 | 2, Partial<Bends>][] = [
+      [base, 0, {}],
+      [{ ...base, tier: 'comfort', travellers: 3, budget: 8532, cares: [], fly: true }, 1, { bans: ['1056953902'] }],
+      [{ ...base, originId: NEW_YORK, travellers: 4, days: 18, budget: 9745, cares: ['borders'], pace: 'quick' }, 2, {}],
+    ];
+    for (const [settings, variant, before] of cases) {
+      const planner = new Planner(repository);
+      const bends = { ...NO_BENDS, ...before };
+      const was = planOf(planner.answer({ settings, variant, bends }).active);
+      for (const x of was.stops) expect(shape(planOf(planner.answer({ settings, variant, bends: { ...bends, pins: [x.city.id] } }).active))).toEqual(shape(was));
+    }
+  }, 30_000);
+
+  it('never makes home a stop, even from a link that asks for it', () => {
+    const p = buildProblem(base, repository);
+    for (const b of [{ pins: [LONDON] }, { nights: { [LONDON]: 3 } }, { order: [LONDON, find('Paris', 'FR')] }]) {
+      const out = planTrip(p, repository, { ...NO_BENDS, ...b });
+      expect(planOf(out).stops.map((x) => x.city.id)).not.toContain(LONDON);
+    }
+  });
+});

@@ -309,7 +309,7 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
               <div ref={resultsRef} role="region" tabIndex={-1} aria-label="Your result" className="space-y-6 outline-none scroll-mt-4">
                 <AffordabilityVerdict result={result} currency={currency} trip={resultTrip} />
                 <WhatToCut levers={result.levers} onApply={applyLever} currency={currency} />
-                <TripCostBreakdown estimate={result.estimate} currency={currency} />
+                <TripCostBreakdown estimate={result.estimate} destination={resultTrip?.destination ?? 'this city'} currency={currency} />
                 <Link
                   href={exploreHref}
                   prefetch={false}

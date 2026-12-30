@@ -59,7 +59,8 @@ The legacy Java suite still runs (`mvn -f api/pom.xml test`) but is reference-on
      `medium`.
    - **Accommodation / food / getting-around**: from cost-of-living data via `resolveCost`
      (`engine/cost.ts`) with a fallback chain **city → country median → global default**, each step
-     lowering confidence (`high → medium → low`).
+     lowering confidence (`high → medium → low`). A line whose own figure is a filled gap is `low` and
+     listed in `factors.worldAverageLines`.
    - **Seasonality** (`engine/seasonality.ts`): hemisphere-aware peak/shoulder/off multiplier from the
      trip month (uses the dates the old app collected but ignored).
 2. **Verdict**: point estimate vs budget — ≤0.8 comfortable, ≤1.0 feasible, ≤1.1 tight, else over
@@ -80,7 +81,7 @@ The question reversed: every city coloured by verdict, on a canvas map plus list
   Never round values there. Raise `PACK_VERSION` if the shape changes (browsers cache it for good).
 - `lib/explore/compute.ts` runs the real `estimateTrip` per city (in `worker.ts`) and the real `verdictFor` per
   budget step. **Never re-implement economics here**; `test/explore/equivalence.test.ts` checks every city.
-- `dataBasis` is finer than the engine's coverage tag: it flags cost rows whose gaps were filled with world defaults.
+- `basisOf` (the dot shapes) reads the engine's `factors`, so the map and the single-trip page agree on what is a rough guess.
 - `renderer.ts` draws; `splat.ts` blits dots into a pixel buffer (`drawImage` was about 10x slower without a GPU).
 - `urlState.ts` and `lib/tripLink.ts` own the URL. Both pages read state from it; `/` is `trip-checker.tsx`.
 - Links whose href changes with the form use `prefetch={false}`, or every slider step refetches.
@@ -102,7 +103,7 @@ future LLM/agent layer.
 | `transport.ts` | Distance-band fare model (`bandedFare` anchors + `estimateTransport`). |
 | `accommodation.ts` | Nightly lodging; applies `NIGHTLY_RATE_PREMIUM` (rent→short-stay). |
 | `food.ts`, `localTransport.ts` | Per-tier daily-spend categories. |
-| `cost.ts` | `resolveCost` fallback chain + `coverageConfidence` + `GLOBAL_DEFAULT_COST`. |
+| `cost.ts` | `resolveCost` fallback chain + `lineConfidence` + `GLOBAL_DEFAULT_COST`. |
 | `seasonality.ts`, `distance.ts` (Haversine), `money.ts`, `date.ts`, `errors.ts` | supporting. |
 | `parse.ts` | **AI seam (stub):** `parseTripQuery` — swap the body for an LLM call later. |
 

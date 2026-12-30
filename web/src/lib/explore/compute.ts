@@ -1,8 +1,6 @@
 import { verdictFor } from '@/lib/engine/afford';
-import { resolveCost } from '@/lib/engine/cost';
 import { estimateTrip } from '@/lib/engine/estimate';
-import { TIERS } from '@/lib/engine/tiers';
-import type { CityRecord, DataContext, EstimateInput, Tier, Verdict } from '@/lib/engine/types';
+import type { CityRecord, DataContext, EstimateInput, EstimateResult, Verdict } from '@/lib/engine/types';
 
 // The map runs in two steps, because only one of them depends on the budget:
 //   1. estimateAll    one real `estimateTrip` per city. Runs when the trip changes, in a worker.
@@ -17,32 +15,15 @@ export const VERDICTS: readonly Verdict[] = ['comfortable', 'feasible', 'tight',
 export const NO_VERDICT = 255;
 
 /**
- * Where a city's living costs come from, at the chosen travel style.
- *
- * Finer than the engine's coverage tag: the engine calls any city that has a cost
- * row "city" data (tagged high), even when some of that row's figures are missing
- * and were filled from the world default. We show that case instead of hiding it.
+ * Where a city's living costs come from, at the chosen travel style. 'rough' means
+ * at least one line uses a world average, which the engine tags low confidence.
  */
 export type DataBasis = 'city' | 'country' | 'rough';
 export const BASES: readonly DataBasis[] = ['city', 'country', 'rough'];
 
-/** The living-cost lines that use the world default because the source has no figure. */
-export function worldAverageLines(city: CityRecord, tier: Tier, ctx: DataContext): string[] {
-  const { coverage } = resolveCost(ctx, city.id, city.iso2);
-  const row =
-    coverage === 'city' ? ctx.getCost(city.id)
-    : coverage === 'country-fallback' ? ctx.getCountryMedian(city.iso2)
-    : undefined;
-  const lines: string[] = [];
-  if (row?.[TIERS[tier].accomKey] == null) lines.push('accommodation');
-  if (row?.foodDaily == null) lines.push('food');
-  if (row?.transitDaily == null) lines.push('getting around');
-  return lines;
-}
-
-export function dataBasis(city: CityRecord, tier: Tier, ctx: DataContext): DataBasis {
-  if (worldAverageLines(city, tier, ctx).length > 0) return 'rough';
-  return resolveCost(ctx, city.id, city.iso2).coverage === 'city' ? 'city' : 'country';
+export function basisOf({ worldAverageLines, dataCoverage }: EstimateResult['factors']): DataBasis {
+  if (worldAverageLines.length > 0) return 'rough';
+  return dataCoverage === 'city' ? 'city' : 'country';
 }
 
 export interface Estimates {
@@ -72,7 +53,7 @@ export function estimateAll(input: TripInput, cities: readonly CityRecord[], ctx
     out.min[i] = breakdown.total.min;
     out.max[i] = breakdown.total.max;
     out.distanceKm[i] = factors.distanceKm;
-    out.basis[i] = BASES.indexOf(dataBasis(city, input.tier, ctx));
+    out.basis[i] = BASES.indexOf(basisOf(factors));
   }
   return out;
 }

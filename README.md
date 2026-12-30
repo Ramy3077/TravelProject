@@ -28,7 +28,7 @@ The same question turned around, at [`/explore`](https://web-production-a9b34.up
 
 The cost model is a pure TypeScript engine inside the app, so every request gets an answer without calling an outside API.
 
-- **Fallback chain.** Accommodation, food and local transport come from cost-of-living data for the destination city. If the city has no data, the country median is used, then a global default. Each step down lowers the confidence tag on that line.
+- **Fallback chain.** Accommodation, food and local transport come from cost-of-living data for the destination city. If the city has no data, the country median is used, then a global default. Each step down lowers the confidence tag on that line. A gap inside a city's or country's row is filled with a world average, and that line is tagged low.
 - **Levers.** The engine reruns itself with one change at a time: a cheaper tier, fewer nights, a cheaper month, a cheaper substitute city, or one fewer traveller. Substitutes must be in the same country, or a neighbour in the same region within 600 km, and of similar city size, so Lisbon never gets Morocco. Changes that save money are ranked by saving, and clicking one applies it.
 - **Tiers.** Budget, Balanced and Comfort change every category: airfare class, type of stay, food spend and local transport. They are defined in one file, [`tiers.ts`](web/src/lib/engine/tiers.ts).
 - **Seasonality.** The trip month sets a peak (x1.2), shoulder (x1.0) or off-season (x0.85) multiplier, flipped for the southern hemisphere.
@@ -73,7 +73,7 @@ API: `POST /api/trips/afford`, `POST /api/trips/estimate`, `GET /api/locations/c
 ## Known limitations
 
 - Costs are estimates from 2019 data, not prices. Cities without their own cost data fall back to the country median or a global default.
-- 1,774 cities have a cost row with gaps, which the engine fills with world averages but still tags as high confidence. The map marks those that matter for the chosen style as rough guesses; the single-trip page does not yet.
+- 1,774 cities have a cost row with gaps, which the engine fills with world averages. Those lines are tagged low confidence and named in both views, but the amounts are still guesses.
 - Every trip is priced as a flight, even between neighbouring cities.
 - With the CPU slowed 4x and no GPU, dragging the budget runs at about 20 frames a second, not 60.
 - Airfare ignores airline, route competition and how far ahead you book.

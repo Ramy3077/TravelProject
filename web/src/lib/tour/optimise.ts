@@ -172,6 +172,9 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
 
   const fits = (c: number, stops: number[], skip: number): boolean =>
     stops.every((o, i) => i === skip || (o !== c && (p.tooClose[o * size + c] === 0 || (pins.has(o) && pins.has(c)))));
+  /** Whether c can stand between these neighbours. Cheaper to ask than to build the route and find out. */
+  const joins = (a: number | undefined, c: number, b: number | undefined): boolean =>
+    (a === undefined || p.hopCost[a * size + c] < Infinity) && (b === undefined || p.hopCost[c * size + b] < Infinity);
   const attempt = (stops: number[], nights: number[]): boolean => {
     for (let i = 1; i < stops.length; i++) if (p.hopCost[stops[i - 1] * size + stops[i]] === Infinity) return false;
     const score = scoreOf(p, stops, nights);
@@ -222,7 +225,7 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
       const want = fixed?.get(c);
       for (let i = 0; i < k; i++) {
         // Swap a stop for this city.
-        if (!pins.has(stops[i]) && (want === undefined || want === nights[i]) && fits(c, stops, i)) {
+        if (!pins.has(stops[i]) && (want === undefined || want === nights[i]) && joins(stops[i - 1], c, stops[i + 1]) && fits(c, stops, i)) {
           if (attempt(splice(stops, i, 1, c), [...nights])) return true;
         }
         // Add this city, with nights taken from stop i.
@@ -230,7 +233,7 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
         if (free(i) && nights[i] - take >= least && fits(c, stops, -1)) {
           const rest = [...nights];
           rest[i] -= take;
-          for (let at = 0; at <= k; at++) if (attempt(splice(stops, at, 0, c), splice(rest, at, 0, take))) return true;
+          for (let at = 0; at <= k; at++) if (joins(stops[at - 1], c, stops[at]) && attempt(splice(stops, at, 0, c), splice(rest, at, 0, take))) return true;
         }
       }
     }
@@ -398,7 +401,22 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
     extend(-1, 0, c, p.homeCost[c], p.arrival[c] - HOUR_PENALTY * p.homeHours[c]);
     if (order && pins[c]) break;
   }
+  // The most any stay in a city could add from here to the end, and the least it
+  // could cost. Both are the tests `extend` makes, taken over every stay at once:
+  // they save work and never change the answer.
+  const most = new Float64Array(pool.length);
+  const cost0 = new Float64Array(pool.length);
   for (let used = 1; used < N; used++) {
+    const room = N - used;
+    pool.forEach((c, i) => {
+      most[i] = cheapest || fixed?.has(c) ? Infinity : -Infinity;
+      cost0[i] = Infinity;
+      for (let n = 1; n <= room; n++) {
+        const at = c * NIGHT_STRIDE + n;
+        most[i] = Math.max(most[i], p.match[c] * worth[n] - over[n] + hope[room - n]);
+        cost0[i] = Math.min(cost0[i], n === room ? p.stayLast[at] + p.homeCost[c] : p.stay[at] + (room - n) * cheapestNight + cheapestHome);
+      }
+    });
     for (let i = 0; i < pool.length; i++) {
       const at = used * pool.length + i;
       const row = pool[i] * size;
@@ -406,7 +424,10 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
         const label = bins[at][b];
         // Found since this label was made: check it can still win.
         if (!cheapest && lScore[label] + (pinCount - lPins[label]) * PIN_WORTH + hope[N - used] - HOUR_PENALTY * shortestHome <= bestScore) continue;
+        const ceiling = lScore[label] + (pinCount - lPins[label]) * PIN_WORTH - HOUR_PENALTY * shortestHome;
         candidates: for (const d of next[i]) {
+          if (lCost[label] + p.hopCost[row + d] + cost0[slot[d]] > budget + 1e-6) continue;
+          if (ceiling + p.arrival[d] - p.hopToll[row + d] + most[slot[d]] <= bestScore - 1e-9) continue;
           let fresh = p.arrival[d];
           let nearest = Infinity;
           for (let l = label; l !== -1; l = lPrev[l]) {

@@ -92,6 +92,9 @@ function groundHop(mode: 'train' | 'coach', o: { overlandKm: number; from: strin
   };
 }
 
+/** Overland, beyond this no train or coach arrives within the longest journey allowed, whatever the area. */
+export const GROUND_REACH_KM = ((GROUND.maxHours - Math.min(GROUND.train.overheadHours, GROUND.coach.overheadHours)) * Math.max(...Object.values(GROUND.train.kmh), ...Object.values(GROUND.coach.kmh))) / GROUND.detour;
+
 /**
  * The hop a traveller of this style would take: the lowest fare plus the worth
  * of the hours it uses. Null when there is no way to go.

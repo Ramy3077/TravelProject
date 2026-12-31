@@ -8,9 +8,9 @@ import { seasonality } from '@/lib/engine/seasonality';
 import { TIERS } from '@/lib/engine/tiers';
 import type { CityRecord, CostRange, DataContext, LivingCostLine, Tier } from '@/lib/engine/types';
 import tourJson from '@/lib/data/generated/tour.json';
-import { bestHop, type Hop } from './ground';
+import { GROUND_REACH_KM, bestHop, type Hop } from './ground';
 import { COUNTRY_BONUS, MIN_APART_KM, hopToll, matchOf, weigh } from './objective';
-import { heritageSites, renownOf } from './renown';
+import { renownOf } from './renown';
 import type { TourCity, TourSettings } from './types';
 
 // Turns the traveller's settings into plain cost and time tables, all priced by
@@ -131,10 +131,13 @@ export function homeHop(p: Pick<Problem, 'settings' | 'origin' | 'cities'>, i: n
 
 export function stopHop(p: Pick<Problem, 'settings' | 'cities'>, i: number, j: number, geo = TOUR_GEO): Hop | null {
   const s = p.settings;
+  // Most pairs are too far apart to bother with, and there are 77,000 of them.
+  const over = overlandKm(geo, i, j);
+  if (!s.fly && (over === 0 || over > GROUND_REACH_KM)) return null;
   const [a, b] = [p.cities[i], p.cities[j]];
   return bestHop({
     distanceKm: haversineKm(a.lat, a.lon, b.lat, b.lon),
-    overlandKm: overlandKm(geo, i, j),
+    overlandKm: over,
     travellers: s.travellers,
     tier: s.tier,
     season: seasonality(monthOf(s.start), b.lat).multiplier,
@@ -172,7 +175,6 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
       lon: c.lon,
       population: geo.population[i],
       coastKm: geo.coastKm[i],
-      heritage: heritageSites(i),
       coverage: resolveCost(ctx, id, c.iso2).coverage,
       guessed: worldAverages(ctx, c, settings.tier),
       perDay: sum(stayCost(ctx, c, settings, 10, 10)) / 10 / settings.travellers,

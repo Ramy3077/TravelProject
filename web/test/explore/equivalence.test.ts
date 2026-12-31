@@ -94,7 +94,7 @@ describe('confidence and data basis', () => {
       ] as const;
       const gaps = figures.filter(([, figure]) => figure == null).length;
       const expected = own ? 'high' : 'medium';
-      if (figures.some(([line, figure]) => line.confidence !== (figure == null ? 'low' : expected))) wrong.push(city.name);
+      if (figures.some(([line, figure]) => line.confidence !== (figure == null ? 'low' : line === b.accommodation ? 'medium' : expected))) wrong.push(city.name);
       if (b.total.confidence !== (gaps ? 'low' : 'medium')) wrong.push(`${city.name} total`);
       // The map's mark and the single-trip page read the same field.
       const basis = gaps ? 'rough' : own ? 'city' : 'country';

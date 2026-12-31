@@ -95,4 +95,4 @@ export function priceWarning(stop: Stop): string | null {
   return null;
 }
 
-export const SMALL_PRINT = 'Every figure is a model estimate, not a quote. No timetable, operator or live fare was checked, and a direct service may not exist. Check before you book.';
+export const SMALL_PRINT = 'Every figure is a model estimate, not a quote. Not included: insurance, visas, checked bags, airport transfers and sights. No timetable, operator or live fare was checked, and a direct service may not exist. Check before you book.';

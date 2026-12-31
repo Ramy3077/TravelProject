@@ -1,6 +1,7 @@
 import { regionOf } from '@/lib/engine/substitutes';
 import type { CityRecord } from '@/lib/engine/types';
 import { NO_VERDICT } from './compute';
+import type { AdviceFilter } from './advice';
 import type { CityFacts } from './facts';
 import { metric, type MetricId, type Values } from './metrics';
 
@@ -33,13 +34,15 @@ export interface Filters {
   minPopulation: number;
   data: DataFilter;
   search: string;
+  /** What the list may hold. The map shows every city whatever this says. */
+  safe: AdviceFilter;
 }
 
 /** Lower-case and strip accents, so "sao paulo" finds "São Paulo". */
 const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** 1 for each city that passes every filter except the verdict toggles. */
-export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, thin: CityFacts['thin'], f: Omit<Filters, 'verdicts'>): Uint8Array {
+export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, thin: CityFacts['thin'], f: Omit<Filters, 'verdicts' | 'safe'>): Uint8Array {
   const q = fold(f.search.trim());
   const maxBasis = f.data === 'city' || f.data === 'checked' ? 0 : f.data === 'solid' ? 1 : 2;
   const mask = new Uint8Array(cities.length);
@@ -53,6 +56,13 @@ export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, thi
   }
   return mask;
 }
+
+/**
+ * What the list may hold just now. "Overlooked" is a list of ideas, so never a place we would not put
+ * forward. Someone who types a name knows what they are after, so a search finds every place, labelled.
+ */
+export const allowedIn = (sort: SortKey, { safe, search }: Pick<Filters, 'safe' | 'search'>): AdviceFilter =>
+  sort === 'overlooked' ? (safe === 'any' ? 'clear' : safe) : search.trim() ? 'any' : safe;
 
 /** Cities per verdict among those passing the mask. */
 export function countVerdicts(codes: Uint8Array, mask: Uint8Array): [number, number, number, number] {

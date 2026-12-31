@@ -18,7 +18,7 @@ The same question turned around, at [`/explore`](https://web-production-a9b34.up
 - **Honest about weak data.** A filled dot uses the city's own cost data, a ring uses the country average, and a hollow diamond means at least one figure is a world average. You can hide the last two.
 - **Shareable.** Trip, budget, filters, ranking, selected city and map position are all in the URL. Single-trip verdicts now have shareable URLs too.
 - **Keyboard and touch.** Arrow keys move between cities, Enter opens the trip, `+` `-` `0` zoom and reset, Shift with arrows pans. Drag, pinch and tap work on a phone. The list holds the same cities as the map.
-- **Cost only.** It knows nothing about safety, visas or which routes are flown. Check official travel advice.
+- **Ideas you could act on.** Lists and suggestions leave out countries with a UK travel warning and cities with no airport near. The map keeps them, labelled and dated. It does not know visas or which routes are flown.
 
 ## Grand Tour
 
@@ -42,7 +42,7 @@ How good is the search? `npm run bench:tour` compares it with exact answers. Met
 
 The cost model is a pure TypeScript engine inside the app, so every request gets an answer without calling an outside API.
 
-- **Fallback chain.** Accommodation, food and local transport come from cost-of-living data for the destination city. If the city has no data, the country median is used, then a global default. Each step down lowers the confidence tag on that line. A gap inside a city's or country's row is filled with a world average, and that line is tagged low.
+- **Fallback chain.** Accommodation, food and local transport come from cost-of-living data for the destination city. If the city has no data, the country median is used, then a global default. Each step down lowers the confidence tag on that line. A gap inside a city's or country's row is filled with a world average, and that line is tagged low. A bed is worked out from local rent, so it is never tagged above Medium ([how far out it can be](docs/explore.md#beds)).
 - **Levers.** The engine reruns itself with one change at a time: a cheaper tier, fewer nights, a cheaper month, a cheaper substitute city, or one fewer traveller. Substitutes must be in the same country, or a neighbour in the same region within 600 km, and of similar city size, so Lisbon never gets Morocco. Changes that save money are ranked by saving, and clicking one applies it.
 - **Tiers.** Budget, Balanced and Comfort change every category: airfare class, type of stay, food spend and local transport. They are defined in one file, [`tiers.ts`](web/src/lib/engine/tiers.ts).
 - **Seasonality.** The trip month sets a peak (x1.2), shoulder (x1.0) or off-season (x0.85) multiplier, flipped for the southern hemisphere.

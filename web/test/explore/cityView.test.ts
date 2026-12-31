@@ -13,7 +13,7 @@ import { parseTour, toSettings } from '@/lib/tour/urlState';
 
 const TODAY = '2026-12-31';
 const LONDON = '1826645935';
-const facts = factsJson as CityFacts;
+const facts = factsJson as unknown as CityFacts;
 const city = (name: string, iso2: string) => allCities.find((c) => c.name === name && c.iso2 === iso2)!;
 const base = parseExplore(new URLSearchParams(''), TODAY);
 

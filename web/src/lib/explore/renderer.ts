@@ -37,8 +37,12 @@ export interface Scene {
   paint: { id: string; colour: Uint8Array } | null;
   /** Cities to name first, in order. */
   featured: readonly number[];
+  /** Name no others, so a map beside a list of ideas does not put forward what the list leaves out. */
+  onlyFeatured: boolean;
   /** Cities set aside, which keep a ring. */
   picks: readonly number[];
+  /** A line under the name of the chosen city or the one pointed at, such as its travel warning. */
+  note: (i: number) => string;
 }
 
 /** Every colour a dot can wear, so a cached dot is never mistaken for another layer's. */
@@ -554,6 +558,16 @@ export class MapRenderer {
       ctx.strokeText(cities[i].name, left, y);
       ctx.fillStyle = INK;
       ctx.fillText(cities[i].name, left, y);
+      const note = strong && i !== origin ? this.scene!.note(i) : '';
+      if (note) {
+        ctx.font = `600 12px ${this.font}`;
+        const long = ctx.measureText(note).width;
+        const at = Math.max(4, Math.min(left, this.width - 4 - long));
+        boxes.push([at - 3, y + 8, at + long + 3, y + 25]);
+        ctx.strokeText(note, at, y + 16);
+        ctx.fillStyle = '#a32c16';
+        ctx.fillText(note, at, y + 16);
+      }
       return true;
     };
 
@@ -594,7 +608,7 @@ export class MapRenderer {
       named.add(i);
       if (label(i, false)) left--;
     }
-    for (let i = 0; i < cities.length && left > 0; i++) {
+    for (let i = 0; !this.scene!.onlyFeatured && i < cities.length && left > 0; i++) {
       if (codes[i] === OVER || named.has(i) || !this.visible(i)) continue;
       if (label(i, false)) left--;
     }

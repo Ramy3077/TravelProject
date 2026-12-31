@@ -39,6 +39,12 @@ export const CONFIDENCE_STYLE: Record<Confidence, { color: string; label: string
   low: { color: 'bg-orange-100 text-orange-800 border-orange-200', label: 'Low' },
 };
 
+/** Said beside every total. */
+export const NOT_INCLUDED = 'Not included: insurance, visas, checked bags, airport transfers and sights.';
+
+/** How far out a bed can be. From scripts/bed-prices.json; see docs/explore.md. */
+export const BED_ERROR = 'in 21 of 26 checks the typical real price was between two thirds and one and a half times ours, but in Agadir it was three times ours, and in one beach town eleven times.';
+
 export const LINE_NAMES: Record<LivingCostLine, string> = { accommodation: 'accommodation', food: 'food', localTransport: 'getting around' };
 
 /** Where the living costs come from, in one sentence. Shown under the breakdown in both views. */

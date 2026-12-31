@@ -1,3 +1,4 @@
+import { BED_ERROR } from '@/lib/verdictStyle';
 import { FLIGHT, GROUND } from '@/lib/tour/ground';
 import { COUNTRY_BONUS, EASY_HOURS, HOUR_PENALTY, MIN_APART_KM, PACES } from '@/lib/tour/objective';
 import { HEAD_START } from '@/lib/tour/plan';
@@ -28,8 +29,8 @@ export function Notes({ pace }: { pace: Pace }) {
         </div>
         <div>
           <h3>Prices and places</h3>
-          <p>Beds, food and getting around come from the same engine as the rest of this site: {meta.vintage} living costs, adjusted to {meta.adjustedYear} prices. They are estimates, not quotes.</p>
-          <p>Czechia has no cost data here, so Prague is never suggested. You can add it, but at a world-average price. Russia, Belarus, Ukraine and Transnistria are left out because of the war and official warnings. Nothing here covers visas or safety, so check official travel advice.</p>
+          <p>Beds, food and getting around come from the same engine as the rest of this site: {meta.vintage} living costs, adjusted to {meta.adjustedYear} prices. They are estimates, not quotes. Beds are worked out from local rents and are the weakest figure: {BED_ERROR}</p>
+          <p>Czechia has no cost data here, so Prague is never suggested. You can add it, but at a world-average price. Russia, Belarus, Ukraine and Transnistria are left out because of the war and official warnings. Moldova is never suggested, because the UK government warns against travel to part of it. You can add it. Visas are not covered, so check official travel advice before you book.</p>
           <p>City fame: Natural Earth, public domain, and World Heritage sites from Wikidata, CC0. Coasts and rivers: Natural Earth. Relief from the open Terrain Tiles set (Mapzen, AWS; ETOPO1 and GMTED2010).</p>
         </div>
       </div>

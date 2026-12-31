@@ -1,0 +1,1753 @@
+{
+ "source": "GOV.UK foreign travel advice",
+ "licence": "Open Government Licence v3.0",
+ "fetched": "2026-12-31",
+ "countries": [
+  {
+   "slug": "cuba",
+   "name": "Cuba",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-12-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/cuba"
+  },
+  {
+   "slug": "bangladesh",
+   "name": "Bangladesh",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/bangladesh"
+  },
+  {
+   "slug": "mongolia",
+   "name": "Mongolia",
+   "alertStatus": [],
+   "updated": "2026-12-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/mongolia"
+  },
+  {
+   "slug": "japan",
+   "name": "Japan",
+   "alertStatus": [],
+   "updated": "2026-12-29",
+   "url": "https://www.gov.uk/foreign-travel-advice/japan"
+  },
+  {
+   "slug": "jordan",
+   "name": "Jordan",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/jordan"
+  },
+  {
+   "slug": "lebanon",
+   "name": "Lebanon",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-27",
+   "url": "https://www.gov.uk/foreign-travel-advice/lebanon"
+  },
+  {
+   "slug": "kenya",
+   "name": "Kenya",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-24",
+   "url": "https://www.gov.uk/foreign-travel-advice/kenya"
+  },
+  {
+   "slug": "somalia",
+   "name": "Somalia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-12-24",
+   "url": "https://www.gov.uk/foreign-travel-advice/somalia"
+  },
+  {
+   "slug": "mozambique",
+   "name": "Mozambique",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-24",
+   "url": "https://www.gov.uk/foreign-travel-advice/mozambique"
+  },
+  {
+   "slug": "ethiopia",
+   "name": "Ethiopia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/ethiopia"
+  },
+  {
+   "slug": "pakistan",
+   "name": "Pakistan",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/pakistan"
+  },
+  {
+   "slug": "maldives",
+   "name": "Maldives",
+   "alertStatus": [],
+   "updated": "2026-12-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/maldives"
+  },
+  {
+   "slug": "slovakia",
+   "name": "Slovakia",
+   "alertStatus": [],
+   "updated": "2026-12-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/slovakia"
+  },
+  {
+   "slug": "uganda",
+   "name": "Uganda",
+   "alertStatus": [],
+   "updated": "2026-12-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/uganda"
+  },
+  {
+   "slug": "sri-lanka",
+   "name": "Sri Lanka",
+   "alertStatus": [],
+   "updated": "2026-12-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/sri-lanka"
+  },
+  {
+   "slug": "azerbaijan",
+   "name": "Azerbaijan",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-22",
+   "url": "https://www.gov.uk/foreign-travel-advice/azerbaijan"
+  },
+  {
+   "slug": "south-africa",
+   "name": "South Africa",
+   "alertStatus": [],
+   "updated": "2026-12-16",
+   "url": "https://www.gov.uk/foreign-travel-advice/south-africa"
+  },
+  {
+   "slug": "serbia",
+   "name": "Serbia",
+   "alertStatus": [],
+   "updated": "2026-12-22",
+   "url": "https://www.gov.uk/foreign-travel-advice/serbia"
+  },
+  {
+   "slug": "iraq",
+   "name": "Iraq",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-22",
+   "url": "https://www.gov.uk/foreign-travel-advice/iraq"
+  },
+  {
+   "slug": "thailand",
+   "name": "Thailand",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-22",
+   "url": "https://www.gov.uk/foreign-travel-advice/thailand"
+  },
+  {
+   "slug": "australia",
+   "name": "Australia",
+   "alertStatus": [],
+   "updated": "2026-12-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/australia"
+  },
+  {
+   "slug": "philippines",
+   "name": "Philippines",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-12-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/philippines"
+  },
+  {
+   "slug": "spain",
+   "name": "Spain",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/spain"
+  },
+  {
+   "slug": "georgia",
+   "name": "Georgia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-12-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/georgia"
+  },
+  {
+   "slug": "papua-new-guinea",
+   "name": "Papua New Guinea",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/papua-new-guinea"
+  },
+  {
+   "slug": "oman",
+   "name": "Oman",
+   "alertStatus": [],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/oman"
+  },
+  {
+   "slug": "colombia",
+   "name": "Colombia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/colombia"
+  },
+  {
+   "slug": "france",
+   "name": "France",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/france"
+  },
+  {
+   "slug": "estonia",
+   "name": "Estonia",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/estonia"
+  },
+  {
+   "slug": "switzerland",
+   "name": "Switzerland",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/switzerland"
+  },
+  {
+   "slug": "denmark",
+   "name": "Denmark",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/denmark"
+  },
+  {
+   "slug": "sweden",
+   "name": "Sweden",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/sweden"
+  },
+  {
+   "slug": "czechia",
+   "name": "Czechia",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/czechia"
+  },
+  {
+   "slug": "croatia",
+   "name": "Croatia",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/croatia"
+  },
+  {
+   "slug": "bulgaria",
+   "name": "Bulgaria",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/bulgaria"
+  },
+  {
+   "slug": "belgium",
+   "name": "Belgium",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/belgium"
+  },
+  {
+   "slug": "slovenia",
+   "name": "Slovenia",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/slovenia"
+  },
+  {
+   "slug": "austria",
+   "name": "Austria",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/austria"
+  },
+  {
+   "slug": "romania",
+   "name": "Romania",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/romania"
+  },
+  {
+   "slug": "italy",
+   "name": "Italy",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/italy"
+  },
+  {
+   "slug": "iceland",
+   "name": "Iceland",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/iceland"
+  },
+  {
+   "slug": "hungary",
+   "name": "Hungary",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/hungary"
+  },
+  {
+   "slug": "greece",
+   "name": "Greece",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/greece"
+  },
+  {
+   "slug": "germany",
+   "name": "Germany",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/germany"
+  },
+  {
+   "slug": "portugal",
+   "name": "Portugal",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/portugal"
+  },
+  {
+   "slug": "norway",
+   "name": "Norway",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/norway"
+  },
+  {
+   "slug": "netherlands",
+   "name": "Netherlands",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/netherlands"
+  },
+  {
+   "slug": "malta",
+   "name": "Malta",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/malta"
+  },
+  {
+   "slug": "luxembourg",
+   "name": "Luxembourg",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/luxembourg"
+  },
+  {
+   "slug": "lithuania",
+   "name": "Lithuania",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/lithuania"
+  },
+  {
+   "slug": "liechtenstein",
+   "name": "Liechtenstein",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/liechtenstein"
+  },
+  {
+   "slug": "poland",
+   "name": "Poland",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/poland"
+  },
+  {
+   "slug": "latvia",
+   "name": "Latvia",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/latvia"
+  },
+  {
+   "slug": "finland",
+   "name": "Finland",
+   "alertStatus": [],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/finland"
+  },
+  {
+   "slug": "guatemala",
+   "name": "Guatemala",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/guatemala"
+  },
+  {
+   "slug": "paraguay",
+   "name": "Paraguay",
+   "alertStatus": [],
+   "updated": "2026-12-17",
+   "url": "https://www.gov.uk/foreign-travel-advice/paraguay"
+  },
+  {
+   "slug": "nigeria",
+   "name": "Nigeria",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-17",
+   "url": "https://www.gov.uk/foreign-travel-advice/nigeria"
+  },
+  {
+   "slug": "ecuador",
+   "name": "Ecuador",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-16",
+   "url": "https://www.gov.uk/foreign-travel-advice/ecuador"
+  },
+  {
+   "slug": "panama",
+   "name": "Panama",
+   "alertStatus": [],
+   "updated": "2026-12-16",
+   "url": "https://www.gov.uk/foreign-travel-advice/panama"
+  },
+  {
+   "slug": "saudi-arabia",
+   "name": "Saudi Arabia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-15",
+   "url": "https://www.gov.uk/foreign-travel-advice/saudi-arabia"
+  },
+  {
+   "slug": "chad",
+   "name": "Chad",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-14",
+   "url": "https://www.gov.uk/foreign-travel-advice/chad"
+  },
+  {
+   "slug": "naoero",
+   "name": "Naoero",
+   "alertStatus": [],
+   "updated": "2026-12-14",
+   "url": "https://www.gov.uk/foreign-travel-advice/naoero"
+  },
+  {
+   "slug": "vietnam",
+   "name": "Vietnam",
+   "alertStatus": [],
+   "updated": "2026-12-11",
+   "url": "https://www.gov.uk/foreign-travel-advice/vietnam"
+  },
+  {
+   "slug": "yemen",
+   "name": "Yemen",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/yemen"
+  },
+  {
+   "slug": "south-korea",
+   "name": "South Korea",
+   "alertStatus": [],
+   "updated": "2026-12-09",
+   "url": "https://www.gov.uk/foreign-travel-advice/south-korea"
+  },
+  {
+   "slug": "ghana",
+   "name": "Ghana",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-08",
+   "url": "https://www.gov.uk/foreign-travel-advice/ghana"
+  },
+  {
+   "slug": "the-gambia",
+   "name": "The Gambia",
+   "alertStatus": [],
+   "updated": "2026-12-08",
+   "url": "https://www.gov.uk/foreign-travel-advice/the-gambia"
+  },
+  {
+   "slug": "peru",
+   "name": "Peru",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-26",
+   "url": "https://www.gov.uk/foreign-travel-advice/peru"
+  },
+  {
+   "slug": "st-helena-ascension-and-tristan-da-cunha",
+   "name": "St Helena, Ascension and Tristan da Cunha",
+   "alertStatus": [],
+   "updated": "2026-12-07",
+   "url": "https://www.gov.uk/foreign-travel-advice/st-helena-ascension-and-tristan-da-cunha"
+  },
+  {
+   "slug": "indonesia",
+   "name": "Indonesia",
+   "alertStatus": [],
+   "updated": "2026-12-07",
+   "url": "https://www.gov.uk/foreign-travel-advice/indonesia"
+  },
+  {
+   "slug": "egypt",
+   "name": "Egypt",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-04",
+   "url": "https://www.gov.uk/foreign-travel-advice/egypt"
+  },
+  {
+   "slug": "nepal",
+   "name": "Nepal",
+   "alertStatus": [],
+   "updated": "2026-10-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/nepal"
+  },
+  {
+   "slug": "china",
+   "name": "China",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/china"
+  },
+  {
+   "slug": "chile",
+   "name": "Chile",
+   "alertStatus": [],
+   "updated": "2026-12-03",
+   "url": "https://www.gov.uk/foreign-travel-advice/chile"
+  },
+  {
+   "slug": "ukraine",
+   "name": "Ukraine",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-03",
+   "url": "https://www.gov.uk/foreign-travel-advice/ukraine"
+  },
+  {
+   "slug": "central-african-republic",
+   "name": "Central African Republic",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-12-03",
+   "url": "https://www.gov.uk/foreign-travel-advice/central-african-republic"
+  },
+  {
+   "slug": "fiji",
+   "name": "Fiji",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/fiji"
+  },
+  {
+   "slug": "solomon-islands",
+   "name": "Solomon Islands",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/solomon-islands"
+  },
+  {
+   "slug": "vanuatu",
+   "name": "Vanuatu",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/vanuatu"
+  },
+  {
+   "slug": "tonga",
+   "name": "Tonga",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/tonga"
+  },
+  {
+   "slug": "marshall-islands",
+   "name": "Marshall Islands",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/marshall-islands"
+  },
+  {
+   "slug": "federated-states-of-micronesia",
+   "name": "Federated States of Micronesia",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/federated-states-of-micronesia"
+  },
+  {
+   "slug": "samoa",
+   "name": "Samoa",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/samoa"
+  },
+  {
+   "slug": "palau",
+   "name": "Palau",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/palau"
+  },
+  {
+   "slug": "kiribati",
+   "name": "Kiribati",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/kiribati"
+  },
+  {
+   "slug": "tuvalu",
+   "name": "Tuvalu",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/tuvalu"
+  },
+  {
+   "slug": "trinidad-and-tobago",
+   "name": "Trinidad and Tobago",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/trinidad-and-tobago"
+  },
+  {
+   "slug": "bolivia",
+   "name": "Bolivia",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/bolivia"
+  },
+  {
+   "slug": "belize",
+   "name": "Belize",
+   "alertStatus": [],
+   "updated": "2026-12-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/belize"
+  },
+  {
+   "slug": "the-bahamas",
+   "name": "The Bahamas",
+   "alertStatus": [],
+   "updated": "2026-05-28",
+   "url": "https://www.gov.uk/foreign-travel-advice/the-bahamas"
+  },
+  {
+   "slug": "sint-maarten",
+   "name": "Sint Maarten",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/sint-maarten"
+  },
+  {
+   "slug": "bonaire-sint-eustatius-saba",
+   "name": "Bonaire/Sint Eustatius/Saba",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/bonaire-sint-eustatius-saba"
+  },
+  {
+   "slug": "palestine",
+   "name": "Palestine",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/palestine"
+  },
+  {
+   "slug": "israel",
+   "name": "Israel",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/israel"
+  },
+  {
+   "slug": "san-marino",
+   "name": "San Marino",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/san-marino"
+  },
+  {
+   "slug": "cyprus",
+   "name": "Cyprus",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/cyprus"
+  },
+  {
+   "slug": "russia",
+   "name": "Russia",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/russia"
+  },
+  {
+   "slug": "north-macedonia",
+   "name": "North Macedonia",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/north-macedonia"
+  },
+  {
+   "slug": "montenegro",
+   "name": "Montenegro",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/montenegro"
+  },
+  {
+   "slug": "monaco",
+   "name": "Monaco",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/monaco"
+  },
+  {
+   "slug": "moldova",
+   "name": "Moldova",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/moldova"
+  },
+  {
+   "slug": "bosnia-and-herzegovina",
+   "name": "Bosnia and Herzegovina",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/bosnia-and-herzegovina"
+  },
+  {
+   "slug": "kosovo",
+   "name": "Kosovo",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/kosovo"
+  },
+  {
+   "slug": "ireland",
+   "name": "Ireland",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/ireland"
+  },
+  {
+   "slug": "belarus",
+   "name": "Belarus",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/belarus"
+  },
+  {
+   "slug": "andorra",
+   "name": "Andorra",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/andorra"
+  },
+  {
+   "slug": "albania",
+   "name": "Albania",
+   "alertStatus": [],
+   "updated": "2026-12-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/albania"
+  },
+  {
+   "slug": "mauritius",
+   "name": "Mauritius",
+   "alertStatus": [],
+   "updated": "2026-11-26",
+   "url": "https://www.gov.uk/foreign-travel-advice/mauritius"
+  },
+  {
+   "slug": "malawi",
+   "name": "Malawi",
+   "alertStatus": [],
+   "updated": "2026-11-26",
+   "url": "https://www.gov.uk/foreign-travel-advice/malawi"
+  },
+  {
+   "slug": "comoros",
+   "name": "Comoros",
+   "alertStatus": [],
+   "updated": "2026-11-25",
+   "url": "https://www.gov.uk/foreign-travel-advice/comoros"
+  },
+  {
+   "slug": "mexico",
+   "name": "Mexico",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-24",
+   "url": "https://www.gov.uk/foreign-travel-advice/mexico"
+  },
+  {
+   "slug": "usa",
+   "name": "USA",
+   "alertStatus": [],
+   "updated": "2026-11-20",
+   "url": "https://www.gov.uk/foreign-travel-advice/usa"
+  },
+  {
+   "slug": "laos",
+   "name": "Laos",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/laos"
+  },
+  {
+   "slug": "cambodia",
+   "name": "Cambodia",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/cambodia"
+  },
+  {
+   "slug": "malaysia",
+   "name": "Malaysia",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/malaysia"
+  },
+  {
+   "slug": "turkey",
+   "name": "Turkey",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/turkey"
+  },
+  {
+   "slug": "syria",
+   "name": "Syria",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/syria"
+  },
+  {
+   "slug": "united-arab-emirates",
+   "name": "United Arab Emirates",
+   "alertStatus": [],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/united-arab-emirates"
+  },
+  {
+   "slug": "qatar",
+   "name": "Qatar",
+   "alertStatus": [],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/qatar"
+  },
+  {
+   "slug": "kuwait",
+   "name": "Kuwait",
+   "alertStatus": [],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/kuwait"
+  },
+  {
+   "slug": "bahrain",
+   "name": "Bahrain",
+   "alertStatus": [],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/bahrain"
+  },
+  {
+   "slug": "iran",
+   "name": "Iran",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/iran"
+  },
+  {
+   "slug": "taiwan",
+   "name": "Taiwan",
+   "alertStatus": [],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/taiwan"
+  },
+  {
+   "slug": "venezuela",
+   "name": "Venezuela",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-18",
+   "url": "https://www.gov.uk/foreign-travel-advice/venezuela"
+  },
+  {
+   "slug": "brazil",
+   "name": "Brazil",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-17",
+   "url": "https://www.gov.uk/foreign-travel-advice/brazil"
+  },
+  {
+   "slug": "madagascar",
+   "name": "Madagascar",
+   "alertStatus": [],
+   "updated": "2026-11-16",
+   "url": "https://www.gov.uk/foreign-travel-advice/madagascar"
+  },
+  {
+   "slug": "afghanistan",
+   "name": "Afghanistan",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-07-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/afghanistan"
+  },
+  {
+   "slug": "liberia",
+   "name": "Liberia",
+   "alertStatus": [],
+   "updated": "2026-11-11",
+   "url": "https://www.gov.uk/foreign-travel-advice/liberia"
+  },
+  {
+   "slug": "eritrea",
+   "name": "Eritrea",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-09",
+   "url": "https://www.gov.uk/foreign-travel-advice/eritrea"
+  },
+  {
+   "slug": "cote-d-ivoire",
+   "name": "Côte d'Ivoire",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-11-09",
+   "url": "https://www.gov.uk/foreign-travel-advice/cote-d-ivoire"
+  },
+  {
+   "slug": "eswatini",
+   "name": "Eswatini",
+   "alertStatus": [],
+   "updated": "2026-11-09",
+   "url": "https://www.gov.uk/foreign-travel-advice/eswatini"
+  },
+  {
+   "slug": "cameroon",
+   "name": "Cameroon",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-06",
+   "url": "https://www.gov.uk/foreign-travel-advice/cameroon"
+  },
+  {
+   "slug": "botswana",
+   "name": "Botswana",
+   "alertStatus": [],
+   "updated": "2026-11-06",
+   "url": "https://www.gov.uk/foreign-travel-advice/botswana"
+  },
+  {
+   "slug": "nicaragua",
+   "name": "Nicaragua",
+   "alertStatus": [],
+   "updated": "2026-11-05",
+   "url": "https://www.gov.uk/foreign-travel-advice/nicaragua"
+  },
+  {
+   "slug": "el-salvador",
+   "name": "El Salvador",
+   "alertStatus": [],
+   "updated": "2026-11-05",
+   "url": "https://www.gov.uk/foreign-travel-advice/el-salvador"
+  },
+  {
+   "slug": "honduras",
+   "name": "Honduras",
+   "alertStatus": [],
+   "updated": "2026-11-05",
+   "url": "https://www.gov.uk/foreign-travel-advice/honduras"
+  },
+  {
+   "slug": "benin",
+   "name": "Benin",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-04",
+   "url": "https://www.gov.uk/foreign-travel-advice/benin"
+  },
+  {
+   "slug": "togo",
+   "name": "Togo",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-11-04",
+   "url": "https://www.gov.uk/foreign-travel-advice/togo"
+  },
+  {
+   "slug": "kazakhstan",
+   "name": "Kazakhstan",
+   "alertStatus": [],
+   "updated": "2026-10-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/kazakhstan"
+  },
+  {
+   "slug": "tanzania",
+   "name": "Tanzania",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-10-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/tanzania"
+  },
+  {
+   "slug": "india",
+   "name": "India",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-10-07",
+   "url": "https://www.gov.uk/foreign-travel-advice/india"
+  },
+  {
+   "slug": "congo",
+   "name": "Congo",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-10-27",
+   "url": "https://www.gov.uk/foreign-travel-advice/congo"
+  },
+  {
+   "slug": "burkina-faso",
+   "name": "Burkina Faso",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-10-26",
+   "url": "https://www.gov.uk/foreign-travel-advice/burkina-faso"
+  },
+  {
+   "slug": "seychelles",
+   "name": "Seychelles",
+   "alertStatus": [],
+   "updated": "2026-10-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/seychelles"
+  },
+  {
+   "slug": "martinique",
+   "name": "Martinique",
+   "alertStatus": [],
+   "updated": "2026-10-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/martinique"
+  },
+  {
+   "slug": "niger",
+   "name": "Niger",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-10-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/niger"
+  },
+  {
+   "slug": "reunion",
+   "name": "Réunion",
+   "alertStatus": [],
+   "updated": "2026-10-22",
+   "url": "https://www.gov.uk/foreign-travel-advice/reunion"
+  },
+  {
+   "slug": "guadeloupe",
+   "name": "Guadeloupe",
+   "alertStatus": [],
+   "updated": "2026-10-22",
+   "url": "https://www.gov.uk/foreign-travel-advice/guadeloupe"
+  },
+  {
+   "slug": "turkmenistan",
+   "name": "Turkmenistan",
+   "alertStatus": [],
+   "updated": "2026-10-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/turkmenistan"
+  },
+  {
+   "slug": "mauritania",
+   "name": "Mauritania",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-10-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/mauritania"
+  },
+  {
+   "slug": "senegal",
+   "name": "Senegal",
+   "alertStatus": [],
+   "updated": "2026-10-15",
+   "url": "https://www.gov.uk/foreign-travel-advice/senegal"
+  },
+  {
+   "slug": "democratic-republic-of-the-congo",
+   "name": "Democratic Republic of the Congo",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-10-08",
+   "url": "https://www.gov.uk/foreign-travel-advice/democratic-republic-of-the-congo"
+  },
+  {
+   "slug": "new-caledonia",
+   "name": "New Caledonia",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/new-caledonia"
+  },
+  {
+   "slug": "algeria",
+   "name": "Algeria",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-09-25",
+   "url": "https://www.gov.uk/foreign-travel-advice/algeria"
+  },
+  {
+   "slug": "mayotte",
+   "name": "Mayotte",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/mayotte"
+  },
+  {
+   "slug": "gibraltar",
+   "name": "Gibraltar",
+   "alertStatus": [],
+   "updated": "2026-07-14",
+   "url": "https://www.gov.uk/foreign-travel-advice/gibraltar"
+  },
+  {
+   "slug": "armenia",
+   "name": "Armenia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-03-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/armenia"
+  },
+  {
+   "slug": "wallis-and-futuna",
+   "name": "Wallis and Futuna",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/wallis-and-futuna"
+  },
+  {
+   "slug": "uzbekistan",
+   "name": "Uzbekistan",
+   "alertStatus": [],
+   "updated": "2026-03-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/uzbekistan"
+  },
+  {
+   "slug": "timor-leste",
+   "name": "Timor-Leste",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/timor-leste"
+  },
+  {
+   "slug": "tajikistan",
+   "name": "Tajikistan",
+   "alertStatus": [],
+   "updated": "2026-08-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/tajikistan"
+  },
+  {
+   "slug": "singapore",
+   "name": "Singapore",
+   "alertStatus": [],
+   "updated": "2026-03-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/singapore"
+  },
+  {
+   "slug": "pitcairn-island",
+   "name": "Pitcairn Island",
+   "alertStatus": [],
+   "updated": "2025-03-27",
+   "url": "https://www.gov.uk/foreign-travel-advice/pitcairn-island"
+  },
+  {
+   "slug": "north-korea",
+   "name": "North Korea",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_whole_country"
+   ],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/north-korea"
+  },
+  {
+   "slug": "new-zealand",
+   "name": "New Zealand",
+   "alertStatus": [],
+   "updated": "2026-03-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/new-zealand"
+  },
+  {
+   "slug": "myanmar",
+   "name": "Myanmar (Burma)",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-08-04",
+   "url": "https://www.gov.uk/foreign-travel-advice/myanmar"
+  },
+  {
+   "slug": "libya",
+   "name": "Libya",
+   "alertStatus": [
+    "avoid_all_travel_to_parts",
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-07-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/libya"
+  },
+  {
+   "slug": "morocco",
+   "name": "Morocco",
+   "alertStatus": [],
+   "updated": "2026-08-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/morocco"
+  },
+  {
+   "slug": "western-sahara",
+   "name": "Western Sahara",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-06-29",
+   "url": "https://www.gov.uk/foreign-travel-advice/western-sahara"
+  },
+  {
+   "slug": "anguilla",
+   "name": "Anguilla",
+   "alertStatus": [],
+   "updated": "2025-05-15",
+   "url": "https://www.gov.uk/foreign-travel-advice/anguilla"
+  },
+  {
+   "slug": "antigua-and-barbuda",
+   "name": "Antigua and Barbuda",
+   "alertStatus": [],
+   "updated": "2026-03-13",
+   "url": "https://www.gov.uk/foreign-travel-advice/antigua-and-barbuda"
+  },
+  {
+   "slug": "macao",
+   "name": "Macao",
+   "alertStatus": [],
+   "updated": "2025-12-11",
+   "url": "https://www.gov.uk/foreign-travel-advice/macao"
+  },
+  {
+   "slug": "aruba",
+   "name": "Aruba",
+   "alertStatus": [],
+   "updated": "2026-07-07",
+   "url": "https://www.gov.uk/foreign-travel-advice/aruba"
+  },
+  {
+   "slug": "barbados",
+   "name": "Barbados",
+   "alertStatus": [],
+   "updated": "2026-01-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/barbados"
+  },
+  {
+   "slug": "bermuda",
+   "name": "Bermuda",
+   "alertStatus": [],
+   "updated": "2025-11-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/bermuda"
+  },
+  {
+   "slug": "kyrgyzstan",
+   "name": "Kyrgyzstan",
+   "alertStatus": [],
+   "updated": "2026-09-14",
+   "url": "https://www.gov.uk/foreign-travel-advice/kyrgyzstan"
+  },
+  {
+   "slug": "british-virgin-islands",
+   "name": "British Virgin Islands",
+   "alertStatus": [],
+   "updated": "2025-11-03",
+   "url": "https://www.gov.uk/foreign-travel-advice/british-virgin-islands"
+  },
+  {
+   "slug": "canada",
+   "name": "Canada",
+   "alertStatus": [],
+   "updated": "2026-06-02",
+   "url": "https://www.gov.uk/foreign-travel-advice/canada"
+  },
+  {
+   "slug": "cayman-islands",
+   "name": "Cayman Islands",
+   "alertStatus": [],
+   "updated": "2025-10-29",
+   "url": "https://www.gov.uk/foreign-travel-advice/cayman-islands"
+  },
+  {
+   "slug": "costa-rica",
+   "name": "Costa Rica",
+   "alertStatus": [],
+   "updated": "2026-05-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/costa-rica"
+  },
+  {
+   "slug": "curacao",
+   "name": "Curaçao",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/curacao"
+  },
+  {
+   "slug": "dominica",
+   "name": "Dominica",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/dominica"
+  },
+  {
+   "slug": "dominican-republic",
+   "name": "Dominican Republic",
+   "alertStatus": [],
+   "updated": "2026-08-07",
+   "url": "https://www.gov.uk/foreign-travel-advice/dominican-republic"
+  },
+  {
+   "slug": "grenada",
+   "name": "Grenada",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/grenada"
+  },
+  {
+   "slug": "haiti",
+   "name": "Haiti",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/haiti"
+  },
+  {
+   "slug": "jamaica",
+   "name": "Jamaica",
+   "alertStatus": [],
+   "updated": "2026-05-06",
+   "url": "https://www.gov.uk/foreign-travel-advice/jamaica"
+  },
+  {
+   "slug": "montserrat",
+   "name": "Montserrat",
+   "alertStatus": [],
+   "updated": "2026-07-03",
+   "url": "https://www.gov.uk/foreign-travel-advice/montserrat"
+  },
+  {
+   "slug": "st-kitts-and-nevis",
+   "name": "St Kitts and Nevis",
+   "alertStatus": [],
+   "updated": "2026-01-05",
+   "url": "https://www.gov.uk/foreign-travel-advice/st-kitts-and-nevis"
+  },
+  {
+   "slug": "st-lucia",
+   "name": "St Lucia",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/st-lucia"
+  },
+  {
+   "slug": "st-martin-and-st-barthelemy",
+   "name": "St Martin and St Barthélemy",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/st-martin-and-st-barthelemy"
+  },
+  {
+   "slug": "st-pierre-and-miquelon",
+   "name": "St Pierre & Miquelon",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/st-pierre-and-miquelon"
+  },
+  {
+   "slug": "st-vincent-and-the-grenadines",
+   "name": "St Vincent and the Grenadines",
+   "alertStatus": [],
+   "updated": "2026-04-23",
+   "url": "https://www.gov.uk/foreign-travel-advice/st-vincent-and-the-grenadines"
+  },
+  {
+   "slug": "turks-and-caicos-islands",
+   "name": "Turks and Caicos Islands",
+   "alertStatus": [],
+   "updated": "2026-03-13",
+   "url": "https://www.gov.uk/foreign-travel-advice/turks-and-caicos-islands"
+  },
+  {
+   "slug": "argentina",
+   "name": "Argentina",
+   "alertStatus": [],
+   "updated": "2026-05-07",
+   "url": "https://www.gov.uk/foreign-travel-advice/argentina"
+  },
+  {
+   "slug": "antarctica-british-antarctic-territory",
+   "name": "Antarctica/British Antarctic Territory",
+   "alertStatus": [],
+   "updated": "2025-04-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/antarctica-british-antarctic-territory"
+  },
+  {
+   "slug": "falkland-islands",
+   "name": "Falkland Islands",
+   "alertStatus": [],
+   "updated": "2026-08-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/falkland-islands"
+  },
+  {
+   "slug": "french-guiana",
+   "name": "French Guiana",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/french-guiana"
+  },
+  {
+   "slug": "hong-kong",
+   "name": "Hong Kong",
+   "alertStatus": [],
+   "updated": "2026-04-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/hong-kong"
+  },
+  {
+   "slug": "guyana",
+   "name": "Guyana",
+   "alertStatus": [],
+   "updated": "2025-12-30",
+   "url": "https://www.gov.uk/foreign-travel-advice/guyana"
+  },
+  {
+   "slug": "french-polynesia",
+   "name": "French Polynesia",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/french-polynesia"
+  },
+  {
+   "slug": "south-georgia-and-south-sandwich-islands",
+   "name": "South Georgia and the South Sandwich Islands",
+   "alertStatus": [],
+   "updated": "2025-09-24",
+   "url": "https://www.gov.uk/foreign-travel-advice/south-georgia-and-south-sandwich-islands"
+  },
+  {
+   "slug": "suriname",
+   "name": "Suriname",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/suriname"
+  },
+  {
+   "slug": "uruguay",
+   "name": "Uruguay",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/uruguay"
+  },
+  {
+   "slug": "angola",
+   "name": "Angola",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-05-28",
+   "url": "https://www.gov.uk/foreign-travel-advice/angola"
+  },
+  {
+   "slug": "burundi",
+   "name": "Burundi",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-05-21",
+   "url": "https://www.gov.uk/foreign-travel-advice/burundi"
+  },
+  {
+   "slug": "cook-islands-tokelau-and-niue",
+   "name": "Cook Islands, Tokelau and Niue",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/cook-islands-tokelau-and-niue"
+  },
+  {
+   "slug": "cape-verde",
+   "name": "Cape Verde",
+   "alertStatus": [],
+   "updated": "2026-07-28",
+   "url": "https://www.gov.uk/foreign-travel-advice/cape-verde"
+  },
+  {
+   "slug": "djibouti",
+   "name": "Djibouti",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-07-27",
+   "url": "https://www.gov.uk/foreign-travel-advice/djibouti"
+  },
+  {
+   "slug": "equatorial-guinea",
+   "name": "Equatorial Guinea",
+   "alertStatus": [],
+   "updated": "2026-01-08",
+   "url": "https://www.gov.uk/foreign-travel-advice/equatorial-guinea"
+  },
+  {
+   "slug": "brunei",
+   "name": "Brunei",
+   "alertStatus": [],
+   "updated": "2026-03-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/brunei"
+  },
+  {
+   "slug": "british-indian-ocean-territory",
+   "name": "British Indian Ocean Territory",
+   "alertStatus": [],
+   "updated": "2024-04-08",
+   "url": "https://www.gov.uk/foreign-travel-advice/british-indian-ocean-territory"
+  },
+  {
+   "slug": "bhutan",
+   "name": "Bhutan",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/bhutan"
+  },
+  {
+   "slug": "gabon",
+   "name": "Gabon",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/gabon"
+  },
+  {
+   "slug": "guinea",
+   "name": "Guinea",
+   "alertStatus": [],
+   "updated": "2026-08-12",
+   "url": "https://www.gov.uk/foreign-travel-advice/guinea"
+  },
+  {
+   "slug": "guinea-bissau",
+   "name": "Guinea-Bissau",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/guinea-bissau"
+  },
+  {
+   "slug": "lesotho",
+   "name": "Lesotho",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/lesotho"
+  },
+  {
+   "slug": "mali",
+   "name": "Mali",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-07-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/mali"
+  },
+  {
+   "slug": "namibia",
+   "name": "Namibia",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/namibia"
+  },
+  {
+   "slug": "rwanda",
+   "name": "Rwanda",
+   "alertStatus": [
+    "avoid_all_but_essential_travel_to_parts"
+   ],
+   "updated": "2026-09-04",
+   "url": "https://www.gov.uk/foreign-travel-advice/rwanda"
+  },
+  {
+   "slug": "sao-tome-and-principe",
+   "name": "São Tomé and Principe",
+   "alertStatus": [],
+   "updated": "2025-12-10",
+   "url": "https://www.gov.uk/foreign-travel-advice/sao-tome-and-principe"
+  },
+  {
+   "slug": "sierra-leone",
+   "name": "Sierra Leone",
+   "alertStatus": [],
+   "updated": "2026-06-19",
+   "url": "https://www.gov.uk/foreign-travel-advice/sierra-leone"
+  },
+  {
+   "slug": "south-sudan",
+   "name": "South Sudan",
+   "alertStatus": [
+    "avoid_all_travel_to_whole_country"
+   ],
+   "updated": "2026-08-25",
+   "url": "https://www.gov.uk/foreign-travel-advice/south-sudan"
+  },
+  {
+   "slug": "sudan",
+   "name": "Sudan",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-05-11",
+   "url": "https://www.gov.uk/foreign-travel-advice/sudan"
+  },
+  {
+   "slug": "tunisia",
+   "name": "Tunisia",
+   "alertStatus": [
+    "avoid_all_travel_to_parts"
+   ],
+   "updated": "2026-07-24",
+   "url": "https://www.gov.uk/foreign-travel-advice/tunisia"
+  },
+  {
+   "slug": "zambia",
+   "name": "Zambia",
+   "alertStatus": [],
+   "updated": "2026-06-01",
+   "url": "https://www.gov.uk/foreign-travel-advice/zambia"
+  },
+  {
+   "slug": "zimbabwe",
+   "name": "Zimbabwe",
+   "alertStatus": [],
+   "updated": "2026-07-15",
+   "url": "https://www.gov.uk/foreign-travel-advice/zimbabwe"
+  }
+ ],
+ "failed": []
+}

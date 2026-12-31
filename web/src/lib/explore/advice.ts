@@ -1,0 +1,96 @@
+import type { CityRecord } from '@/lib/engine/types';
+import type { BakedFacts } from './facts';
+
+// What the page may suggest, as against merely show. Every city stays on the map. Only those with no
+// warning on them, and with an airport near enough, are ever put forward as an idea.
+
+/** 'parts' covers warnings for some regions. The table does not say which, so neither do we. */
+export type AdviceLevel = 'none' | 'parts' | 'whole' | 'unchecked';
+/** What a list may hold: anything, only places we may suggest, or those and countries with a warning for some regions. */
+export type AdviceFilter = 'any' | 'clear' | 'parts';
+
+export interface Advice {
+  level: AdviceLevel;
+  /** For a list. Empty when there is no warning. */
+  short: string;
+  /** In full, for the city view. */
+  text: string;
+  /** The country's own page, or the index where there is none. */
+  url: string;
+  /** When GOV.UK last changed that page. */
+  updated: string | null;
+}
+
+/** The rules as the engine and Grand Tour ask them. The UK does not advise on itself, which there is no reason to leave Leeds out of a trip from London. */
+export const adviceRules = (facts: BakedFacts, indexOf: (id: string) => number | undefined) => ({
+  adviceClear: (iso2: string): boolean => iso2 === 'GB' || (Object.hasOwn(facts.advice.by, iso2) && facts.advice.by[iso2][0].length === 0),
+  airportNear: (id: string): boolean => {
+    const i = indexOf(id);
+    return i !== undefined && airportNear(facts, i);
+  },
+});
+
+const INDEX = 'https://www.gov.uk/foreign-travel-advice';
+const KNOWN: Record<string, readonly [part: 0 | 1, all: 0 | 1]> = {
+  avoid_all_travel_to_whole_country: [0, 1],
+  avoid_all_but_essential_travel_to_whole_country: [0, 0],
+  avoid_all_travel_to_parts: [1, 1],
+  avoid_all_but_essential_travel_to_parts: [1, 0],
+};
+
+export function adviceFor(table: BakedFacts['advice'], city: Pick<CityRecord, 'iso2' | 'country' | 'name'>): Advice {
+  const row = Object.hasOwn(table.by, city.iso2) ? table.by[city.iso2] : undefined;
+  const unchecked = (text: string): Advice => ({ level: 'unchecked', short: 'travel advice not checked', text, url: row ? `${INDEX}/${row[2]}` : INDEX, updated: row?.[1] ?? null });
+  if (city.iso2 === 'GB') return unchecked('The UK government gives no travel advice for the UK itself, so it is not checked.');
+  if (!row) return unchecked(`We hold no UK travel advice for ${city.country}, so it is not checked.`);
+  const [warnings, updated, slug] = row;
+  // A warning in words we do not know is still a warning.
+  if (warnings.some((w) => !Object.hasOwn(KNOWN, w))) return unchecked(`The UK government has a warning for ${city.country} that we could not read.`);
+  const url = `${INDEX}/${slug}`;
+  if (warnings.length === 0) return { level: 'none', short: '', text: `The UK government has no warning against travel to ${city.country}.`, url, updated };
+  const kinds = warnings.map((w) => KNOWN[w]);
+  const whole = kinds.filter(([part]) => !part);
+  const all = (whole.length ? whole : kinds).some(([, every]) => every);
+  const what = all ? 'all travel' : 'all but essential travel';
+  return whole.length
+    ? { level: 'whole', short: `UK advises against ${what}`, text: `The UK government advises against ${what} to ${city.country}.`, url, updated }
+    : {
+      level: 'parts', short: 'UK warning: some regions',
+      text: `The UK government advises against ${what} to parts of ${city.country}. We do not know whether ${city.name} is in one of them: check the page.`,
+      url, updated,
+    };
+}
+
+/** An airport this close, in a straight line, is roughly an hour or an hour and a half away by road. */
+export const AIR_KM = 60;
+export const airportNear = (facts: BakedFacts, i: number): boolean => facts.air[i][1] <= AIR_KM;
+
+/** Which cities may be suggested. */
+export function suggestable(facts: BakedFacts, cities: readonly CityRecord[], allow: AdviceFilter): Uint8Array {
+  const level = new Map<string, AdviceLevel>();
+  return Uint8Array.from(cities, (c, i) => {
+    if (!level.has(c.iso2)) level.set(c.iso2, adviceFor(facts.advice, c).level);
+    const l = level.get(c.iso2)!;
+    return (l === 'none' || (l === 'parts' && allow === 'parts')) && airportNear(facts, i) ? 1 : 0;
+  });
+}
+
+/** Days since the table was fetched, when that is too long ago to lean on. */
+export const STALE_DAYS = 30;
+export function staleDays(fetched: string, today: string): number | null {
+  const days = Math.round((Date.parse(today) - Date.parse(fetched)) / 86_400_000);
+  return days > STALE_DAYS ? days : null;
+}
+
+export const dateText = (iso: string): string =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** How you would get there, as far as we know. */
+export function airText(facts: BakedFacts, i: number, city: string, origin: string): string {
+  const [a, km] = facts.air[i];
+  const [code, name] = facts.airports.names[a];
+  const where = `${name} (${code}), ${km < 1 ? 'in the city' : `${km} km away in a straight line`}`;
+  return km <= AIR_KM
+    ? `Nearest airport with scheduled flights: ${where}. We do not know whether it has a direct flight from ${origin}, so you may have to change or land elsewhere.`
+    : `${city} has no airport with scheduled flights within ${AIR_KM} km. The nearest is ${where}. The fare is worked out from distance alone, and the journey on from there is not in it.`;
+}

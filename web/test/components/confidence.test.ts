@@ -9,12 +9,12 @@ import type { TripInput } from '@/lib/explore/compute';
 import { packDataset, unpackDataset } from '@/lib/explore/dataset';
 import type { CityFacts } from '@/lib/explore/facts';
 import factsJson from '@/lib/data/generated/facts.json';
-import { livingCostNote } from '@/lib/verdictStyle';
+import { NOT_INCLUDED, livingCostNote } from '@/lib/verdictStyle';
 
 const input: TripInput = {
   originCityId: '1826645935', startDate: '2027-02-10', endDate: '2027-02-15', travellers: 2, tier: 'balanced',
 };
-const dataset = unpackDataset(packDataset(allCities, repository, factsJson as CityFacts));
+const dataset = unpackDataset(packDataset(allCities, repository, factsJson as unknown as CityFacts));
 const tags = (html: string) => html.match(/(?<=>)(High|Medium|Low)(?=<)/g);
 
 describe('the map card and the trip page', () => {
@@ -23,7 +23,7 @@ describe('the map card and the trip page', () => {
     const estimate = estimateTrip({ ...input, destinationCityId: city.id }, repository);
     const card = renderToStaticMarkup(
       createElement(CityCard, { city, input, budgetUsd: 2000, currency: 'GBP', dataset, index: allCities.indexOf(city), allDays: new Float64Array(1), today: '2026-12-31', picked: false, canPick: true,
-        onPick: () => {}, onMonth: () => {}, href: '/', onClose: () => {} }),
+        onPick: () => {}, onMonth: () => {}, href: '/', origin: 'London', onClose: () => {} }),
     );
     const page = renderToStaticMarkup(createElement(TripCostBreakdown, { estimate, destination: name, currency: 'GBP' }));
 
@@ -32,6 +32,8 @@ describe('the map card and the trip page', () => {
     const note = livingCostNote(name, estimate.factors);
     expect(card).toContain(note);
     expect(page).toContain(note);
-    expect(card).toContain('Safety, visas and real routes are not checked.');
+    expect(card).toContain(NOT_INCLUDED);
+    expect(card).toMatch(/We do not know whether it has a direct flight from London|has no airport with scheduled flights/);
+    expect(card).toContain('As fetched on 31 December 2026');
   });
 });

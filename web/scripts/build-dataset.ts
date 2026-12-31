@@ -169,7 +169,7 @@ function build(): void {
     if (!r.id || lat === null || lon === null) continue;
     cities.push({
       id: String(r.id),
-      name: r.city_ascii || r.city,
+      name: (r.city_ascii || r.city).replace(/^`/, ''), // a leading ayin, which reads as a stray mark
       country: r.country,
       iso2: String(r.iso2).toUpperCase(),
       lat,

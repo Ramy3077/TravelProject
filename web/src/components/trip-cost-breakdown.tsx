@@ -4,7 +4,7 @@ import React from 'react';
 import { Plane, Hotel, Utensils, Bus } from 'lucide-react';
 import type { EstimateResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-import { CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
+import { BED_ERROR, CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -58,6 +58,7 @@ export function TripCostBreakdown({ estimate, destination, currency }: {
 
       <div className="pt-4 border-t border-border space-y-1.5 text-xs text-muted-foreground">
         <p>{livingCostNote(destination, factors)}</p>
+        <p>The bed is worked out from local rents, so it is the figure to check first: {BED_ERROR}</p>
         <p>
           {seasonNote} · transport is modelled, not a live quote.
         </p>

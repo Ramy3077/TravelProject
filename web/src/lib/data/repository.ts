@@ -1,8 +1,11 @@
 import 'server-only';
 
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
+import { adviceRules } from '@/lib/explore/advice';
+import type { BakedFacts } from '@/lib/explore/facts';
 import citiesJson from './generated/cities.json';
 import costsJson from './generated/costs.json';
+import factsJson from './generated/facts.json';
 import countryMediansJson from './generated/countryMedians.json';
 import metaJson from './generated/meta.json';
 
@@ -44,11 +47,14 @@ function searchCities(query: string, limit = 10): CityRecord[] {
   return [...startsWith, ...contains].slice(0, limit);
 }
 
+const indexById = new Map(cities.map((c, i) => [c.id, i]));
+
 export const repository: DataContext = {
   getCity: (id) => cityById.get(id),
   getCost: (cityId) => costs[cityId],
   getCountryMedian: (iso2) => countryMedians[iso2],
   searchCities,
   costCities: () => cityCostList,
+  ...adviceRules(factsJson as unknown as BakedFacts, (id) => indexById.get(id)),
   meta: () => meta,
 };

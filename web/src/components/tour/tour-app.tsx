@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, ChevronDown, Link2, Printer, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronDown, ImageDown, Link2, Printer, RotateCcw, X } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
 import type { City } from '@/lib/api/tripApi';
 import { formatUsd, fromUsd, symbolOf, toUsd } from '@/lib/currency';
@@ -16,10 +16,12 @@ import { parseTour, toSettings, tourQuery, type TourState } from '@/lib/tour/url
 import { tripQuery } from '@/lib/tripLink';
 import { BudgetControl, Brief } from './brief';
 import { CityAdder } from './city-adder';
-import { character, dateText, plural } from './copy';
+import { character, dateText, placeCount, plural, titleOf } from './copy';
 import { DayStrip } from './day-strip';
 import { Notes } from './notes';
+import { posterOf } from './poster';
 import { RouteMap } from './route-map';
+import { Sheet } from './sheet';
 import { StopList } from './stop-list';
 import { TripTabs } from './trip-tabs';
 import { usePlanner } from './use-planner';
@@ -119,7 +121,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
   const budgetUsd = toSettings(state).budget;
   const share = async () => {
     const url = `${window.location.origin}/tour?${query}`;
-    const title = plan ? `${plan.stops[0].city.name} to ${plan.stops[plan.stops.length - 1].city.name}` : 'Grand Tour';
+    const title = plan ? titleOf(plan) : 'Grand Tour';
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       await navigator.share({ title, url }).catch(() => {});
       return;
@@ -133,15 +135,34 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
+  const [drawing, setDrawing] = useState<'no' | 'busy' | 'failed'>('no');
+  const picture = async () => {
+    if (!plan) return;
+    setDrawing('busy');
+    try {
+      const blob = await posterOf(plan, { people: state.people, money, link: window.location.host });
+      const file = new File([blob], `${titleOf(plan).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`, { type: 'image/png' });
+      if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: titleOf(plan) }).catch(() => {});
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      }
+      setDrawing('no');
+    } catch {
+      setDrawing('failed');
+    }
+  };
   const raise = (usd: number) => {
     const shownNeed = fromUsd(state.variant === 2 ? usd / 0.66 : usd, state.cur);
     onBrief({ budget: Math.ceil((shownNeed + 1) / 10) * 10 });
   };
 
-  const names = plan?.stops.map((s) => s.city.name) ?? [];
-  const title = plan ? (names.length > 1 ? `${names[0]} to ${names[names.length - 1]}` : `${plural(state.days - 1, 'night')} in ${names[0]}`) : null;
+  const title = plan ? titleOf(plan) : null;
   const tripParams = { from: state.from, start: state.start, end: addDays(state.start, state.days - 1), people: state.people, style: state.style, budget: state.budget, cur: state.cur };
-  const playKey = plan ? `${plan.origin.id}>${plan.stops.map((s) => s.city.id).join('>')}` : 'none';
 
   return (
     <div className={`tour${(plan?.stops.length ?? 0) > 9 ? ' many' : ''}`}>
@@ -184,9 +205,14 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
             {plan ? (
               <>
                 <h2 key={title}>{title}</h2>
+                <div className="t-share">
+                  <button type="button" onClick={share}>{copied ? <Check aria-hidden /> : <Link2 aria-hidden />}{copied ? 'Link copied' : 'Share'}</button>
+                  <button type="button" onClick={picture} disabled={!plan || drawing === 'busy'}><ImageDown aria-hidden />{drawing === 'busy' ? 'Drawing it' : drawing === 'failed' ? 'Try the picture again' : 'Picture'}</button>
+                  <button type="button" onClick={() => window.print()} disabled={!plan}><Printer aria-hidden />Print</button>
+                </div>
                 <p>
-                  {plural(plan.stops.length, 'city').replace('citys', 'cities')}, {plural(plan.countries.length, 'country').replace('countrys', 'countries')}, {dateText(state.start)} to {dateText(addDays(state.start, state.days - 1))}.{' '}
-                  <b>About {money(plan.total.point)}</b> for {state.people}, {money(budgetUsd - plan.total.point)} under budget. Could run from {money(plan.total.min)} to {money(plan.total.max)}.
+                  {placeCount(plan)}, {dateText(state.start)} to {dateText(addDays(state.start, state.days - 1))}.{' '}
+                  <b>About {money(plan.total.point)}</b> for {state.people}, {plan.total.point <= budgetUsd ? `${money(budgetUsd - plan.total.point)} under budget` : 'over this budget, so re-planning'}. Could run from {money(plan.total.min)} to {money(plan.total.max)}.
                 </p>
                 <p className="t-gist">{character(plan, money)}</p>
               </>
@@ -207,9 +233,8 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
             )}
           </header>
 
-
           <div className="t-map-holder">
-            <RouteMap plan={plan} cities={cities} active={active} bans={bends.bans} onActive={setActive} onPick={setPicked} onArrive={setArrived} playKey={playKey} money={money} budget={budgetUsd} />
+            <RouteMap plan={plan} cities={cities} active={active} bans={bends.bans} onActive={setActive} onPick={setPicked} onArrive={setArrived} money={money} budget={budgetUsd} />
             {picked && (
               <div className="t-pop" role="dialog" aria-label={picked.name}>
                 <p><b>{picked.name}</b>, {picked.country}{!picked.priced && <small>No local prices: it would use a world average.</small>}</p>
@@ -232,14 +257,13 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
         </div>
 
         <div className="t-bend">
-          <div className="t-share">
-            <button type="button" onClick={share}>{copied ? <Check aria-hidden /> : <Link2 aria-hidden />}{copied ? 'Link copied' : 'Share'}</button>
-            <button type="button" onClick={() => window.print()} disabled={!plan}><Printer aria-hidden />Print</button>
-          </div>
           {plan && (
             <StopList plan={plan} start={state.start} bends={bends} cares={state.cares} fly={state.fly} travellers={state.people} active={active} onActive={setActive} money={money} onKeep={keep} onSkip={skip} onNights={setNights} onOrder={setOrder} />
           )}
+          <div className="t-aside">
+          <h3>Add a city</h3>
           <CityAdder cities={cities} inTrip={inTrip} onAdd={(c) => keep(c.id, c.name, true)} />
+          <p className="t-hint">Or pick any dot on the map.</p>
           {chips.length > 0 && (
             <div className="t-chips">
               <h3>Your changes</h3>
@@ -249,6 +273,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
               </ul>
             </div>
           )}
+          </div>
         </div>
 
         <div className="t-line" data-empty={!shownLine || hushed === shownLine}>
@@ -256,10 +281,17 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
           <button type="button" aria-label="Close" onClick={() => setHushed(shownLine)}><X aria-hidden /></button>
         </div>
         <Notes pace={state.pace} />
-        <p className="t-print-foot">
-          {variantName(state.variant, state.pace)} for {origin?.name}, {plural(state.people, 'traveller')}, {TIER_LABELS[state.style].toLowerCase()} style, budget {symbolOf(state.cur)}{state.budget.toLocaleString('en-GB')}. Every figure is a model estimate, not a quote. No timetable, operator or live fare was checked, and a direct service may not exist.
-        </p>
       </main>
+      {plan && (
+        <Sheet
+          plan={plan}
+          kind={variantName(state.variant, state.pace)}
+          people={state.people}
+          style={TIER_LABELS[state.style]}
+          budget={`${symbolOf(state.cur)}${state.budget.toLocaleString('en-GB')}`}
+          money={money}
+        />
+      )}
     </div>
   );
 }

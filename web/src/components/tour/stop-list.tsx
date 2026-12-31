@@ -1,11 +1,12 @@
 'use client';
 
-import { LINE_NAMES } from '@/lib/verdictStyle';
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Bus, GripVertical, Home, Minus, Pin, PinOff, Plane, Plus, TrainFront, X } from 'lucide-react';
 import type { Bends, Care, Leg, Plan } from '@/lib/tour/types';
 import { addDays } from '@/lib/engine/date';
-import { dateText, legText, plural, reasons } from './copy';
+import { dateText, legText, plural, priceWarning, reasons } from './copy';
+import { useFlip } from './use-flip';
+import { useReducedMotion } from './use-reduced-motion';
 
 const ICON = { train: TrainFront, coach: Bus, flight: Plane } as const;
 
@@ -18,7 +19,7 @@ export interface StopActions {
 
 function LegLine({ leg, money, forced }: { leg: Leg; money: (n: number) => string; forced?: boolean }) {
   const Icon = ICON[leg.mode];
-  return <p className="t-leg"><Icon aria-hidden /><span>{legText(leg, money)}{forced && '. No ground journey under 9 hours joins these two'}</span></p>;
+  return <p className={`t-leg ${leg.mode}`}><Icon aria-hidden /><span>{legText(leg, money)}{forced && '. No ground journey under 9 hours joins these two'}</span></p>;
 }
 
 export function StopList({ plan, start, bends, cares, fly, travellers, active, onActive, money, ...act }: {
@@ -38,6 +39,7 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
   const [drag, setDrag] = useState<{ from: number; dy: number; to: number; startY: number; middles: number[] } | null>(null);
   const [said, setSaid] = useState('');
   const ids = plan.stops.map((s) => s.city.id);
+  useFlip(list, plan, useReducedMotion());
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= ids.length || to === from) return;
@@ -80,19 +82,20 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
 
   return (
     <section className="t-stops" aria-labelledby="t-stops-h">
-      <h2 id="t-stops-h">Bend it</h2>
-      <p className="t-hint">Drag to reorder, change the nights, keep a city or skip it, or pick any dot on the map. The rest re-plans around you.</p>
-      <p className="t-hint">Journeys are estimates from distance, not timetables. Real ones are often an hour or more off, and some do not exist: check before you book.</p>
+      <h2 id="t-stops-h">Make it yours</h2>
+      <p className="t-hint">Drag to reorder, change the nights, keep a city or skip it. The rest re-plans around you.</p>
+      <p className="t-hint t-warn">Journeys are estimates from distance, not timetables. Real ones are often an hour or more off, and some do not exist: check before you book.</p>
       <p className="sr-only" aria-live="assertive">{said}</p>
       <LegLine leg={plan.legs[0]} money={money} />
       <ol ref={list}>
         {plan.stops.map((s, i) => {
-          const { id, name, country, coverage, guessed } = s.city;
+          const { id, name, country } = s.city;
+          const warning = priceWarning(s);
           const kept = bends.pins.includes(id) || bends.nights[id] !== undefined;
           const cost = s.accommodation.point + s.food.point + s.localTransport.point;
           const why = reasons(s, cares, money);
           return (
-            <li key={id} className={drag?.from === i ? 'dragging' : undefined} style={drag ? { transform: `translateY(${shiftOf(i)}px)` } : undefined}>
+            <li key={id} data-flip={id} className={drag?.from === i ? 'dragging' : undefined} style={drag ? { transform: `translateY(${shiftOf(i)}px)` } : undefined}>
               <div className={`t-card${active === i ? ' active' : ''}`} onPointerEnter={() => onActive(i)} onPointerLeave={() => onActive(null)}>
                 <button
                   type="button"
@@ -108,18 +111,13 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
                     move(i, i + (e.key === 'ArrowUp' ? -1 : 1));
                   }}
                 >
-                  <GripVertical aria-hidden /><b>{i + 1}</b>
+                  <b>{i + 1}</b><GripVertical aria-hidden />
                 </button>
                 <div className="t-where">
                   <h3>{name}</h3>
                   <p>{country}, {dateText(addDays(start, s.firstDay))} to {dateText(addDays(start, s.firstDay + s.nights))}</p>
                   {why && <p className="t-why">{why[0].toUpperCase() + why.slice(1)}</p>}
-                  {coverage !== 'city' && (
-                    <p className="t-weak">{coverage === 'country-fallback' ? `No prices of its own: uses the average for ${country}.` : 'No local prices at all: uses a world average, so treat the cost as a guess.'}</p>
-                  )}
-                  {coverage !== 'global-fallback' && guessed.length > 0 && (
-                    <p className="t-weak">No local price for {guessed.map((l) => LINE_NAMES[l]).join(' or ')}: uses a world average, so treat it as a guess.</p>
-                  )}
+                  {warning && <p className="t-weak">{warning}</p>}
                 </div>
                 <div className="t-side">
                   <div className="t-nights" role="group" aria-label={`Nights in ${name}`}>

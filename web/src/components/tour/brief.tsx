@@ -84,6 +84,7 @@ export function BudgetControl({ state, onChange }: { state: TourState; onChange:
         max={100}
         step={0.5}
         value={toSlide(state.budget)}
+        style={{ '--at': `${toSlide(state.budget)}%` } as React.CSSProperties}
         aria-label="Budget"
         aria-valuetext={`${symbolOf(state.cur)}${state.budget.toLocaleString('en-GB')}`}
         onChange={(e) => onChange({ budget: toMoney(Number(e.target.value)) })}
@@ -129,7 +130,7 @@ export function Brief({ state, origin, today, onOrigin, onChange }: {
             <label key={c} title={`Measured by ${CARES[c].measure}`}><input type="checkbox" checked={state.cares.includes(c)} onChange={() => toggle(c)} /><span>{CARES[c].label}</span></label>
           ))}
         </div>
-        <p>{state.cares.length === 0 ? 'With nothing chosen every city counts the same, so you get the easiest route.' : `Measured by ${state.cares.map((c) => CARES[c].measure.split(':')[0]).join('; ')}. We hold no ratings, so we do not pretend to.`}</p>
+        <p>{state.cares.length === 0 ? 'With nothing chosen every city counts the same, so you get the easiest route.' : `Measured by ${state.cares.map((c) => CARES[c].measure.split(':')[0]).join('; ')}. Well-known places count for more, judged by how early an atlas names them and by UNESCO’s list. We hold no ratings.`}</p>
       </fieldset>
       <Choice<Pace> legend="Pace" name="pace" value={state.pace} onChange={(pace) => onChange({ pace })} options={(Object.keys(PACES) as Pace[]).map((p) => [p, PACES[p].label] as const)} />
       <Choice<Tier> legend="Style" name="style" value={state.style} onChange={(style) => onChange({ style })} options={STYLES} />

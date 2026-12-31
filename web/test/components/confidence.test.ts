@@ -6,6 +6,7 @@ import { TripCostBreakdown } from '@/components/trip-cost-breakdown';
 import { allCities, repository } from '@/lib/data/repository';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { TripInput } from '@/lib/explore/compute';
+import { dateText } from '@/lib/explore/advice';
 import { packDataset, unpackDataset } from '@/lib/explore/dataset';
 import type { CityFacts } from '@/lib/explore/facts';
 import factsJson from '@/lib/data/generated/facts.json';
@@ -22,7 +23,7 @@ describe('the map card and the trip page', () => {
     const city = allCities.find((c) => c.name === name)!;
     const estimate = estimateTrip({ ...input, destinationCityId: city.id }, repository);
     const card = renderToStaticMarkup(
-      createElement(CityCard, { city, input, budgetUsd: 2000, currency: 'GBP', dataset, index: allCities.indexOf(city), allDays: new Float64Array(1), today: '2026-12-31', picked: false, canPick: true,
+      createElement(CityCard, { city, input, budgetUsd: 2000, currency: 'GBP', dataset, index: allCities.indexOf(city), allDays: new Float64Array(1), today: factsJson.advice.fetched, picked: false, canPick: true,
         onPick: () => {}, onMonth: () => {}, href: '/', origin: 'London', onClose: () => {} }),
     );
     const page = renderToStaticMarkup(createElement(TripCostBreakdown, { estimate, destination: name, currency: 'GBP' }));
@@ -34,6 +35,6 @@ describe('the map card and the trip page', () => {
     expect(page).toContain(note);
     expect(card).toContain(NOT_INCLUDED);
     expect(card).toMatch(/We do not know whether it has a direct flight from London|has no airport with scheduled flights/);
-    expect(card).toContain('As fetched on 31 December 2026');
+    expect(card).toContain(`As fetched on ${dateText(factsJson.advice.fetched)}`);
   });
 });

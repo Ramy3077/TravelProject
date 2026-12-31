@@ -5,7 +5,7 @@ import { allCities, repository } from '@/lib/data/repository';
 import { assessAffordability } from '@/lib/engine/afford';
 import { addDays } from '@/lib/engine/date';
 import { haversineKm } from '@/lib/engine/distance';
-import { AIR_KM, adviceFor, advicePlace, airText, airportNear, placeCheck, staleDays, suggestable } from '@/lib/explore/advice';
+import { AIR_KM, adviceFor, advicePlace, adviceRules, airText, airportNear, flightSearch, placeCheck, staleDays, suggestable } from '@/lib/explore/advice';
 import { estimateAll, verdictCodes } from '@/lib/explore/compute';
 import type { BakedFacts, CityFacts } from '@/lib/explore/facts';
 import { failures, metricValues, overlooked, passing } from '@/lib/explore/metrics';
@@ -23,35 +23,46 @@ const airfields = raw<{ airports: [string, string, number, number][] }>('airport
 const facts = factsJson as unknown as BakedFacts;
 const all: CityFacts = { ...facts, climate: null };
 const at = (name: string, iso2: string) => allCities.findIndex((c) => c.name === name && c.iso2 === iso2);
-const level = (name: string, iso2: string) => adviceFor(facts.advice, allCities[at(name, iso2)]).level;
+// The table is fetched again every few weeks, so nothing here may count on what it says today.
+const FETCHED = facts.advice.fetched;
+const LAST_DAY = addDays(FETCHED, 30);
+const TOO_LATE = addDays(FETCHED, 31);
+/** The kinds of warning, as they were on 31 December 2026, for testing what we make of them. */
+const of = (slug: string, ...alerts: string[]): [string[], string, string] => [alerts, '2026-12-31', slug];
+const sample: BakedFacts = { ...facts, advice: { ...facts.advice, by: {
+  SY: of('syria', 'avoid_all_travel_to_whole_country'), AF: of('afghanistan', 'avoid_all_travel_to_whole_country'),
+  LY: of('libya', 'avoid_all_but_essential_travel_to_parts', 'avoid_all_travel_to_parts'), EG: of('egypt', 'avoid_all_but_essential_travel_to_parts', 'avoid_all_travel_to_parts'),
+  EH: of('western-sahara', 'avoid_all_travel_to_parts'), MA: of('morocco'), PT: of('portugal'), FR: of('france', 'avoid_the_moon'),
+} } };
+const level = (name: string, iso2: string) => adviceFor(sample.advice, allCities[at(name, iso2)]).level;
 // Straight from the source file, so the baked copy cannot vouch for itself.
 const row = new Map(advice.countries.map((c) => [c.name, c.alertStatus]));
 const warned = (i: number) => (row.get(adviceName(advicePlace(allCities[i]).country)) ?? ['no row']).length > 0;
 
 describe('travel advice', () => {
   it('reads each kind of warning, and does not guess which part', () => {
-    expect([level('Damascus', 'SY'), level('Kabul', 'AF'), level('Tripoli', 'LY'), level('Lviv', 'UA'), level('Cairo', 'EG'), level('Lisbon', 'PT')])
-      .toEqual(['whole', 'whole', 'parts', 'parts', 'parts', 'none']);
-    const egypt = adviceFor(facts.advice, allCities[at('Cairo', 'EG')]);
+    expect([level('Damascus', 'SY'), level('Kabul', 'AF'), level('Tripoli', 'LY'), level('Cairo', 'EG'), level('Lisbon', 'PT')])
+      .toEqual(['whole', 'whole', 'parts', 'parts', 'none']);
+    const egypt = adviceFor(sample.advice, allCities[at('Cairo', 'EG')]);
     expect(egypt.text).toContain('We do not know whether Cairo is in one of them');
     expect(egypt.url).toBe('https://www.gov.uk/foreign-travel-advice/egypt');
   });
   it('files Western Sahara under its own page, not Morocco’s', () => {
     for (const name of ['Laayoune', 'Ad Dakhla']) {
       const i = at(name, 'MA');
-      const a = adviceFor(facts.advice, allCities[i]);
+      const a = adviceFor(sample.advice, allCities[i]);
       expect([a.level, a.url]).toEqual(['parts', 'https://www.gov.uk/foreign-travel-advice/western-sahara']);
       expect(a.text).toContain('parts of Western Sahara');
-      expect(suggestable(facts, allCities, 'clear', { today: '2026-12-31' })[i]).toBe(0);
-      expect(repository.adviceClear!(allCities[i])).toBe(false);
+      expect(suggestable(sample, allCities, 'clear', { today: FETCHED })[i]).toBe(0);
+      expect(adviceRules(sample, () => i).adviceClear(allCities[i])).toBe(false);
+      expect(facts.advice.by.EH[2]).toBe('western-sahara');
     }
     expect([level('Guelmim', 'MA'), level('Agadir', 'MA')]).toEqual(['none', 'none']);
   });
   it('treats no row, and a warning in new words, as not checked rather than safe', () => {
     expect(level('San Juan', 'PR')).toBe('unchecked');
     expect(level('London', 'GB')).toBe('unchecked');
-    const odd = { ...facts.advice, by: { FR: [['avoid_the_moon'], '2026-12-31', 'france'] as [string[], string, string] } };
-    expect(adviceFor(odd, allCities[at('Paris', 'FR')]).level).toBe('unchecked');
+    expect(level('Paris', 'FR')).toBe('unchecked');
   });
   it('gives every city the warning of its own country in the source file', () => {
     allCities.forEach((c, i) => expect(adviceFor(facts.advice, c).level !== 'none', c.name).toBe(warned(i)));
@@ -77,10 +88,18 @@ describe('airports', () => {
   });
 });
 
+describe('looking up flights', () => {
+  it('names the city, the airport and the dates, and nothing about the reader', () => {
+    const url = new URL(flightSearch('London', 'TNG', '2027-02-12', '2027-02-16'));
+    expect(url.origin + url.pathname).toBe('https://www.google.com/travel/flights');
+    expect([...url.searchParams]).toEqual([['q', 'Flights from London to TNG on 2027-02-12 through 2027-02-16']]);
+  });
+});
+
 describe('what the page puts forward', () => {
   const start = parseExplore(new URLSearchParams('budget=3000'), '2026-12-31');
   /** The list as the page builds it. */
-  const listFor = (s: typeof start, on: { today: string; oldOk?: boolean } = { today: '2026-12-31' }) => {
+  const listFor = (s: typeof start, on: { today: string; oldOk?: boolean } = { today: FETCHED }) => {
     const allow = allowedIn(s.sort, s.filters);
     const input = { originCityId: s.trip.from, startDate: s.trip.start, endDate: s.trip.end, travellers: s.trip.people, tier: s.trip.style };
     const est = estimateAll(input, allCities, repository);
@@ -119,13 +138,14 @@ describe('what the page puts forward', () => {
     expect(search('cai').map((i) => allCities[i].name)).toContain('Cairo');
   });
   it('suggests nothing on advice over 30 days old, unless told to go on', () => {
-    expect(listFor(start, { today: '2027-01-30' }).length).toBeGreaterThan(100);
-    expect(listFor(start, { today: '2027-01-31' })).toEqual([]);
-    expect(listFor(start, { today: '2027-01-31', oldOk: true })).toEqual(listFor(start));
-    vi.setSystemTime('2027-01-31T12:00:00Z');
-    expect(repository.adviceClear!(allCities[at('Lisbon', 'PT')])).toBe(false);
-    vi.setSystemTime('2026-12-31T12:00:00Z');
-    expect(repository.adviceClear!(allCities[at('Lisbon', 'PT')])).toBe(true);
+    expect(listFor(start, { today: LAST_DAY }).length).toBeGreaterThan(100);
+    expect(listFor(start, { today: TOO_LATE })).toEqual([]);
+    expect(listFor(start, { today: TOO_LATE, oldOk: true })).toEqual(listFor(start));
+    const calm = allCities.findIndex((_, i) => !warned(i));
+    vi.setSystemTime(`${TOO_LATE}T12:00:00Z`);
+    expect(repository.adviceClear!(allCities[calm])).toBe(false);
+    vi.setSystemTime(`${FETCHED}T12:00:00Z`);
+    expect(repository.adviceClear!(allCities[calm])).toBe(true);
   });
   it('leaves out cities whose beds our own check found far dearer, and says why', () => {
     const far = [['Agadir', 'MA', 3.2], ['Marrakech', 'MA', 2.6], ['Burgas', 'BG', 11.3], ['Setif', 'DZ', 2.5], ['Oujda-Angad', 'MA', 1.8]] as const;

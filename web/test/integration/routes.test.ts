@@ -5,6 +5,9 @@ import { POST as affordPOST } from '@/app/api/trips/afford/route';
 import { POST as estimatePOST } from '@/app/api/trips/estimate/route';
 import { GET as healthGET } from '@/app/api/health/route';
 import { RATE_LIMITS } from '@/lib/http/rateLimit';
+import factsJson from '@/lib/data/generated/facts.json';
+import { adviceFor } from '@/lib/explore/advice';
+import type { BakedFacts } from '@/lib/explore/facts';
 import { repository } from '@/lib/data/repository';
 import type { AffordResult } from '@/lib/api/tripApi';
 
@@ -45,6 +48,8 @@ async function trip() {
     tier: 'balanced' as const,
   };
 }
+
+const facts = factsJson as unknown as BakedFacts;
 
 describe('GET /api/locations/cities', () => {
   it('returns at most 10 matches with id, name and country only', async () => {
@@ -104,9 +109,9 @@ describe('POST /api/trips/afford', () => {
   it('gives the official warning with the verdict, however cheap the trip', async () => {
     const khartoum = repository.searchCities('Khartoum')[0];
     const body = (await (await affordPOST(post('/api/trips/afford', { ...(await trip()), destinationCityId: khartoum.id, budget: 3000 }))).json()) as AffordResult;
-    expect(body.place.advice.level).toBe('parts');
-    expect(body.place.advice.text).toMatch(/advises against all travel to parts of Sudan/);
-    expect(body.place.fetched).toBe('2026-12-31');
+    expect(body.place.advice).toEqual(adviceFor(facts.advice, khartoum));
+    expect(body.place.advice.url).toBe('https://www.gov.uk/foreign-travel-advice/sudan');
+    expect(body.place.fetched).toBe(facts.advice.fetched);
   });
 
   it('returns 400 with field messages when the end date is before the start date', async () => {

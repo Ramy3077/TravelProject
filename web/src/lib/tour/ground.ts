@@ -49,6 +49,8 @@ const NO_TRAINS_ABROAD = ['AL', 'MK', 'XK', 'GR'];
 export const trainsCross = (a: string, b: string): boolean => a === b || !(NO_TRAINS_ABROAD.includes(a) || NO_TRAINS_ABROAD.includes(b));
 
 /** Door-to-door time for a flight: airports at both ends, then cruising. */
+/** Below this, a flight is offered only where there is no way over land. */
+export const SHORTEST_FLIGHT_KM = 400;
 export const FLIGHT = { overheadHours: 3.5, kmh: 750 } as const;
 
 /** USD a traveller of each style would pay to save an hour. Used only to pick a mode. */
@@ -112,7 +114,8 @@ export function bestHop(o: {
     options.push(groundHop('coach', o));
   }
   const allowed = options.filter((h) => h.hours <= GROUND.maxHours);
-  if (o.fly) allowed.push(flightHop(o.distanceKm, o.travellers, o.tier, o.season));
+  // Nobody flies a short way that a train or coach already covers.
+  if (o.fly && (allowed.length === 0 || o.distanceKm >= SHORTEST_FLIGHT_KM)) allowed.push(flightHop(o.distanceKm, o.travellers, o.tier, o.season));
   let best: Hop | null = null;
   let bestWeight = Infinity;
   for (const h of allowed) {

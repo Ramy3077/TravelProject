@@ -64,7 +64,7 @@ describe('bending', () => {
   it('lets every + and − work: the other stays shrink below the pace instead of failing', () => {
     let tried = 0;
     for (const pace of ['steady', 'slow'] as const) {
-      for (const days of [5, 6, 8]) {
+      for (const days of [6, 8, 11, 14]) {
         const s = { ...base, pace, days, budget: 5000 };
         const planner = new Planner(repository);
         const { stops } = planOf(planner.answer({ settings: s, variant: 0, bends: NO_BENDS }).active);

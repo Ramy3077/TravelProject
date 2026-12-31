@@ -41,6 +41,8 @@ export interface TourCity {
   lon: number;
   population: number;
   coastKm: number;
+  /** Cultural World Heritage sites listed within 12 km. */
+  heritage: number;
   coverage: DataCoverage;
   /** Living costs with no local figure, filled with a world average. */
   guessed: LivingCostLine[];

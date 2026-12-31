@@ -1,4 +1,4 @@
-import { COUNTRY_BONUS, HOUR_PENALTY, PACES, nightsWorth } from './objective';
+import { BACKTRACK_PENALTY, HOUR_PENALTY, PACES, nightsWorth, overstay } from './objective';
 import { NIGHT_STRIDE, type Problem } from './problem';
 
 // Chooses cities, their order and the nights in each, together.
@@ -48,7 +48,6 @@ export const DEFAULT_WIDTH = 5;
 const PIN_WORTH = 1000;
 /** Breaks ties towards the cheaper trip, too small to outweigh anything real. */
 const THRIFT = 1e-7;
-const LONGEST_STAY = 10;
 const SCREEN_ABOVE = 160;
 
 /** Fewest nights per stop: the pace's own, unless the must-see cities leave no room. */
@@ -73,7 +72,7 @@ function screen(p: Problem, pool: readonly number[], pins: readonly number[], bu
   take(all, 20, (c) => gain(c) - perDollar * (spend(c) + 2 * p.homeCost[c]) - 2 * HOUR_PENALTY * p.homeHours[c]);
   // Good cities need good neighbours, or there is no route between them.
   const partner = (from: number) => (c: number) =>
-    gain(c) - perDollar * (spend(c) + p.hopCost[from * size + c]) - HOUR_PENALTY * p.hopHours[from * size + c];
+    gain(c) - perDollar * (spend(c) + p.hopCost[from * size + c]) - p.hopToll[from * size + c];
   for (const c of [...keep]) {
     const by = partner(c);
     let first = -1;
@@ -87,7 +86,7 @@ function screen(p: Problem, pool: readonly number[], pins: readonly number[], bu
     if (second >= 0) keep.add(second);
   }
   for (const pin of pins) {
-    take(all.filter((c) => p.hopCost[pin * size + c] < Infinity), 18, (c) => gain(c) - perDollar * spend(c) - HOUR_PENALTY * p.hopHours[pin * size + c]);
+    take(all.filter((c) => p.hopCost[pin * size + c] < Infinity), 18, (c) => gain(c) - perDollar * spend(c) - p.hopToll[pin * size + c]);
   }
   {
     const groups = new Map<number, number[]>();
@@ -98,7 +97,7 @@ function screen(p: Problem, pool: readonly number[], pins: readonly number[], bu
 }
 
 /** The most score `r` more nights could add, whatever the cost: index by r. */
-function optimism(p: Problem, pool: readonly number[], least: number, worth: Float64Array, bonus: number, minHop: number): Float64Array {
+function optimism(p: Problem, pool: readonly number[], least: number, worth: Float64Array, bonus: number, minToll: number): Float64Array {
   const N = p.nights;
   const out = new Float64Array(N + 1);
   const top = [...pool].map((c) => p.match[c]).sort((a, b) => b - a);
@@ -115,7 +114,7 @@ function optimism(p: Problem, pool: readonly number[], least: number, worth: Flo
         }
         given[at]++;
       }
-      let s = k * (bonus - HOUR_PENALTY * minHop);
+      let s = k * (bonus - minToll);
       for (let i = 0; i < k; i++) s += top[i] * worth[given[i]];
       if (s > best) best = s;
     }
@@ -143,6 +142,7 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
   const pins = new Set(rules.pins ?? []);
   const fixed = rules.fixedNights;
   const least = Math.min(rules.least ?? Infinity, leastNights(p, pins.size));
+  const longest = PACES[p.settings.pace].maxNights;
   // On a long route every city has many places to go, so only the shortlist is tried.
   const pool = start.stops.length > 8 && rules.allowed.length > SCREEN_ABOVE ? screen(p, rules.allowed, [...pins], budget) : rules.allowed;
   let best = start;
@@ -177,7 +177,7 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
           if (attempt(turn(stops), turn(nights))) return true;
         }
         // Give a night from one stop to another.
-        if (free(i) && free(j) && nights[i] > least && nights[j] < LONGEST_STAY) {
+        if (free(i) && free(j) && nights[i] > least && nights[j] < longest) {
           const shifted = [...nights];
           shifted[i]--;
           shifted[j]++;
@@ -187,7 +187,7 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
       // Drop a stop and give its nights to one other.
       if (k > 1 && !pins.has(stops[i])) {
         for (let j = 0; j < k; j++) {
-          if (j === i || !free(j) || nights[j] + nights[i] > LONGEST_STAY) continue;
+          if (j === i || !free(j) || nights[j] + nights[i] > longest) continue;
           const given = [...nights];
           given[j] += given[i];
           if (attempt(splice(stops, i, 1), splice(given, i, 1))) return true;
@@ -252,22 +252,23 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
 
   const tau = PACES[p.settings.pace].tau;
   const least = Math.min(rules.least ?? Infinity, leastNights(p, pinCount));
-  const cap = pool.length <= 12 ? N : Math.min(N, LONGEST_STAY);
+  const cap = pool.length <= 12 ? N : Math.min(N, PACES[p.settings.pace].maxNights);
   const worth = Float64Array.from({ length: N + 1 }, (_, n) => nightsWorth(n, tau));
-  const newCountry = p.settings.cares.includes('borders') ? COUNTRY_BONUS : 0;
+  const over = Float64Array.from({ length: N + 1 }, (_, n) => overstay(n, p.settings.pace));
+  const newCountry = Math.max(...pool.map((c) => p.arrival[c]));
 
   // What finishing must cost at least, and could add at most.
   let cheapestNight = Infinity;
   let cheapestHome = Infinity;
   let shortestHome = Infinity;
-  let shortestHop = Infinity;
+  let leastToll = Infinity;
   for (const c of pool) {
     cheapestHome = Math.min(cheapestHome, p.homeCost[c]);
     shortestHome = Math.min(shortestHome, p.homeHours[c]);
     for (let n = 1; n <= N; n++) cheapestNight = Math.min(cheapestNight, p.stay[c * NIGHT_STRIDE + n] / n);
-    for (const d of pool) if (p.hopHours[c * size + d] < shortestHop) shortestHop = p.hopHours[c * size + d];
+    for (const d of pool) if (p.hopToll[c * size + d] < leastToll) leastToll = p.hopToll[c * size + d];
   }
-  const hope = optimism(p, pool, fixed?.size ? 1 : least, worth, newCountry, Number.isFinite(shortestHop) ? shortestHop : 0);
+  const hope = optimism(p, pool, fixed?.size ? 1 : least, worth, newCountry, Number.isFinite(leastToll) ? leastToll : 0);
 
   // Pairs that may follow one another, with the traveller's pins excused from the spacing rule.
   const next: number[][] = pool.map((c, i) => {
@@ -316,7 +317,7 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
       if (left === 0) {
         cost = baseCost + p.stayLast[row + n] + p.homeCost[c];
         if (cost > budget || pinsLeft > 0) return;
-        score = cheapest ? pinsNow * 1e7 - cost : baseScore + p.match[c] * worth[n] - HOUR_PENALTY * p.homeHours[c] - THRIFT * cost;
+        score = cheapest ? pinsNow * 1e7 - cost : baseScore + p.match[c] * worth[n] - over[n] - HOUR_PENALTY * p.homeHours[c] - THRIFT * cost;
         if (score <= bestScore) return;
         bestScore = score;
         best = count;
@@ -326,7 +327,7 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
         if (cheapest) {
           score = pinsNow * 1e7 - cost;
         } else {
-          score = baseScore + p.match[c] * worth[n];
+          score = baseScore + p.match[c] * worth[n] - over[n];
           if (score + pinsLeft * PIN_WORTH + hope[left] - HOUR_PENALTY * shortestHome <= bestScore) continue;
         }
         const at = (used + n) * pool.length + slot[c];
@@ -370,7 +371,7 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
   };
 
   for (const c of pool) {
-    extend(-1, 0, c, p.homeCost[c], (p.country[c] === p.homeCountry ? 0 : newCountry) - HOUR_PENALTY * p.homeHours[c]);
+    extend(-1, 0, c, p.homeCost[c], p.arrival[c] - HOUR_PENALTY * p.homeHours[c]);
     if (order && pins[c]) break;
   }
   for (let used = 1; used < N; used++) {
@@ -382,12 +383,14 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
         // Found since this label was made: check it can still win.
         if (!cheapest && lScore[label] + (pinCount - lPins[label]) * PIN_WORTH + hope[N - used] - HOUR_PENALTY * shortestHome <= bestScore) continue;
         candidates: for (const d of next[i]) {
-          let fresh = p.country[d] === p.homeCountry ? 0 : newCountry;
+          let fresh = p.arrival[d];
+          let nearest = Infinity;
           for (let l = label; l !== -1; l = lPrev[l]) {
             if (clash(lCity[l], d)) continue candidates;
+            nearest = Math.min(nearest, p.apart[lCity[l] * size + d]);
             if (p.country[lCity[l]] === p.country[d]) fresh = 0;
           }
-          extend(label, used, d, p.hopCost[row + d], fresh - HOUR_PENALTY * p.hopHours[row + d]);
+          extend(label, used, d, p.hopCost[row + d], fresh - p.hopToll[row + d] - BACKTRACK_PENALTY * (p.apart[row + d] - nearest));
         }
       }
     }
@@ -408,15 +411,17 @@ export function scoreOf(p: Problem, stops: readonly number[], nights: readonly n
   const n = p.cities.length;
   const tau = PACES[p.settings.pace].tau;
   let s = -HOUR_PENALTY * (p.homeHours[stops[0]] + p.homeHours[stops[stops.length - 1]]);
+  const seen = new Set<number>();
   stops.forEach((c, i) => {
-    s += p.match[c] * nightsWorth(nights[i], tau);
-    if (i > 0) s -= HOUR_PENALTY * p.hopHours[stops[i - 1] * n + c];
+    if (!seen.has(p.country[c])) s += p.arrival[c];
+    seen.add(p.country[c]);
+    s += p.match[c] * nightsWorth(nights[i], tau) - overstay(nights[i], p.settings.pace);
+    if (i === 0) return;
+    s -= p.hopToll[stops[i - 1] * n + c];
+    let nearest = Infinity;
+    for (let k = 0; k < i; k++) nearest = Math.min(nearest, p.apart[stops[k] * n + c]);
+    s -= BACKTRACK_PENALTY * (p.apart[stops[i - 1] * n + c] - nearest);
   });
-  if (p.settings.cares.includes('borders')) {
-    const seen = new Set(stops.map((c) => p.country[c]));
-    seen.delete(p.homeCountry);
-    s += COUNTRY_BONUS * seen.size;
-  }
   return s;
 }
 

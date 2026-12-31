@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { convertBudget } from '@/lib/currency';
 import factsJson from '@/lib/data/generated/facts.json';
 import { allCities, repository } from '@/lib/data/repository';
 import { estimateTrip } from '@/lib/engine/estimate';
 import { heritageText, hoursText, inMonth, shareAbove, whyThisMuch, yearOf } from '@/lib/explore/cityView';
 import type { CityFacts } from '@/lib/explore/facts';
-import { QUESTIONS } from '@/lib/explore/questions';
+import { QUESTIONS, ownTrip } from '@/lib/explore/questions';
 import { grandTourHref } from '@/lib/explore/tourLink';
 import { exploreQuery, parseExplore } from '@/lib/explore/urlState';
 import { Planner } from '@/lib/tour/planner';
@@ -85,4 +86,28 @@ describe('from the map to Grand Tour', () => {
     expect(s).toMatchObject({ fly: true, pace: 'quick', days: 4 });
     expect(answer.active.ok).toBe(true);
   });
+});
+
+describe('one question after another', () => {
+  const mine = parseExplore(new URLSearchParams(), TODAY);
+  const cheap = QUESTIONS[0].answer(mine, TODAY).trip!;
+  const asked = { own: mine.trip, set: cheap };
+
+  it('gives the next question the trip chosen by hand, not the £400 of the last one', () => {
+    expect(cheap).toMatchObject({ budget: 400, style: 'budget', people: 1 });
+    expect(ownTrip(cheap, asked)).toEqual(mine.trip);
+  });
+
+  it('keeps what was changed by hand since', () => {
+    expect(ownTrip({ ...cheap, budget: 650 }, asked)).toEqual({ ...mine.trip, budget: 650 });
+    expect(ownTrip({ ...cheap, from: '1', people: 3 }, asked)).toEqual({ ...mine.trip, from: '1', people: 3 });
+    expect(ownTrip({ ...cheap, end: '2027-02-20' }, asked)).toEqual({ ...mine.trip, start: cheap.start, end: '2027-02-20' });
+  });
+
+  it('follows a change of currency', () => {
+    const back = ownTrip({ ...cheap, cur: 'EUR', budget: convertBudget(cheap.budget, cheap.cur, 'EUR') }, asked);
+    expect(back).toMatchObject({ cur: 'EUR', budget: convertBudget(mine.trip.budget, mine.trip.cur, 'EUR') });
+  });
+
+  it('leaves a trip alone before any question', () => expect(ownTrip(mine.trip, null)).toBe(mine.trip));
 });

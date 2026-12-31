@@ -16,9 +16,9 @@ export function Notes({ pace }: { pace: Pace }) {
       <div>
         <div>
           <h3>What “best” means</h3>
-          <p>Each city gets a match from 0 to 1 on the things you ticked, averaged and then squared so standouts win. Well-known places keep more of it, judged by one thing: how early Natural Earth’s map makers name the city. That is no rating of how good a visit is, and it overlooks small famous towns. A stay earns match × (1 − e<sup>−nights/{PACES[pace].tau}</sup>), so each extra night adds less. New countries add up to {COUNTRY_BONUS} each if you ticked them. Every hour of travel takes off {HOUR_PENALTY}, and journeys over {EASY_HOURS} hours, zigzags and stays past {PACES[pace].maxNights} nights cost extra. The planner looks for the highest total that fits your budget and days, with stops at least {MIN_APART_KM} km apart.</p>
+          <p>Each city gets a match from 0 to 1 on the things you ticked, averaged and then squared so standouts win. Well-known places keep more of it: half of that comes from how early Natural Earth’s map makers name the city, half from its cultural UNESCO World Heritage sites, as recorded in Wikidata. Neither is a rating of how good a visit is. A stay earns match × (1 − e<sup>−nights/{PACES[pace].tau}</sup>), so each extra night adds less. New countries add up to {COUNTRY_BONUS} each if you ticked them. Every hour of travel takes off {HOUR_PENALTY}, and journeys over {EASY_HOURS} hours, zigzags and stays past {PACES[pace].maxNights} nights cost extra. The planner looks for the highest total that fits your budget and days, with stops at least {MIN_APART_KM} km apart.</p>
           <p>When you bend a trip, its first cities get a head start of {HEAD_START} on that match, so one change does not replace the lot.</p>
-          <p>It is a fast search, not a proof. On 337 small cases that we also solved exactly, it found the best trip in 99% and lost 0.05% of the score on average, 10% at worst. Against a much wider search of all the cities it lost about 0.5% on average, and 32% once. Long trips with flights can lose more.</p>
+          <p>It is a fast search, not a proof. On 600 small cases that we also solved exactly, it found the best trip in 99% and lost 0.3% of the score on average, though one poor trip lost more than its whole small score. Against a much wider search of all the cities it lost about 0.7% on average, and 63% once. Long trips with flights can lose more.</p>
         </div>
         <div>
           <h3>Trains, coaches and flights</h3>
@@ -30,7 +30,7 @@ export function Notes({ pace }: { pace: Pace }) {
           <h3>Prices and places</h3>
           <p>Beds, food and getting around come from the same engine as the rest of this site: {meta.vintage} living costs, adjusted to {meta.adjustedYear} prices. They are estimates, not quotes.</p>
           <p>Czechia has no cost data here, so Prague is never suggested. You can add it, but at a world-average price. Russia, Belarus, Ukraine and Transnistria are left out because of the war and official warnings. Nothing here covers visas or safety, so check official travel advice.</p>
-          <p>City fame, coasts and rivers: Natural Earth, public domain. Relief from the open Terrain Tiles set (Mapzen, AWS; ETOPO1 and GMTED2010).</p>
+          <p>City fame: Natural Earth, public domain, and World Heritage sites from Wikidata, CC0. Coasts and rivers: Natural Earth. Relief from the open Terrain Tiles set (Mapzen, AWS; ETOPO1 and GMTED2010).</p>
         </div>
       </div>
     </section>

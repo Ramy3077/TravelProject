@@ -46,6 +46,7 @@ npm run fetch:cpi    # World Bank CPI → scripts/cpi-factors.json (committed)
 npm run build:map    # Natural Earth → src/lib/data/generated/world.json (committed)
 npm run build:tour   # overland distances + map → src/lib/data/generated/tour.json, scripts/europe-outline.svg (committed)
 npm run build:renown # how well known each tour city is → src/lib/data/generated/renown.json (committed)
+npm run fetch:heritage # World Heritage sites from Wikidata (CC0) → scripts/heritage-sites.json (committed); then rerun build:renown
 npm run build:relief # relief maps → public/{tour,explore}/relief*.webp (committed; downloads open terrain tiles)
 npm run audit:tour   # does each planned trip feel natural? (`-- held-out` for the set not used for tuning)
 npm run bench:ground   # modelled ground times vs published ones (fits on one set, reports on a held-out set)

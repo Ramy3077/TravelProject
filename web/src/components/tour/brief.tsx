@@ -134,7 +134,7 @@ export function Brief({ state, origin, today, onOrigin, onChange }: {
             <label key={c} title={`Measured by ${CARES[c].measure}`}><input type="checkbox" checked={state.cares.includes(c)} onChange={() => toggle(c)} /><span>{CARES[c].label}</span></label>
           ))}
         </div>
-        <p>{state.cares.length === 0 ? 'With nothing chosen every city counts the same, so you get the easiest route.' : `Measured by ${state.cares.map((c) => CARES[c].measure.split(':')[0]).join('; ')}. Well-known places count for more, judged by how early map makers name them. We hold no ratings.`}</p>
+        <p>{state.cares.length === 0 ? 'With nothing chosen every city counts the same, so you get the easiest route.' : `Measured by ${state.cares.map((c) => CARES[c].measure.split(':')[0]).join('; ')}. Well-known places count for more, judged by how early map makers name them and by their World Heritage sites. We hold no ratings.`}</p>
       </fieldset>
       <Choice<Pace> legend="Pace" name="pace" value={state.pace} onChange={(pace) => onChange({ pace })} options={(Object.keys(PACES) as Pace[]).map((p) => [p, PACES[p].label] as const)} />
       <Choice<Tier> legend="Style" name="style" value={state.style} onChange={(style) => onChange({ style })} options={STYLES} />

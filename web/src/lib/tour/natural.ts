@@ -18,11 +18,12 @@ export const NATURAL = {
   regionKm: 900,
   /** Or a clear line: length over the farthest pair. */
   lineRatio: 1.6,
-  /** Roughly the best-known 100 of the 392 candidates. */
-  known: 0.42,
+  /** Map rank 6 or better: the best-known 120 of the 392 candidates. */
+  known: 0.18,
   /** Share of nights in known places. Lower when smaller cities were asked for. */
   knownShare: { usual: 0.6, small: 0.5 },
-  obscure: 0.15,
+  /** Map rank 8 or worse: a quarter of the candidates. */
+  obscure: 0.05,
   /** A tour moves on: no stay longer than this, unless the whole trip is that short. */
   longestStay: { quick: 4, steady: 5, slow: 8 },
 } as const;

@@ -4,7 +4,8 @@ import { hopToll, matchOf } from '@/lib/tour/objective';
 import { isNatural, naturalness, shortestLoop } from '@/lib/tour/natural';
 import { planTrip } from '@/lib/tour/plan';
 import { TOUR_GEO, buildProblem } from '@/lib/tour/problem';
-import { heritageSites, mapRank, renownOf } from '@/lib/tour/renown';
+import renownJson from '@/lib/data/generated/renown.json';
+import { mapRank, renownOf } from '@/lib/tour/renown';
 import { NO_BENDS } from '@/lib/tour/types';
 import { REQUESTS } from './requests';
 
@@ -39,15 +40,13 @@ describe('renown', () => {
     TOUR_GEO.id.forEach((_, i) => {
       expect(mapRank(i)).toBeGreaterThanOrEqual(0);
       expect(mapRank(i)).toBeLessThanOrEqual(10);
-      expect(Number.isInteger(heritageSites(i))).toBe(true);
     });
     expect(renownOf(find('Rome', 'IT'))).toBeGreaterThan(renownOf(find('Latina', 'IT')));
     expect(renownOf(find('Florence', 'IT'))).toBeGreaterThan(renownOf(find('Duisburg', 'DE')));
   });
-  it('counts a city’s own World Heritage sites, not a neighbouring country’s', () => {
-    // The published points for Prague and Palermo are far out; Gibraltar and Kronborg are across a border.
-    for (const [name, iso2] of [['Prague', 'CZ'], ['Palermo', 'IT'], ['Rome', 'IT']]) expect(heritageSites(find(name, iso2))).toBeGreaterThan(0);
-    for (const [name, iso2] of [['Algeciras', 'ES'], ['Helsingborg', 'SE']]) expect(heritageSites(find(name, iso2))).toBe(0);
+  it('uses only the source whose licence is clear', () => {
+    expect(Object.keys(renownJson).sort()).toEqual(['rank', 'source']);
+    expect(renownJson.source).toMatch(/Natural Earth.*public domain/);
   });
   it('raises a match but never past the best, and makes long hops dearer than two short ones', () => {
     const c = { population: 900_000, coastKm: 5, lat: 45, costRank: 0.5 };

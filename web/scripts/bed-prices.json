@@ -2,7 +2,7 @@
  "source": "Booking.com search, first ten results, no filters, 1 room",
  "read": "2026-12-31",
  "unit": "USD per room per night",
- "about": "Only for checking the bed model (test/engine/accommodation.test.ts). typical: the middle of the ten. low: the second cheapest. The app never reads this file; build:facts takes from it which cities were far dearer than the model.",
+ "about": "Only for checking the bed model (test/engine/accommodation.test.ts). typical: the middle of the ten. low: the second cheapest. The app never reads this file; later: looked up after the model was set, in pounds for the whole stay, and not in its accuracy figures. build:facts takes from all of it which cities were far dearer than the model.",
  "rows":[
   {"set": "fit", "city": "Zhengzhou", "id": "1156183137", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 70.8, "low": 36.6, "cheapest": 23.0},
   {"set": "fit", "city": "Marrakech", "id": "1504172585", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 177.0, "low": 56.7, "cheapest": 54.5},
@@ -36,5 +36,15 @@
   {"city": "Monastir", "id": "1788553334", "start": "2027-05-10", "nights": 10, "adults": 2, "tier": "balanced", "cheapestGbp": 264},
   {"city": "Sfax", "id": "1788741658", "start": "2027-02-12", "nights": 4, "adults": 1, "tier": "budget", "cheapestGbp": 113},
   {"city": "Sevilla", "id": "1724991838", "start": "2027-02-12", "nights": 4, "adults": 1, "tier": "budget", "cheapestGbp": 58, "note": "a hostel bed"}
+ ],
+ "later": [
+  {"city": "Oujda-Angad", "id": "1504891036", "start": "2027-05-10", "nights": 10, "adults": 2, "typicalGbp": 469, "lowGbp": 300},
+  {"city": "Tangier", "id": "1504861504", "start": "2027-05-10", "nights": 10, "adults": 2, "typicalGbp": 500, "lowGbp": 302},
+  {"city": "Tangier", "id": "1504861504", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 190, "lowGbp": 52},
+  {"city": "Tuzla", "id": "1070117835", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 148, "lowGbp": 70},
+  {"city": "Bitola", "id": "1807488567", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 105, "lowGbp": 82},
+  {"city": "Kragujevac", "id": "1688832387", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 150, "lowGbp": 68},
+  {"city": "Sarajevo", "id": "1070966777", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 126, "lowGbp": 51},
+  {"city": "Durres", "id": "1008173690", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 204, "lowGbp": 92}
  ]
 }

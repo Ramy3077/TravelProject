@@ -64,6 +64,7 @@ const dearer: Record<string, number> = {};
 const looked = [
   ...samples.rows.map((r) => ({ ...r, tier: 'balanced' as Tier, usd: r.typical })),
   ...samples.review.map((r) => ({ ...r, tier: r.tier as Tier, usd: toUsd(r.cheapestGbp, 'GBP') / r.nights })),
+  ...samples.later.map((r) => ({ ...r, tier: 'balanced' as Tier, usd: toUsd(r.typicalGbp, 'GBP') / r.nights })),
 ];
 for (const r of looked) {
   const season = seasonality(monthOf(r.start), cities.find((c) => c.id === r.id)!.lat).multiplier;

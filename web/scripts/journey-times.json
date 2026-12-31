@@ -1,0 +1,482 @@
+{
+ "about": "Published journey times, read from search results in December 2026 (the pages themselves were not opened). `quoted` is each site's average or typical time, h:mm; where one site gave several, their middle. Times over twice the fastest quoted, overnight trains beside a day service, and transport companies' own pages are left out. The split was drawn by seeded shuffle within groups of similar routes, before any time was collected.",
+ "journeys": [
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Milan|IT",
+   "to": "Naples|IT",
+   "quoted": {
+    "https://www.omio.com/trains/milan/naples": "5:26",
+    "https://uk.trip.com/trains/italy/route/milan-to-naples/": "4:47",
+    "https://www.thetrainline.com/en-us/train-times/milan-to-naples": "5:29"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Lyon|FR",
+   "to": "Bordeaux|FR",
+   "quoted": {
+    "https://www.rome2rio.com/Train/Lyon/Bordeaux": "6:03",
+    "https://www.omio.com/trains/lyon/bordeaux": "6:51",
+    "https://uk.trip.com/trains/france/route/lyon-to-bordeaux": "5:10"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Berlin|DE",
+   "to": "Munich|DE",
+   "quoted": {
+    "https://www.thetrainline.com/en-us/train-times/berlin-to-munich": "5:05",
+    "https://uk.trip.com/trains/germany/route/berlin-to-munich/": "5:26",
+    "https://www.omio.co.uk/trains/berlin/munich": "3:20",
+    "https://www.rome2rio.com/Train/Berlin/Munich": "5:12",
+    "https://www.raileurope.com/en-us/destinations/berlin-munich-train": "4:31"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Barcelona|ES",
+   "to": "Valencia|ES",
+   "quoted": {
+    "https://www.trip.com/trains/spain/route/barcelona-to-valencia/": "2:47",
+    "https://www.omio.com/trains/barcelona/valencia": "2:57",
+    "https://www.thetrainline.com/en/train-times/barcelona-to-valencia": "4:38"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Paris|FR",
+   "to": "Bordeaux|FR",
+   "quoted": {
+    "https://www.omio.co.uk/trains/paris/bordeaux": "2:03",
+    "https://uk.trip.com/trains/france/route/paris-to-bordeaux": "2:07",
+    "https://www.thetrainline.com/train-times/paris-to-bordeaux": "2:28",
+    "https://www.rome2rio.com/Train/Paris/Bordeaux": "2:29"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Hamburg|DE",
+   "to": "Cologne|DE",
+   "quoted": {
+    "https://www.thetrainline.com/en/train-times/hamburg-hbf-to-cologne-germany": "4:14",
+    "https://www.omio.com/trains/hamburg/cologne": "4:25",
+    "https://uk.trip.com/trains/germany/route/hamburg-to-cologne": "4:16"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Bologna|IT",
+   "to": "Bari|IT",
+   "quoted": {
+    "https://www.thetrainline.com/train-times/bologna-to-bari": "6:47",
+    "https://www.raileurope.com/en/destinations/bologna-bari-train": "6:25",
+    "https://uk.trip.com/trains/italy/route/bologna-central-to-bari": "6:58",
+    "https://www.rome2rio.com/s/Bologna/Apulia": "5:42"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Madrid|ES",
+   "to": "Sevilla|ES",
+   "quoted": {
+    "https://www.thetrainline.com/train-times/madrid-to-seville": "3:28",
+    "https://www.raileurope.com/train-tickets/journeys/article/madrid-seville": "2:20",
+    "https://www.rome2rio.com/Train/Madrid/Seville": "2:56"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Vienna|AT",
+   "to": "Innsbruck|AT",
+   "quoted": {
+    "https://www.rome2rio.com/Train/Vienna/Innsbruck": "4:17",
+    "https://www.thetrainline.com/train-times/vienna-to-innsbruck-hbf": "4:50",
+    "https://www.omio.co.uk/trains/vienna/innsbruck": "3:56"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "London|GB",
+   "to": "Edinburgh|GB",
+   "quoted": {
+    "https://www.thetrainline.com/train-times/london-to-edinburgh": "5:37",
+    "https://seat61.com/london-to-edinburgh-by-train.htm": "4:20",
+    "https://www.rome2rio.com/Train/London/Edinburgh": "4:29",
+    "https://uk.trip.com/trains/guide/london-to-edinburgh-by-train": "4:50"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Dublin|IE",
+   "to": "Cork|IE",
+   "quoted": {
+    "https://www.rome2rio.com/Train/Dublin/Cork": "2:35",
+    "https://www.omio.com/trains/dublin/cork": "2:23",
+    "https://virail.com/train-dublin-cork": "2:49",
+    "https://www.boards.ie/discussion/2056036005/train-journey-time-on-the-dublin-cork-line": "2:50"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Oslo|NO",
+   "to": "Bergen|NO",
+   "quoted": {
+    "https://www.omio.com/trains/oslo/bergen": "7:04",
+    "https://www.raileurope.com/en/destinations/oslo-bergen-train": "6:51",
+    "https://www.rome2rio.com/Train/Oslo/Bergen": "6:57"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Lisbon|PT",
+   "to": "Porto|PT",
+   "quoted": {
+    "https://www.omio.com/trains/lisbon/porto": "2:39",
+    "https://www.rome2rio.com/Train/Lisbon/Porto": "2:49",
+    "https://www.thetrainline.com/train-times/lisbon-to-porto": "3:20"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Stockholm|SE",
+   "to": "Gothenburg|SE",
+   "quoted": {
+    "https://www.thetrainline.com/en/train-times/stockholm-central-to-gothenburg-central": "3:44",
+    "https://www.raileurope.com/en-us/destinations/stockholm-gothenburg-train": "3:43",
+    "https://www.omio.com/trains/stockholm/gothenburg": "3:12",
+    "https://www.stockholmtourism.org/stockholm-to-gothenburg-train/": "3:27"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Zurich|CH",
+   "to": "Milan|IT",
+   "quoted": {
+    "https://www.raileurope.com/en/destinations/zurich-milan-train": "3:39",
+    "https://www.thetrainline.com/train-times/zurich-hb-to-milan": "4:14",
+    "https://www.omio.com/trains/zurich/milan": "3:17"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Helsinki|FI",
+   "to": "Oulu|FI",
+   "quoted": {
+    "https://omio.com/trains/helsinki/oulu-rzjay": "5:28",
+    "https://trainstracking.com/finland/train-routes/helsinki-oulu": "6:00"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Krakow|PL",
+   "to": "Wroclaw|PL",
+   "quoted": {
+    "https://www.thetrainline.com/en-us/train-times/krakow-central-to-wroclaw-central": "3:26",
+    "https://www.raileurope.com/en-gb/destinations/krakow-wroclaw-glowny-train": "3:11",
+    "https://omio.com/trains/krakow/wroclaw": "2:55"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Warsaw|PL",
+   "to": "Gdansk|PL",
+   "quoted": {
+    "https://www.thetrainline.com/en/train-times/warsaw-to-gdansk-central": "2:56",
+    "https://www.omio.co.uk/trains/warsaw/gdansk": "2:40",
+    "https://www.busbud.com/en-za/t/train-warsaw-gdansk/u3qcnh-u3tjw3": "2:38",
+    "https://rail.ninja/v7/route/gdansk-to-warsaw": "3:14"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Berlin|DE",
+   "to": "Warsaw|PL",
+   "quoted": {
+    "https://www.omio.co.uk/trains/berlin/warsaw": "5:10",
+    "https://www.rome2rio.com/Train/Berlin/Warsaw": "4:59",
+    "https://www.thetrainline.com/train-times/berlin-to-warsaw": "6:40"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Budapest|HU",
+   "to": "Debrecen|HU",
+   "quoted": {
+    "https://www.rome2rio.com/Train/Budapest/Debrecen": "2:54",
+    "https://www.omio.ie/trains/budapest/debrecen-wdy5b": "2:51",
+    "https://rail.ninja/route/budapest-to-debrecen": "2:30"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Bratislava|SK",
+   "to": "Kosice|SK",
+   "quoted": {
+    "https://www.omio.com/trains/bratislava/kosice-lys14": "5:27",
+    "https://www.interrail.eu/en/plan-your-trip/trains-europe/trains-country/trains-slovakia": "4:50",
+    "https://www.seat61.com/international-trains/trains-from-Bratislava.htm": "5:26",
+    "https://busbud.com/en/t/train-kosice-bratislava/u2xj5s-u2s1vm": "5:30"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Vienna|AT",
+   "to": "Budapest|HU",
+   "quoted": {
+    "https://www.thetrainline.com/en/train-times/vienna-to-budapest": "2:40",
+    "https://www.rome2rio.com/Train/Vienna/Budapest": "2:22"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Bucharest|RO",
+   "to": "Cluj-Napoca|RO",
+   "quoted": {
+    "https://www.omio.co.uk/trains/bucharest/cluj-napoca": "9:10",
+    "https://www.rome2rio.com/Train/Bucharest/Cluj": "8:56",
+    "https://rail.ninja/route/bucharest-to-cluj-napoca": "9:35"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Vilnius|LT",
+   "to": "Klaipeda|LT",
+   "quoted": {
+    "https://www.omio.co.uk/travel/vilnius/klaipeda-bmeww": "4:43",
+    "https://www.rome2rio.com/s/Vilnius/Klaip%C4%97da": "4:06",
+    "https://www.interrail.eu/en/plan-your-trip/trains-europe/trains-country/trains-lithuania": "4:25",
+    "https://seat61.com/international-trains/trains-from-Vilnius.htm": "4:40",
+    "https://rail.ninja/route/vilnius-to-klaipeda": "4:39"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Athens|GR",
+   "to": "Thessaloniki|GR",
+   "quoted": {
+    "https://www.omio.co.uk/trains/athens/thessaloniki": "4:53",
+    "https://www.roughguides.com/greece/getting-around/athens-to-thessaloniki/": "5:00"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Belgrade|RS",
+   "to": "Podgorica|ME",
+   "quoted": {
+    "https://omio.com/travel/belgrade/podgorica": "9:49",
+    "https://www.rome2rio.com/s/Belgrade/Podgorica": "9:40",
+    "https://nachtzug.net/en/journey/belgrade-podgorica/": "10:09",
+    "https://www.seat61.com/belgrade-to-bar-railway.htm": "10:02"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "calibration",
+   "from": "Tallinn|EE",
+   "to": "Tartu|EE",
+   "quoted": {
+    "https://rail.ninja/route/tallinn-to-tartu": "2:14",
+    "https://www.rome2rio.com/s/Balti-jaam-Estonia/Tartu": "2:20",
+    "https://www.interrail.eu/en/plan-your-trip/trains-europe/trains-country/trains-estonia": "2:05",
+    "https://www.bookaway.com/routes/estonia/tallinn-to-tartu": "2:24",
+    "https://www.omio.co.uk/travel/tallinn/tartu-as30e": "2:25",
+    "https://news.err.ee/1609253673/tallinn-to-tartu-trains-should-be-significantly-faster-by-end-of-year": "2:20"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Ljubljana|SI",
+   "to": "Zagreb|HR",
+   "quoted": {
+    "https://www.thetrainline.com/en/train-times/ljubljana-to-zagreb": "2:32",
+    "https://rail.cc/train/ljubljana-to-zagreb": "2:30",
+    "https://www.raileurope.com/en-au/destinations/zagreb-ljubljana-train": "2:26",
+    "https://www.omio.com/trains/zagreb/ljubljana-srzew": "2:35",
+    "https://seat61.com/international-trains/trains-from-Ljubljana.htm": "2:34"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Sofia|BG",
+   "to": "Varna|BG",
+   "quoted": {
+    "https://rail.cc/train/sofia-to-varna": "7:30",
+    "https://www.omio.com/trains/sofia/varna-xyv27": "7:34"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Sofia|BG",
+   "to": "Burgas|BG",
+   "quoted": {
+    "https://www.omio.co.uk/trains/sofia/burgas": "6:10",
+    "https://rail.cc/train/sofia-to-burgas": "6:00"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Zagreb|HR",
+   "to": "Split|HR",
+   "quoted": {
+    "https://seat61.com/trains-and-routes/zagreb-to-split-and-dubrovnik-by-train.htm": "6:00",
+    "https://www.interrail.eu/en/plan-your-trip/trains-europe/trains-country/trains-croatia": "6:30",
+    "https://www.thetrainline.com/train-times/zagreb-to-split-autobusni-kolodvor": "6:08",
+    "https://www.omio.com/trains/zagreb/split": "7:56",
+    "https://www.rome2rio.com/Train/Zagreb/Split": "7:58"
+   }
+  },
+  {
+   "mode": "train",
+   "set": "held-out",
+   "from": "Bucharest|RO",
+   "to": "Timisoara|RO",
+   "quoted": {
+    "https://omio.com/trains/bucharest/timisoara-q81su": "10:44",
+    "https://www.rome2rio.com/s/Timi%C8%99-Romania/Bucharest": "10:47",
+    "https://www.bookaway.com/routes/romania/bucharest-to-timisoara": "10:50",
+    "https://trainstracking.com/romania/train-routes/bucharest-timisoara": "7:45",
+    "https://rail.ninja/route/bucharest-to-timisoara": "9:15"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "calibration",
+   "from": "Riga|LV",
+   "to": "Vilnius|LT",
+   "quoted": {
+    "https://wanderu.com/en-us/bus/lv/riga/lt-vl/vilnius/": "4:11",
+    "https://www.rome2rio.com/Bus/Riga/Vilnius": "4:10",
+    "https://www.omio.com/buses/riga/vilnius": "4:26"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "calibration",
+   "from": "Skopje|MK",
+   "to": "Sofia|BG",
+   "quoted": {
+    "https://travel.gjirafa.com/en/bus/skopje-to-sofia": "5:00",
+    "https://www.omio.com/buses/skopje/sofia": "5:31"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "calibration",
+   "from": "Zagreb|HR",
+   "to": "Split|HR",
+   "quoted": {
+    "https://www.rome2rio.com/Bus/Zagreb/Split": "5:31",
+    "https://www.busbud.com/en-gb/bus-zagreb-split/r/u25kes-srexw0": "5:15",
+    "https://www.wanderu.com/en-ca/bus/hr/zagreb/hr/split/?cur=EUR": "5:32",
+    "https://www.omio.com/buses/zagreb/split": "4:52"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "calibration",
+   "from": "Berlin|DE",
+   "to": "Hamburg|DE",
+   "quoted": {
+    "https://www.thetrainline.com/buses/berlin-to-hamburg": "4:32",
+    "https://www.omio.com/buses/berlin/hamburg": "3:15"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "calibration",
+   "from": "Thessaloniki|GR",
+   "to": "Sofia|BG",
+   "quoted": {
+    "https://omio.com/buses/thessaloniki/sofia": "5:00",
+    "https://www.getbybus.com/en/bus-thessaloniki-to-sofia": "5:00",
+    "https://www.checkmybus.com/thessaloniki/sofia": "4:45",
+    "https://busbud.com/en-gb/bus-sofia-thessaloniki/r/sx8dfu-sx0r45": "5:25"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "held-out",
+   "from": "Madrid|ES",
+   "to": "Granada|ES",
+   "quoted": {
+    "https://www.rome2rio.com/Bus/Madrid/Granada": "4:48",
+    "https://www.thetrainline.com/buses/madrid-to-granada": "4:45",
+    "https://www.omio.com/buses/madrid/granada": "4:36",
+    "https://getbybus.com/en/bus-madrid-to-granada": "5:07"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "held-out",
+   "from": "Belgrade|RS",
+   "to": "Sarajevo|BA",
+   "quoted": {
+    "https://www.omio.com/buses/belgrade/sarajevo-zoxrn": "7:23",
+    "https://polazak.rs/en/timetable/Beograd-RS/Sarajevo-BA": "7:47",
+    "https://getbybus.com/en/bus-belgrade-to-sarajevo": "7:15"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "held-out",
+   "from": "Riga|LV",
+   "to": "Tallinn|EE",
+   "quoted": {
+    "https://www.rome2rio.com/Bus/Riga/Tallinn": "4:25",
+    "https://www.omio.com/buses/riga/tallinn": "4:17"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "held-out",
+   "from": "Split|HR",
+   "to": "Dubrovnik|HR",
+   "quoted": {
+    "https://www.omio.com/buses/split/dubrovnik": "4:03",
+    "https://www.rome2rio.com/Bus/Split/Dubrovnik": "4:14"
+   }
+  },
+  {
+   "mode": "coach",
+   "set": "held-out",
+   "from": "Paris|FR",
+   "to": "Brussels|BE",
+   "quoted": {
+    "https://www.omio.com/travel/paris/brussels": "3:37",
+    "https://www.rome2rio.com/Bus/Paris/Brussels": "4:00",
+    "https://in.trip.com/transport/city/par-bru/": "4:29"
+   }
+  }
+ ]
+}

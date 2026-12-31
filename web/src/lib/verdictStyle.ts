@@ -39,7 +39,7 @@ export const CONFIDENCE_STYLE: Record<Confidence, { color: string; label: string
   low: { color: 'bg-orange-100 text-orange-800 border-orange-200', label: 'Low' },
 };
 
-const LINE_NAMES: Record<LivingCostLine, string> = { accommodation: 'accommodation', food: 'food', localTransport: 'getting around' };
+export const LINE_NAMES: Record<LivingCostLine, string> = { accommodation: 'accommodation', food: 'food', localTransport: 'getting around' };
 
 /** Where the living costs come from, in one sentence. Shown under the breakdown in both views. */
 export function livingCostNote(city: string, { worldAverageLines, dataCoverage }: EstimateResult['factors']): string {

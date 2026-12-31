@@ -3,14 +3,14 @@
  *
  *   src/lib/data/generated/tour.json  candidate cities, distance to the sea,
  *                                     overland distances and overland paths
- *   public/tour/europe.svg            the base map
+ *   scripts/europe-outline.svg            the base map
  *
  *   npm run build:tour
  *
  * Coastlines are Natural Earth 1:10m (public domain, via `world-atlas`). No
  * prices are written here: costs always come from the engine at run time.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { geoAzimuthalEqualArea, geoGraticule10, geoPath } from 'd3-geo';
@@ -305,6 +305,5 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${
 <path d="${shape(true)}" fill="#fcfbf4" stroke="#6f9aa1" stroke-width=".45" stroke-linejoin="round"/>
 <path d="${borders}" fill="none" stroke="#b9c4b8" stroke-width=".6" stroke-linejoin="round"/>
 </svg>`;
-mkdirSync('public/tour', { recursive: true });
-writeFileSync('public/tour/europe.svg', svg);
-console.log(`europe.svg ${(svg.length / 1024).toFixed(0)} KB`);
+writeFileSync('scripts/europe-outline.svg', svg);
+console.log(`europe-outline.svg ${(svg.length / 1024).toFixed(0)} KB`);

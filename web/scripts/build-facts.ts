@@ -17,6 +17,7 @@ import path from 'node:path';
 import { haversineKm } from '../src/lib/engine/distance';
 import type { BakedFacts } from '../src/lib/explore/facts';
 import type { CityRecord, CostRecord } from '../src/lib/engine/types';
+import { advicePlace } from '../src/lib/explore/advice';
 import { NEAR_KM, adviceName, inSnapshot } from './facts';
 import heritage from './heritage-sites.json';
 
@@ -32,9 +33,10 @@ const rowOf = new Map(gov.countries.map((c) => [c.name, c]));
 const by: BakedFacts['advice']['by'] = {};
 const noRow = new Set<string>();
 for (const c of cities) {
-  const row = rowOf.get(adviceName(c.country));
-  if (row) by[c.iso2] = [row.alertStatus, row.updated, row.slug];
-  else noRow.add(c.country);
+  const { key, country } = advicePlace(c);
+  const row = rowOf.get(adviceName(country));
+  if (row) by[key] = [row.alertStatus, row.updated, row.slug];
+  else noRow.add(country);
 }
 
 const airfields = raw<{ source: string; licence: string; date: string; airports: [string, string, number, number][] }>('airports.json');

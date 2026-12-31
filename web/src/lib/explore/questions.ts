@@ -1,5 +1,6 @@
 import { addDays } from '@/lib/engine/date';
-import { convert, toUsd } from '@/lib/currency';
+import { convert, convertBudget, toUsd } from '@/lib/currency';
+import type { TripParams } from '@/lib/tripLink';
 import { inMonth } from './cityView';
 import { WARM_AND_DRY } from './metrics';
 import type { Filters } from './select';
@@ -63,3 +64,28 @@ export const QUESTIONS: readonly Question[] = [
     },
   },
 ];
+
+/** The trip as it was when a question was asked, and as the question left it. */
+export interface Asked {
+  own: TripParams;
+  set: TripParams;
+}
+
+/**
+ * The trip someone chose, without what the last question changed. Otherwise "£400, on my own"
+ * leaves its money and style behind, and every question after it finds nothing.
+ * Anything changed by hand since then is theirs, and stays.
+ */
+export function ownTrip(trip: TripParams, asked: Asked | null): TripParams {
+  if (!asked) return trip;
+  const { own, set } = asked;
+  const sameDates = trip.start === set.start && trip.end === set.end;
+  const sameMoney = trip.budget === (trip.cur === set.cur ? set.budget : convertBudget(set.budget, set.cur, trip.cur));
+  return {
+    ...trip,
+    ...(sameDates && { start: own.start, end: own.end }),
+    ...(trip.people === set.people && { people: own.people }),
+    ...(trip.style === set.style && { style: own.style }),
+    ...(sameMoney && { budget: trip.cur === own.cur ? own.budget : convertBudget(own.budget, own.cur, trip.cur) }),
+  };
+}

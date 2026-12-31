@@ -14,7 +14,7 @@ import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explor
 import {
   METRICS, RAMP_STEPS, WARM_AND_DRY, isWarmAndDry, metricsOf, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
 } from '@/lib/explore/metrics';
-import { QUESTIONS } from '@/lib/explore/questions';
+import { QUESTIONS, ownTrip, type Asked, type Question } from '@/lib/explore/questions';
 import { DOT_COLOURS, dotColour, type Scene } from '@/lib/explore/renderer';
 import { grandTourHref } from '@/lib/explore/tourLink';
 import { REGION_LABELS, baseOrder, countVerdicts, filterMask, rank, type DataFilter, type Filters, type SortKey } from '@/lib/explore/select';
@@ -57,6 +57,9 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const [pickedOnMap, setPickedOnMap] = useState(true);
   const [flight, setFlight] = useState<{ city: number; n: number } | null>(null);
   const [comparing, setComparing] = useState(false);
+  const [asked, setAsked] = useState<Asked | null>(null);
+  /** The settings for which "Surprise me" found nowhere. */
+  const [noSurprise, setNoSurprise] = useState<ExploreState | null>(null);
   const { trip, filters } = state;
 
   const patch = useCallback((p: Partial<ExploreState>) => setState((s) => ({ ...s, ...p })), []);
@@ -176,13 +179,23 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     const start = monthOf(trip.start) === month ? trip.start : inMonth(trip.start, month, today);
     patchTrip({ start, end: addDays(start, nightsBetween(trip.start, trip.end)) });
   }, [trip.start, trip.end, today, patchTrip]);
+  const ask = (q: Question) => {
+    const own = ownTrip(trip, asked);
+    const answer = { trip: own, ...q.answer({ ...state, trip: own }, today) };
+    setAsked({ own, set: answer.trip });
+    setLimit(PAGE);
+    patch({ ...answer, city: null, view: state.view });
+  };
   /** A lucky dip from the head of the overlooked list, whatever else is set. */
   const surprise = () => {
     if (!measured || !cities) return;
     const ok = passing(failures(filterOk, () => true, measured.values, ranges));
     const pool = rank(baseOrder(measured.values, measured.overlooked, 'overlooked'), codes, ok, [true, true, false, false], 'overlooked', (i) => cities[i].iso2)
       .slice(0, 25).filter((i) => i !== selected);
-    if (pool.length === 0) return;
+    if (pool.length === 0) {
+      setNoSurprise(state);
+      return;
+    }
     const i = pool[Math.floor(Math.random() * pool.length)];
     setPickedOnMap(true);
     pick(i);
@@ -258,10 +271,13 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
 
         <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap gap-2 overflow-x-auto" role="group" aria-label="Try a question">
           {QUESTIONS.filter((q) => !q.weather || facts?.climate).map((q) => (
-            <button key={q.ask} type="button" className={chip} onClick={() => { setLimit(PAGE); patch({ ...q.answer(state, today), city: null, view: state.view }); }}>{q.ask}</button>
+            <button key={q.ask} type="button" className={chip} onClick={() => ask(q)}>{q.ask}</button>
           ))}
           <button type="button" className={`${chip} order-first sm:order-none flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
         </div>
+        {noSurprise === state && (
+          <p role="status" className="text-sm text-muted-foreground">Nothing overlooked fits this budget. Raise it, or clear a filter or a chart.</p>
+        )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">

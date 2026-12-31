@@ -13,12 +13,14 @@ interface WorldMapProps {
   onSelect: (index: number) => void;
   /** Open the trip verdict for the selected city. */
   onOpen: () => void;
+  /** Fly to `city` each time `n` changes. */
+  flight: { city: number; n: number } | null;
   children?: React.ReactNode;
 }
 
 const DRAG_THRESHOLD = 5;
 
-export function WorldMap({ scene, initialView, onView, onSelect, onOpen, children }: WorldMapProps) {
+export function WorldMap({ scene, initialView, onView, onSelect, onOpen, flight, children }: WorldMapProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const landRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -70,6 +72,10 @@ export function WorldMap({ scene, initialView, onView, onSelect, onOpen, childre
   useEffect(() => {
     rendererRef.current?.reveal(selected);
   }, [selected]);
+
+  useEffect(() => {
+    if (flight) rendererRef.current?.focus(flight.city);
+  }, [flight]);
 
   // ---- Pointer: drag to pan, pinch to zoom, tap to select ----
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -163,7 +169,7 @@ export function WorldMap({ scene, initialView, onView, onSelect, onOpen, childre
         ref={boxRef}
         role="application"
         tabIndex={0}
-        aria-label="World map of cities coloured by how well the budget covers them"
+        aria-label="World map of cities"
         aria-describedby="map-help"
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}

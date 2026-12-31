@@ -1,0 +1,51 @@
+import { addDays } from '@/lib/engine/date';
+import { convert, toUsd } from '@/lib/currency';
+import { inMonth } from './cityView';
+import type { Filters } from './select';
+import { ALL_VERDICTS, type ExploreState } from './urlState';
+
+// Ways in: questions people really ask, each just a setting of the same controls.
+
+const OPEN: Filters = { verdicts: ALL_VERDICTS, region: '', minPopulation: 0, data: 'all', search: '' };
+const WITHIN: Filters['verdicts'] = [true, true, false, false];
+
+export interface Question {
+  ask: string;
+  answer: (s: ExploreState, today: string) => Partial<ExploreState>;
+}
+
+export const QUESTIONS: readonly Question[] = [
+  {
+    ask: '£400, on my own, in February',
+    answer: (s, today) => {
+      const start = inMonth('2000-01-12', 2, today);
+      return {
+        trip: { ...s.trip, start, end: addDays(start, 4), people: 1, style: 'budget', budget: convert(400, 'GBP', s.trip.cur) },
+        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: {}, sort: 'fit', onePer: true, layer: 'light',
+      };
+    },
+  },
+  {
+    ask: 'Somewhere cheap I would never have thought of',
+    answer: () => ({ filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: {}, sort: 'overlooked', onePer: true, layer: null }),
+  },
+  {
+    ask: 'Old towns where days are cheap',
+    answer: (s) => ({
+      filters: { ...OPEN, verdicts: WITHIN, data: 'checked' },
+      ranges: { sites: [2, null], day: [null, toUsd(convert(60, 'GBP', s.trip.cur), s.trip.cur)] },
+      sort: 'sites', onePer: false, layer: 'sites',
+    }),
+  },
+  {
+    ask: 'The longest days I can afford in June',
+    answer: (s, today) => {
+      const start = inMonth('2000-01-14', 6, today);
+      const nights = Math.round((Date.parse(s.trip.end) - Date.parse(s.trip.start)) / 86_400_000);
+      return {
+        trip: { ...s.trip, start, end: addDays(start, nights) },
+        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: {}, sort: 'light', onePer: true, layer: 'light',
+      };
+    },
+  },
+];

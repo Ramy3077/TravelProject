@@ -1,8 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
-import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
 import type { CityRecord } from '@/lib/engine/types';
 import { BASES, VERDICTS, type Estimates } from '@/lib/explore/compute';
@@ -18,7 +17,11 @@ interface ResultListProps {
   budgetUsd: number;
   currency: DisplayCurrency;
   selected: number;
-  hrefFor: (cityId: string) => string;
+  picks: ReadonlySet<number>;
+  canPick: boolean;
+  onPick: (index: number) => void;
+  /** One more fact for a row, such as its daylight. */
+  factFor: (index: number) => string;
   onSelect: (index: number) => void;
   onMore: () => void;
   /** Rendered under the selected row on small screens, where the map may be off screen. */
@@ -28,7 +31,7 @@ interface ResultListProps {
 const BASIS_NOTE = { city: '', country: 'country average', rough: 'rough guess' };
 
 export const ResultList = memo(function ResultList({
-  ids, total, cities, codes, estimates, budgetUsd, currency, selected, hrefFor, onSelect, onMore, detail,
+  ids, total, cities, codes, estimates, budgetUsd, currency, selected, picks, canPick, onPick, factFor, onSelect, onMore, detail,
 }: ResultListProps) {
   return (
     <>
@@ -42,6 +45,7 @@ export const ResultList = memo(function ResultList({
             <li key={city.id} className={i === selected ? 'bg-accent/60' : ''}>
               <div className="flex items-stretch">
                 <button
+                  id={`row-${city.id}`}
                   type="button"
                   aria-pressed={i === selected}
                   onClick={() => onSelect(i === selected ? -1 : i)}
@@ -55,7 +59,7 @@ export const ResultList = memo(function ResultList({
                       <span className="text-sm text-muted-foreground">{city.country}</span>
                     </span>
                     <span className="block text-xs text-muted-foreground truncate">
-                      {verdict}
+                      {verdict} · {factFor(i)}
                       {BASIS_NOTE[basis] && ` · ${BASIS_NOTE[basis]}`}
                     </span>
                   </span>
@@ -66,14 +70,16 @@ export const ResultList = memo(function ResultList({
                     <span className="block text-xs text-muted-foreground">{pct > 999 ? '999+' : pct}% of budget</span>
                   </span>
                 </button>
-                <Link
-                  href={hrefFor(city.id)}
-                  prefetch={false}
-                  aria-label={`Full trip verdict for ${city.name}, ${city.country}`}
-                  className="w-11 grid place-items-center text-muted-foreground hover:text-foreground hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sea)]"
+                <button
+                  type="button"
+                  aria-pressed={picks.has(i)}
+                  disabled={!canPick && !picks.has(i)}
+                  onClick={() => onPick(i)}
+                  aria-label={`Set ${city.name}, ${city.country} aside to compare`}
+                  className={`w-12 grid place-items-center hover:bg-accent/60 disabled:opacity-30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sea)] ${picks.has(i) ? 'text-[var(--route)]' : 'text-muted-foreground hover:text-foreground'}`}
                 >
-                  <ChevronRight className="size-5" />
-                </Link>
+                  {picks.has(i) ? <Check className="size-5" /> : <Plus className="size-5" />}
+                </button>
               </div>
               {i === selected && detail && <div className="lg:hidden px-3 pb-3">{detail}</div>}
             </li>

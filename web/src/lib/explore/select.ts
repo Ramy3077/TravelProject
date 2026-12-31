@@ -1,6 +1,8 @@
 import { regionOf } from '@/lib/engine/substitutes';
 import type { CityRecord } from '@/lib/engine/types';
-import { NO_VERDICT, type Estimates } from './compute';
+import { NO_VERDICT } from './compute';
+import type { CityFacts } from './facts';
+import { metric, type MetricId, type Values } from './metrics';
 
 // Filtering and ranking for the map and the list. Both read the same mask, so
 // the list always holds exactly the cities the map shows.
@@ -20,8 +22,9 @@ export const REGION_LABELS: Record<string, string> = {
   other: 'Smaller territories',
 };
 
-export type SortKey = 'fit' | 'cheapest' | 'nearest';
-export type DataFilter = 'all' | 'solid' | 'city';
+/** 'fit': best verdict, then biggest city. 'overlooked': see metrics.ts. Otherwise a measure, from its better end. */
+export type SortKey = 'fit' | 'overlooked' | MetricId;
+export type DataFilter = 'all' | 'solid' | 'city' | 'checked';
 
 export interface Filters {
   /** Visible verdict codes, as four flags in VERDICTS order. */
@@ -36,13 +39,14 @@ export interface Filters {
 const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** 1 for each city that passes every filter except the verdict toggles. */
-export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, f: Omit<Filters, 'verdicts'>): Uint8Array {
+export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, thin: CityFacts['thin'], f: Omit<Filters, 'verdicts'>): Uint8Array {
   const q = fold(f.search.trim());
-  const maxBasis = f.data === 'city' ? 0 : f.data === 'solid' ? 1 : 2;
+  const maxBasis = f.data === 'city' || f.data === 'checked' ? 0 : f.data === 'solid' ? 1 : 2;
   const mask = new Uint8Array(cities.length);
   for (let i = 0; i < cities.length; i++) {
     const c = cities[i];
     if (c.population < f.minPopulation || basis[i] > maxBasis) continue;
+    if (f.data === 'checked' && thin[i]) continue;
     if (f.region && (regionOf(c.iso2) ?? 'other') !== f.region) continue;
     if (q && !fold(c.name).includes(q) && !fold(c.country).includes(q)) continue;
     mask[i] = 1;
@@ -60,16 +64,22 @@ export function countVerdicts(codes: Uint8Array, mask: Uint8Array): [number, num
 /**
  * City indices in list order, before verdicts are applied. Independent of the
  * budget, so it is computed once per trip and reused on every slider frame.
+ * Cities with no known value come last, or not at all when ranking overlooked places.
  */
-export function baseOrder(estimates: Estimates, sort: SortKey): Uint32Array {
-  const order = Uint32Array.from(estimates.point, (_, i) => i); // population order
-  const key = sort === 'cheapest' ? estimates.point : sort === 'nearest' ? estimates.distanceKm : null;
-  return key ? order.sort((a, b) => key[a] - key[b] || a - b) : order;
+export function baseOrder(values: Values, overlooked: Float64Array, sort: SortKey): Uint32Array {
+  const order = Uint32Array.from(values.total, (_, i) => i); // population order
+  if (sort === 'fit') return order;
+  if (sort === 'overlooked') {
+    return order.filter((i) => !Number.isNaN(overlooked[i])).sort((a, b) => overlooked[a] - overlooked[b] || a - b);
+  }
+  const sign = metric(sort).best === 'low' ? 1 : -1;
+  const key = Float64Array.from(values[sort], (v) => (Number.isNaN(v) ? Infinity : sign * v));
+  return order.sort((a, b) => (key[a] === key[b] ? 0 : key[a] - key[b]) || a - b);
 }
 
 /**
- * The first `limit` visible cities. 'fit' ranks by verdict and then city size;
- * the others keep the base order across verdicts.
+ * Visible cities in list order. 'fit' ranks by verdict and then city size; the others
+ * keep the base order across verdicts. With `countryOf`, only each country's first.
  */
 export function rank(
   order: Uint32Array,
@@ -77,17 +87,23 @@ export function rank(
   mask: Uint8Array,
   verdicts: Filters['verdicts'],
   sort: SortKey,
-  limit: number,
+  countryOf?: (i: number) => string,
 ): number[] {
   const out: number[] = [];
+  const seen = new Set<string>();
   const passes = sort === 'fit' ? [0, 1, 2, 3] : [-1];
   for (const pass of passes) {
     for (let k = 0; k < order.length; k++) {
-      if (out.length >= limit) return out;
       const i = order[k];
       const code = codes[i];
       if (!mask[i] || code === NO_VERDICT || !verdicts[code]) continue;
-      if (pass === -1 || code === pass) out.push(i);
+      if (pass !== -1 && code !== pass) continue;
+      if (countryOf) {
+        const country = countryOf(i);
+        if (seen.has(country)) continue;
+        seen.add(country);
+      }
+      out.push(i);
     }
   }
   return out;

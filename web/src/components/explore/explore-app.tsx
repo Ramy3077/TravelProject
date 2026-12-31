@@ -2,20 +2,30 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Dices, Search } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
 import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
-import { VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
-import type { Scene } from '@/lib/explore/renderer';
+import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
+import { verdictFor } from '@/lib/engine/afford';
+import { MONTHS, inMonth, valueText } from '@/lib/explore/cityView';
+import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
+import {
+  METRICS, RAMP_STEPS, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
+} from '@/lib/explore/metrics';
+import { QUESTIONS } from '@/lib/explore/questions';
+import { DOT_COLOURS, dotColour, type Scene } from '@/lib/explore/renderer';
+import { grandTourHref } from '@/lib/explore/tourLink';
 import { REGION_LABELS, baseOrder, countVerdicts, filterMask, rank, type DataFilter, type Filters, type SortKey } from '@/lib/explore/select';
-import { ALL_VERDICTS, SIZE_OPTIONS, exploreQuery, parseExplore, type ExploreState, type MapView } from '@/lib/explore/urlState';
+import { ALL_VERDICTS, MAX_PICKS, SIZE_OPTIONS, exploreQuery, parseExplore, type ExploreState, type MapView } from '@/lib/explore/urlState';
 import { tripQuery, type TripParams } from '@/lib/tripLink';
-import { VERDICT_SHORT } from '@/lib/verdictStyle';
+import { VERDICT_COLOURS, VERDICT_SHORT } from '@/lib/verdictStyle';
 import { BudgetBar } from './budget-bar';
 import { CityCard } from './city-card';
+import { Compare } from './compare';
 import { Mark } from './mark';
 import { ResultList } from './result-list';
+import { Spread } from './spread';
 import { TripFields } from './trip-fields';
 import { useEstimates } from './use-estimates';
 import { useSettled } from './use-settled';
@@ -23,7 +33,10 @@ import { WorldMap } from './world-map';
 
 const PAGE = 50;
 const EMPTY = new Uint8Array(0);
+const NOTHING = new Uint16Array(0);
 const select = 'h-11 min-w-0 w-full px-2 text-sm bg-input-background border border-border rounded-lg';
+
+const chip = 'shrink-0 h-10 px-4 text-sm! font-normal! rounded-full border border-border bg-card hover:border-[var(--ink)] whitespace-nowrap';
 
 interface ExploreAppProps {
   today: string;
@@ -41,13 +54,15 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   });
   const [limit, setLimit] = useState(PAGE);
   const [pickedOnMap, setPickedOnMap] = useState(true);
-  const { trip, filters, sort } = state;
+  const [flight, setFlight] = useState<{ city: number; n: number } | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const { trip, filters, sort, layer, ranges } = state;
 
   const patch = useCallback((p: Partial<ExploreState>) => setState((s) => ({ ...s, ...p })), []);
   const patchTrip = useCallback((p: Partial<TripParams>) => setState((s) => ({ ...s, trip: { ...s.trip, ...p } })), []);
-  const patchFilters = useCallback((p: Partial<Filters>) => {
+  const patchFilters = useCallback((p: Partial<Filters>, also: Partial<ExploreState> = {}) => {
     setLimit(PAGE);
-    setState((s) => ({ ...s, filters: { ...s.filters, ...p } }));
+    setState((s) => ({ ...s, ...also, filters: { ...s.filters, ...p } }));
   }, []);
 
   // Keep the address bar in step. Debounced: browsers cap how often it may change.
@@ -67,32 +82,64 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
 
   const budgetUsd = toUsd(trip.budget, trip.cur);
   const codes = useMemo(() => (estimates ? verdictCodes(estimates.point, budgetUsd) : EMPTY), [estimates, budgetUsd]);
-  const { region, minPopulation, data, search } = filters;
-  const mask = useMemo(
-    () => (cities && estimates ? filterMask(cities, estimates.basis, { region, minPopulation, data, search }) : EMPTY),
-    [cities, estimates, region, minPopulation, data, search],
+  const { region, minPopulation, data, search, verdicts } = filters;
+  const facts = dataset?.facts;
+
+  // Per trip: every measure for every city, its axis, and the bin each city falls in.
+  const measured = useMemo(() => {
+    if (!computed || !cities || !facts) return null;
+    const values = metricValues(computed.input, computed.estimates, cities, facts);
+    const everyone = new Uint16Array(cities.length);
+    const by = METRICS.map((m) => {
+      const axis = axisFor(m, values[m.id]);
+      const bins = binsOf(values[m.id], axis);
+      return { m, axis, bins, steps: binsOf(values[m.id], axis, RAMP_STEPS), all: spread(m.id, bins, axis.bins, everyone).counts };
+    });
+    return { values, by, overlooked: overlooked(computed.estimates, cities, facts) };
+  }, [computed, cities, facts]);
+
+  // Per change of a filter, a brush or the budget: what still passes. All in a few milliseconds.
+  const filterOk = useMemo(
+    () => (cities && estimates && facts ? filterMask(cities, estimates.basis, facts.thin, { region, minPopulation, data, search }) : EMPTY),
+    [cities, estimates, facts, region, minPopulation, data, search],
   );
+  const fails = useMemo(
+    () => (measured ? failures(filterOk, (i) => codes[i] !== NO_VERDICT && verdicts[codes[i]], measured.values, ranges) : NOTHING),
+    [measured, filterOk, codes, verdicts, ranges],
+  );
+  const mask = useMemo(() => passing(fails), [fails]);
+  const spreads = useMemo(() => measured?.by.map(({ m, axis, bins }) => spread(m.id, bins, axis.bins, fails)), [measured, fails]);
   const counts = useMemo(() => countVerdicts(codes, mask), [codes, mask]);
   const selected = dataset?.indexById.get(state.city ?? '') ?? -1;
   const origin = dataset?.indexById.get(computed?.input.originCityId ?? '') ?? -1;
-
-  const scene: Scene | null = useMemo(
-    () => (cities && estimates ? { cities, codes, basis: estimates.basis, mask, verdicts: filters.verdicts, origin, selected } : null),
-    [cities, estimates, codes, mask, filters.verdicts, origin, selected],
+  const picks = useMemo(
+    () => state.picks.map((id) => dataset?.indexById.get(id) ?? -1).filter((i) => i >= 0 && i !== origin),
+    [state.picks, dataset, origin],
   );
+  const picked = useMemo(() => new Set(picks), [picks]);
 
   // The map follows every slider step. The list waits for a pause: re-rendering its
   // rows on each step costs a slow phone more than redrawing the map does.
-  const listBudget = useSettled(budgetUsd, 120);
-  const listCodes = useMemo(() => (estimates ? verdictCodes(estimates.point, listBudget) : EMPTY), [estimates, listBudget]);
-  const order = useMemo(() => (estimates ? baseOrder(estimates, sort) : new Uint32Array(0)), [estimates, sort]);
-  const ids = useMemo(
-    () => (rank(order, listCodes, mask, filters.verdicts, sort, limit)),
-    [order, listCodes, mask, filters.verdicts, sort, limit],
+  const live = useMemo(() => (estimates && measured ? { estimates, measured, codes, mask, budgetUsd } : null), [estimates, measured, codes, mask, budgetUsd]);
+  const calm = useSettled(live, 120);
+  const order = useMemo(() => (calm ? baseOrder(calm.measured.values, calm.measured.overlooked, sort) : new Uint32Array(0)), [calm, sort]);
+  const { onePer } = state;
+  const ranked = useMemo(
+    () => (calm && cities ? rank(order, calm.codes, calm.mask, verdicts, sort, onePer ? (i) => cities[i].iso2 : undefined) : []),
+    [calm, cities, order, verdicts, sort, onePer],
   );
-  const shown = useMemo(
-    () => countVerdicts(listCodes, mask).reduce((sum, n, i) => sum + (filters.verdicts[i] ? n : 0), 0),
-    [listCodes, mask, filters.verdicts],
+  const shown = ranked.length;
+  const ids = useMemo(() => ranked.slice(0, limit), [ranked, limit]);
+
+  const paint = useMemo(() => {
+    const by = measured?.by.find(({ m }) => m.id === layer);
+    return by ? { id: by.m.id, colour: Uint8Array.from(by.steps, (k) => dotColour(by.m.ramp, k)) } : null;
+  }, [measured, layer]);
+  const scene: Scene | null = useMemo(
+    () => (cities && estimates && measured
+      ? { cities, codes, basis: estimates.basis, mask, verdicts, origin, selected, paint, featured: sort === 'fit' && !onePer ? [] : ranked.slice(0, 60), picks }
+      : null),
+    [cities, estimates, measured, codes, mask, verdicts, origin, selected, paint, ranked, sort, onePer, picks],
   );
 
   const tripBase = `/?${tripQuery(trip)}`;
@@ -100,8 +147,53 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const pick = useCallback((i: number) => {
     setState((s) => ({ ...s, city: i >= 0 && cities ? cities[i].id : null }));
   }, [cities]);
+  const togglePick = useCallback((i: number) => {
+    const id = cities?.[i].id;
+    if (!id) return;
+    setState((s) => ({ ...s, picks: s.picks.includes(id) ? s.picks.filter((x) => x !== id) : [...s.picks, id].slice(0, MAX_PICKS) }));
+  }, [cities]);
+  const setRange = useCallback((id: MetricId, range: Range | null) => {
+    setLimit(PAGE);
+    setState((s) => {
+      const next = { ...s.ranges };
+      if (range) next[id] = range;
+      else delete next[id];
+      return { ...s, ranges: next };
+    });
+  }, []);
+  const toMonth = (month: number) => {
+    const start = monthOf(trip.start) === month ? trip.start : inMonth(trip.start, month, today);
+    patchTrip({ start, end: addDays(start, nightsBetween(trip.start, trip.end)) });
+  };
+  /** A lucky dip from the head of the overlooked list, whatever else is set. */
+  const surprise = () => {
+    if (!measured || !cities) return;
+    const ok = passing(failures(filterOk, () => true, measured.values, ranges));
+    const pool = rank(baseOrder(measured.values, measured.overlooked, 'overlooked'), codes, ok, [true, true, false, false], 'overlooked', (i) => cities[i].iso2)
+      .slice(0, 25).filter((i) => i !== selected);
+    if (pool.length === 0) return;
+    const i = pool[Math.floor(Math.random() * pool.length)];
+    setPickedOnMap(true);
+    pick(i);
+    setFlight((f) => ({ city: i, n: (f?.n ?? 0) + 1 }));
+  };
+  const fact = metric(layer && layer !== 'total' ? layer : 'day');
+  const factFor = useCallback((i: number) => {
+    const text = calm ? valueText(fact, calm.measured.values[fact.id][i], trip.cur) : '';
+    return `${text}${{ total: '', day: ' a day', light: ' of light', sites: ' heritage sites', km: '' }[fact.id]}`;
+  }, [calm, fact, trip.cur]);
   const pickOnMap = useCallback((i: number) => { setPickedOnMap(true); pick(i); }, [pick]);
-  const pickInList = useCallback((i: number) => { setPickedOnMap(false); pick(i); }, [pick]);
+  const pickInList = useCallback((i: number) => {
+    setPickedOnMap(false);
+    pick(i);
+    // Beside the map the city takes the list's place, so the keyboard goes with it.
+    if (window.matchMedia('(min-width: 1024px)').matches) requestAnimationFrame(() => document.getElementById('close-city')?.focus());
+  }, [pick]);
+  const closeCity = useCallback(() => {
+    const id = state.city;
+    pick(-1);
+    if (!pickedOnMap) requestAnimationFrame(() => document.getElementById(`row-${id}`)?.focus());
+  }, [pick, state.city, pickedOnMap]);
   const showMore = useCallback(() => setLimit((n) => n + PAGE), []);
   const onView = useCallback((view: MapView | null) => patch({ view }), [patch]);
   const canOpen = selected >= 0 && selected !== origin;
@@ -114,22 +206,29 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     : trip.from === initialOrigin.id ? initialOrigin : null;
 
   const selectedCity = selected >= 0 && cities ? cities[selected] : null;
-  const card = selectedCity && dataset && computed && canOpen && (
+  const card = selectedCity && dataset && computed && measured && canOpen && (
     <CityCard
-      city={selectedCity} input={computed.input} budgetUsd={budgetUsd} currency={trip.cur}
-      ctx={dataset.ctx} href={hrefFor(selectedCity.id)} onClose={() => pick(-1)}
+      city={selectedCity} index={selected} input={computed.input} budgetUsd={budgetUsd} currency={trip.cur}
+      dataset={dataset} allDays={measured.values.day} today={today} href={hrefFor(selectedCity.id)} onClose={closeCity}
+      picked={picked.has(selected)} canPick={state.picks.length < MAX_PICKS} onPick={() => togglePick(selected)} onMonth={toMonth}
     />
   );
+  const tour = useMemo(() => {
+    if (!cities || !facts) return { href: null, left: [] };
+    const go = picks.filter((i) => facts.tour[i]).map((i) => cities[i]);
+    return { href: go.length ? grandTourHref(trip, go, today) : null, left: picks.filter((i) => !facts.tour[i]).map((i) => cities[i]) };
+  }, [cities, facts, picks, trip, today]);
 
   const changeCurrency = (cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) });
   const tripUrl = state.city ? hrefFor(state.city) : tripBase;
-  const filtered = Boolean(region || minPopulation || search) || data !== 'all' || filters.verdicts.includes(false);
+  const filtered = Boolean(region || minPopulation || search) || data !== 'all' || state.onePer || Object.keys(ranges).length > 0 || filters.verdicts.includes(false);
 
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader
         current="explore" title="Where Can I Afford?" subtitle="Every city, coloured by how well your budget covers the trip."
         tripHref={tripUrl}
+        tourHref={`/tour?${tripQuery(trip)}&days=${nightsBetween(trip.start, trip.end) + 1}`}
       />
       <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         <TripFields trip={trip} origin={originCity} onChange={patchTrip} />
@@ -140,15 +239,36 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           />
         </div>
 
-        <p className="text-sm">
-          <strong>Cost only.</strong> Safety, visas and whether a flight route exists are not considered. Check official travel
-          advice before you choose.
-        </p>
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap gap-2 overflow-x-auto" role="group" aria-label="Try a question">
+          {QUESTIONS.map((q) => (
+            <button key={q.ask} type="button" className={chip} onClick={() => { setLimit(PAGE); patch({ ...q.answer(state, today), city: null, view: state.view }); }}>{q.ask}</button>
+          ))}
+          <button type="button" className={`${chip} flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
+        </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">
-            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-28.75rem))] rounded-lg overflow-hidden bg-[#366b7f]">
-              <WorldMap scene={scene} initialView={state.view} onView={onView} onSelect={pickOnMap} onOpen={open}>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <label className="flex items-center gap-2 text-sm!">
+                <span className="text-muted-foreground font-normal whitespace-nowrap">Colour by</span>
+                <select className="h-11 px-2 text-sm font-medium bg-input-background border border-border rounded-lg" value={layer ?? ''} onChange={(e) => patch({ layer: (e.target.value || null) as MetricId | null })}>
+                  <option value="">How well the budget covers it</option>
+                  {METRICS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </select>
+              </label>
+              <div role="group" aria-label="Month of travel" className="grid grid-cols-12 w-full sm:w-auto rounded-lg bg-muted p-1">
+                {MONTHS.map((name, k) => (
+                  <button
+                    key={name} type="button" aria-label={name} aria-pressed={monthOf(trip.start) === k + 1} onClick={() => toMonth(k + 1)}
+                    className="h-9 sm:w-10 text-sm! rounded-md font-normal! aria-pressed:bg-card aria-pressed:shadow-sm aria-pressed:font-semibold! hover:bg-card/60"
+                  >
+                    <span className="sm:hidden">{name[0]}</span><span className="hidden sm:inline">{name.slice(0, 3)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="relative h-[52vh] min-h-80 lg:h-[max(420px,calc(100vh-31rem))] rounded-lg overflow-hidden bg-[#366b7f]">
+              <WorldMap scene={scene} initialView={state.view} onView={onView} onSelect={pickOnMap} onOpen={open} flight={flight}>
                 {!scene && (
                   <div role="status" className="absolute inset-0 grid place-items-center pointer-events-none">
                     <div className="bg-card/95 border border-border rounded-lg px-4 py-3 text-sm pointer-events-auto">
@@ -163,15 +283,38 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     </div>
                   </div>
                 )}
-                {card && <div className="hidden lg:block absolute left-3 bottom-3 w-96">{card}</div>}
               </WorldMap>
             </div>
-            {card && pickedOnMap && <div className="lg:hidden">{card}</div>}
-            <Legend counts={counts} verdicts={filters.verdicts} onChange={(verdicts) => patchFilters({ verdicts })} />
+            {card && pickedOnMap && <div className="lg:hidden rise-in border border-border rounded-lg overflow-hidden">{card}</div>}
+            <Legend counts={counts} verdicts={verdicts} coloured={!layer} onChange={(v) => patchFilters({ verdicts: v })} />
+            {measured && spreads && (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-x-5 gap-y-4 pt-1" role="group" aria-label="How the cities spread. Drag across a chart to keep a stretch.">
+                {measured.by.map(({ m, axis, all }, k) => (
+                  <Spread
+                    key={m.id} metric={m} axis={axis} all={all} kept={spreads[k].counts} unknown={spreads[k].unknown} range={ranges[m.id]}
+                    currency={trip.cur} painted={layer === m.id}
+                    colourOf={(bin) => {
+                      const mid = (bin + 0.5) / axis.bins;
+                      if (layer === m.id) return DOT_COLOURS[dotColour(m.ramp, Math.min(RAMP_STEPS - 1, Math.floor(mid * RAMP_STEPS)))];
+                      return m.id === 'total' ? VERDICT_COLOURS[verdictFor(valueAt(axis, mid), budgetUsd)] : 'var(--sea)';
+                    }}
+                    budget={m.id === 'total' ? along(axis, budgetUsd) : null}
+                    marks={[...new Set([...picks, selected])].filter((i) => i >= 0 && i !== origin && !Number.isNaN(measured.values[m.id][i]))
+                      .map((i) => ({ at: axis.whole ? (measured.values[m.id][i] + 0.5) / axis.bins : along(axis, measured.values[m.id][i]), strong: i === selected }))}
+                    onRange={(range) => setRange(m.id, range)} onPaint={() => patch({ layer: layer === m.id ? null : m.id })}
+                  />
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Drag across a chart to keep a stretch of it, tap it to let go. Pale bars are all cities, coloured bars the ones still in.
+              {layer && ` Map colours: ${metric(layer).label.toLowerCase()}, ${metric(layer).basis}. Smaller dots are over budget, grey is not known.`}
+            </p>
           </section>
 
           <section aria-label="Ranked list" className="bg-card border border-border rounded-lg lg:relative">
-            <div className="lg:absolute lg:inset-0 flex flex-col">
+            {card && <div className="hidden lg:block absolute inset-0 z-10 overflow-y-auto bg-card rounded-lg rise-in" key={selected}>{card}</div>}
+            <div className={`lg:absolute lg:inset-0 flex flex-col ${card ? 'lg:invisible' : ''}`}>
               <div className="p-3 border-b border-border space-y-2">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
@@ -195,43 +338,57 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     <option value="all">Any data quality</option>
                     <option value="solid">Hide rough guesses</option>
                     <option value="city">City’s own data only</option>
+                    <option value="checked">Well-reported prices only</option>
                   </select>
                   <select
                     aria-label="Rank by" className={select} value={sort}
                     onChange={(e) => { setLimit(PAGE); patch({ sort: e.target.value as SortKey }); }}
                   >
                     <option value="fit">Best fit, then biggest</option>
-                    <option value="cheapest">Cheapest first</option>
-                    <option value="nearest">Nearest first</option>
+                    <option value="overlooked">Overlooked and cheap for the distance</option>
+                    {METRICS.map((m) => <option key={m.id} value={m.id}>{m.rankLabel}</option>)}
                   </select>
                 </div>
                 <div className="flex justify-between items-center gap-3 text-xs text-muted-foreground">
-                  <h2 className="text-xs! font-normal!">{shown.toLocaleString('en-GB')} {shown === 1 ? 'city' : 'cities'} shown, ranked on cost alone</h2>
+                  <h2 className="text-xs! font-normal!">{shown.toLocaleString('en-GB')} {shown === 1 ? 'city' : 'cities'} listed</h2>
+                  <label className="flex items-center gap-1.5 text-xs! font-normal! py-1 ml-auto">
+                    <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={state.onePer} onChange={(e) => { setLimit(PAGE); patch({ onePer: e.target.checked }); }} />
+                    One per country
+                  </label>
                   {filtered && (
                     <button
                       type="button" className="text-xs! underline underline-offset-4 py-1"
-                      onClick={() => patchFilters({ verdicts: ALL_VERDICTS, region: '', minPopulation: 0, data: 'all', search: '' })}
+                      onClick={() => patchFilters({ verdicts: ALL_VERDICTS, region: '', minPopulation: 0, data: 'all', search: '' }, { ranges: {}, onePer: false })}
                     >
                       Clear filters
                     </button>
                   )}
                 </div>
+                {sort === 'overlooked' && (
+                  <p className="text-xs text-muted-foreground">Under a million people, not the country’s biggest city, well-reported prices. Ordered by trip cost against the 300 cities at the nearest distance.</p>
+                )}
               </div>
               <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
-                {cities && estimates && ids.length > 0 && (
+                {cities && calm && ids.length > 0 && (
                   <ResultList
-                    ids={ids} total={shown} cities={cities} codes={listCodes} estimates={estimates} budgetUsd={listBudget}
-                    currency={trip.cur} selected={selected} hrefFor={hrefFor} onSelect={pickInList} onMore={showMore}
+                    ids={ids} total={shown} cities={cities} codes={calm.codes} estimates={calm.estimates} budgetUsd={calm.budgetUsd}
+                    currency={trip.cur} selected={selected} picks={picked} canPick={state.picks.length < MAX_PICKS} onPick={togglePick} factFor={factFor} onSelect={pickInList} onMore={showMore}
                     detail={pickedOnMap ? null : card}
                   />
                 )}
-                {estimates && shown === 0 && (
-                  <p className="p-6 text-sm text-center text-muted-foreground">No city matches. Raise the budget or clear a filter.</p>
+                {calm && shown === 0 && (
+                  <p className="p-6 text-sm text-center text-muted-foreground">No city matches. Raise the budget, or clear a filter or a chart.</p>
                 )}
               </div>
             </div>
           </section>
         </div>
+        {dataset && measured && estimates && computed && picks.length > 0 && (
+          <Compare
+            picks={picks} dataset={dataset} values={measured.values} codes={codes} estimates={estimates} input={computed.input} budgetUsd={budgetUsd}
+            currency={trip.cur} open={comparing} tour={tour} onOpen={setComparing} onSelect={pickOnMap} onDrop={togglePick}
+          />
+        )}
       </main>
       <footer className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-8 text-xs text-muted-foreground space-y-1">
         <p>
@@ -239,6 +396,11 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
         </p>
+        <p>
+          <strong>Cost comes first here.</strong> Safety, visas and whether a flight route exists are not considered. Check official
+          travel advice before you choose.
+        </p>
+        {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.</p>}
         <p>Map: Natural Earth coasts, relief from open Terrain Tiles (Mapzen, AWS; ETOPO1 and GMTED2010), Equal Earth projection.</p>
       </footer>
       <p className="sr-only" role="status">
@@ -250,7 +412,9 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
 }
 
 /** Legend and verdict filter in one. */
-function Legend({ counts, verdicts, onChange }: {
+function Legend({ counts, verdicts, coloured, onChange }: {
+  /** Whether the dots wear these colours now. */
+  coloured: boolean;
   counts: readonly number[];
   verdicts: Filters['verdicts'];
   onChange: (v: Filters['verdicts']) => void;
@@ -266,7 +430,7 @@ function Legend({ counts, verdicts, onChange }: {
             onClick={() => onChange(verdicts.map((on, k) => (k === i ? !on : on)) as unknown as Filters['verdicts'])}
             className={`flex items-center gap-2 h-11 px-3 text-sm! rounded-full border ${verdicts[i] ? 'bg-card border-border' : 'bg-muted border-transparent text-muted-foreground line-through'}`}
           >
-            <Mark code={i} basis={0} />
+            {coloured ? <Mark code={i} basis={0} /> : <Mark basis={0} colour="#52606d" className={VERDICTS[i] === 'over' ? 'size-2' : 'size-3'} />}
             {VERDICT_SHORT[v]}
             <span className="ml-auto sm:ml-0 text-muted-foreground tabular-nums">{counts[i].toLocaleString('en-GB')}</span>
           </button>

@@ -3,6 +3,7 @@ import type { CityRecord } from '@/lib/engine/types';
 import { VERDICT_COLOURS } from '@/lib/verdictStyle';
 import { BASES, NO_VERDICT, VERDICTS } from './compute';
 import { WORLD_HEIGHT, WORLD_WIDTH, project } from './projection';
+import { RAMPS, RAMP_STEPS, UNKNOWN_COLOUR, type Metric } from './metrics';
 import type { Filters } from './select';
 import { RADIUS_STEP, makeSprite, splat, spriteKey, type Sprite } from './splat';
 import { MAX_ZOOM, type MapView } from './urlState';
@@ -20,6 +21,8 @@ const INK = '#12303a';
 const RELIEF_SOFT = 3;
 const RELIEF_GONE = 8;
 const OVER = VERDICTS.indexOf('over');
+/** How long a new layer takes to spread from the origin to the far side of the map. */
+const SPREAD_MS = 900;
 const TAU = Math.PI * 2;
 
 export interface Scene {
@@ -30,7 +33,19 @@ export interface Scene {
   verdicts: Filters['verdicts'];
   origin: number;
   selected: number;
+  /** Colours by a measure instead of the verdict: an index into DOT_COLOURS for each city. */
+  paint: { id: string; colour: Uint8Array } | null;
+  /** Cities to name first, in order. */
+  featured: readonly number[];
+  /** Cities set aside, which keep a ring. */
+  picks: readonly number[];
 }
+
+/** Every colour a dot can wear, so a cached dot is never mistaken for another layer's. */
+export const DOT_COLOURS: readonly string[] = [...VERDICTS.map((v) => VERDICT_COLOURS[v]), ...RAMPS.sea, ...RAMPS.glow, UNKNOWN_COLOUR];
+/** The dot colour for a step of a ramp, or for a value we do not have. */
+export const dotColour = (ramp: Metric['ramp'], step: number): number =>
+  step < RAMP_STEPS ? VERDICTS.length + (ramp === 'glow' ? RAMP_STEPS : 0) + step : DOT_COLOURS.length - 1;
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -38,8 +53,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
  * One dot. Filled = the city's own data, ring = country average, small hollow
  * diamond = some figures are world averages. Also used for the legend and list.
  */
-export function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, code: number, basis: number): void {
-  const colour = VERDICT_COLOURS[VERDICTS[code]];
+export function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string, basis: number): void {
   ctx.beginPath();
   if (BASES[basis] === 'city') {
     ctx.arc(x, y, r, 0, TAU);
@@ -105,7 +119,9 @@ export class MapRenderer {
   private auto = true;
   private baseDirty = true;
   private frame = 0;
-  private tween: { from: MapView; to: MapView; start: number } | null = null;
+  /** The colours being painted over, while a new layer spreads. */
+  private spreading: { from: Scene['paint']; start: number } | null = null;
+  private tween: { from: MapView; to: MapView; start: number; ms: number } | null = null;
 
   constructor(
     private readonly base: HTMLCanvasElement,
@@ -135,6 +151,9 @@ export class MapRenderer {
 
   update(scene: Scene): void {
     const originMoved = this.scene?.origin !== scene.origin;
+    if (this.scene && this.scene.paint?.id !== scene.paint?.id && !this.reduceMotion.matches) {
+      this.spreading = { from: this.scene.paint, start: performance.now() };
+    }
     this.scene = scene;
     if (this.positionsFor !== scene.cities) this.placeCities(scene.cities);
     if (originMoved && this.auto) this.setView(this.defaultView());
@@ -189,11 +208,11 @@ export class MapRenderer {
     this.invalidate();
   }
 
-  private move(v: MapView, animate = false): void {
+  private move(v: MapView, animate = false, ms = 260): void {
     this.auto = false;
     const to = this.clampView(v);
     if (animate && !this.reduceMotion.matches) {
-      this.tween = { from: this.view, to, start: performance.now() };
+      this.tween = { from: this.view, to, start: performance.now(), ms };
       this.invalidate();
     } else {
       this.tween = null;
@@ -239,6 +258,12 @@ export class MapRenderer {
     const m = Math.min(60, this.width / 6);
     if (x > m && x < this.width - m && y > m && y < this.height - m) return;
     this.move({ x: this.px[i], y: this.py[i], z: this.view.z }, true);
+  }
+
+  /** Fly to a city, close enough to see what is around it. */
+  focus(i: number): void {
+    if (!this.width || i < 0) return;
+    this.move({ x: this.px[i], y: this.py[i], z: Math.max(this.view.z, this.defaultView().z * 2.5) }, true, 700);
   }
 
   // ---- Cities ----
@@ -327,7 +352,7 @@ export class MapRenderer {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       if (this.tween) {
-        const t = Math.min(1, (performance.now() - this.tween.start) / 260);
+        const t = Math.min(1, (performance.now() - this.tween.start) / this.tween.ms);
         const e = 1 - (1 - t) ** 3;
         const { from, to } = this.tween;
         const z = from.z * (to.z / from.z) ** e;
@@ -338,7 +363,7 @@ export class MapRenderer {
         if (t === 1) this.tween = null;
       }
       this.draw();
-      if (this.tween) this.invalidate();
+      if (this.tween || this.spreading) this.invalidate();
     });
   }
 
@@ -394,8 +419,8 @@ export class MapRenderer {
     this.baseDirty = false;
   }
 
-  private sprite(code: number, basis: number, r: number): Sprite {
-    const key = spriteKey(code, basis, r);
+  private sprite(colour: number, basis: number, r: number): Sprite {
+    const key = spriteKey(colour, basis, r);
     let sprite = this.sprites.get(key);
     if (!sprite) {
       const c = document.createElement('canvas');
@@ -403,9 +428,9 @@ export class MapRenderer {
       c.width = c.height = width;
       const ctx = c.getContext('2d')!;
       ctx.scale(this.dpr, this.dpr);
-      ctx.globalAlpha = code === OVER ? 0.6 : 1;
+      ctx.globalAlpha = colour === OVER ? 0.6 : 1;
       const centre = width / 2 / this.dpr;
-      drawMark(ctx, centre, centre, r, code, basis);
+      drawMark(ctx, centre, centre, r, DOT_COLOURS[colour], basis);
       sprite = makeSprite(new Uint32Array(ctx.getImageData(0, 0, width, width).data.buffer), width, this.canvas.width);
       this.sprites.set(key, sprite);
     }
@@ -428,12 +453,22 @@ export class MapRenderer {
     if (this.baseDirty) this.drawBase();
     if (!this.scene) return;
 
-    const { codes, basis, origin, selected } = this.scene;
+    const { codes, basis, origin, selected, paint } = this.scene;
     const s = this.scaleOf(this.view.z);
     const ox = this.width / 2 - this.view.x * s;
     const oy = this.height / 2 - this.view.y * s;
     const zoom = this.dotZoom();
     const { pixels } = this;
+    // A new layer spreads outwards from home.
+    let front = Infinity;
+    const before = this.spreading?.from ?? null;
+    if (this.spreading) {
+      const t = (t0 - this.spreading.start) / SPREAD_MS;
+      if (t >= 1) this.spreading = null;
+      else front = Math.max(0, t) ** 1.6 * WORLD_WIDTH;
+    }
+    const hx = origin >= 0 ? this.px[origin] : WORLD_WIDTH / 2;
+    const hy = origin >= 0 ? this.py[origin] : WORLD_HEIGHT / 2;
     const { width, height } = this.canvas;
     pixels.fill(0);
     // Over-budget cities underneath; within each pass, small cities first.
@@ -443,7 +478,8 @@ export class MapRenderer {
         const x = this.px[i] * s + ox;
         const y = this.py[i] * s + oy;
         if (x < -20 || y < -20 || x > this.width + 20 || y > this.height + 20) continue;
-        splat(pixels, width, height, this.sprite(codes[i], basis[i], this.radius(i, zoom)), x * this.dpr, y * this.dpr);
+        const worn = front < Infinity && Math.hypot(this.px[i] - hx, this.py[i] - hy) > front ? before : paint;
+        splat(pixels, width, height, this.sprite(worn ? worn.colour[i] : codes[i], basis[i], this.radius(i, zoom)), x * this.dpr, y * this.dpr);
       }
     }
     this.ctx.putImageData(this.image, 0, 0); // replaces the whole layer
@@ -493,7 +529,7 @@ export class MapRenderer {
 
   private drawLabels(): void {
     const { ctx } = this;
-    const { cities, codes, origin, selected } = this.scene!;
+    const { cities, codes, origin, selected, paint, featured, picks } = this.scene!;
     const boxes: [number, number, number, number][] = [];
     ctx.lineJoin = 'round';
     ctx.textBaseline = 'middle';
@@ -536,11 +572,11 @@ export class MapRenderer {
       ctx.fill();
       label(origin, true);
     }
-    for (const i of [selected, this.hover]) {
-      if (i < 0 || i === origin || (i === this.hover && (i === selected || !this.visible(i)))) continue;
+    for (const i of new Set([...picks, selected, this.hover])) {
+      if (i < 0 || i === origin || codes[i] === NO_VERDICT || (i === this.hover && (i === selected || !this.visible(i)))) continue;
       const [x, y] = this.screen(i);
       const r = Math.max(4, this.radius(i));
-      drawMark(ctx, x, y, r, codes[i], this.scene!.basis[i]);
+      drawMark(ctx, x, y, r, DOT_COLOURS[paint ? paint.colour[i] : codes[i]], this.scene!.basis[i]);
       ctx.beginPath();
       ctx.arc(x, y, r + 3, 0, TAU);
       ctx.lineWidth = 2;
@@ -548,10 +584,17 @@ export class MapRenderer {
       ctx.stroke();
       label(i, true);
     }
-    // Name the biggest affordable cities that fit without touching.
+    // Then the head of the list, then the biggest affordable cities, as many as fit without touching.
+    const named = new Set([...picks, selected, this.hover, origin]);
     let left = Math.round(this.width / 42);
+    for (const i of featured) {
+      if (left <= 0) break;
+      if (named.has(i) || !this.visible(i)) continue;
+      named.add(i);
+      if (label(i, false)) left--;
+    }
     for (let i = 0; i < cities.length && left > 0; i++) {
-      if (codes[i] === OVER || i === selected || i === this.hover || !this.visible(i)) continue;
+      if (codes[i] === OVER || named.has(i) || !this.visible(i)) continue;
       if (label(i, false)) left--;
     }
   }

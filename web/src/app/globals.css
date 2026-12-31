@@ -214,3 +214,13 @@
   @keyframes verdict-in { from { opacity: 0; transform: translateY(0.75rem); } }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+
+/* The spreads under the map: bars grow from the floor, marks slide to the chosen city. */
+.spread-bar { transform-origin: 0 100%; transform-box: view-box; transition: transform 0.18s var(--ease); }
+.spread-mark { transition: left 0.35s var(--ease); }
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in { animation: rise-in 0.35s var(--ease); }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem); } }
+  .grow-in { animation: grow-in 0.5s var(--ease); transform-origin: 0 50%; }
+  @keyframes grow-in { from { transform: scaleX(0); } }
+}

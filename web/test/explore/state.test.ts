@@ -13,7 +13,11 @@ describe('explore URL', () => {
     const s: ExploreState = {
       trip: { from: '1392685764', start: '2027-03-01', end: '2027-03-09', people: 3, style: 'comfort', budget: 4321.5, cur: 'EUR' },
       filters: { verdicts: [true, true, false, false], region: 'east-asia', minPopulation: 1_000_000, data: 'solid', search: 'São & co' },
-      sort: 'cheapest',
+      sort: 'overlooked',
+      onePer: true,
+      layer: 'light',
+      ranges: { day: [12.5, null], light: [null, 9.25], sites: [2, 4] },
+      picks: ['1392685764', '1620619017'],
       city: '1620619017',
       view: { x: 512.25, y: 140.5, z: 3.75 },
     };
@@ -30,6 +34,17 @@ describe('explore URL', () => {
     const s = parse('show=');
     expect(s.filters.verdicts).toEqual([false, false, false, false]);
     expect(parse(exploreQuery(s))).toEqual(s);
+  });
+
+  it('still understands links made before there were measures', () => {
+    expect(parse('sort=cheapest').sort).toBe('total');
+    expect(parse('sort=nearest').sort).toBe('km');
+  });
+
+  it('keeps good brushes and set-aside cities, and drops the rest', () => {
+    expect(parse('range=day_5_~light_9_3~km_x_4~nope_1_2~sites__~total_1_2_3~__proto___1_2').ranges).toEqual({ day: [5, null] });
+    expect(parse(`with=${Array.from({ length: 9 }, (_, i) => 1000000 + i).join('.')}.x.1000000`).picks).toHaveLength(6);
+    expect(parse('sort=constructor&colour=toString')).toEqual(parse(''));
   });
 
   it('falls back to defaults for junk instead of failing', () => {

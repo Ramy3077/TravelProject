@@ -66,7 +66,7 @@ export function assessAffordability({ budget, input, ctx }: AffordParams): Affor
  * Most days on the ground the budget covers, holding destination + tier fixed.
  * Closed-form: total(days) = (transport − accomPerNight) + perDay × days.
  */
-function computeMaxDays(base: EstimateResult, budget: number): number | undefined {
+export function computeMaxDays(base: EstimateResult, budget: number): number | undefined {
   const b = base.breakdown;
   const transport = b.transport.point; // independent of trip length
   const accomPerNight = base.nights > 0 ? b.accommodation.point / base.nights : 0;

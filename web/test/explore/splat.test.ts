@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASES, VERDICTS } from '@/lib/explore/compute';
+import { BASES } from '@/lib/explore/compute';
 import { RADIUS_STEP, makeSprite, splat, spriteKey } from '@/lib/explore/splat';
 
 const rgba = (r: number, g: number, b: number, a: number) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
@@ -11,7 +11,7 @@ describe('sprite cache', () => {
     const seen = new Set<number>();
     let n = 0;
     for (let step = 4; step <= 80; step++) {
-      for (let code = 0; code < VERDICTS.length; code++) {
+      for (let code = 0; code < 32; code++) {
         for (let basis = 0; basis < BASES.length; basis++, n++) seen.add(spriteKey(code, basis, step * RADIUS_STEP));
       }
     }

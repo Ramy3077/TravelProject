@@ -38,7 +38,7 @@ Every city stays on the map. The ranked list, the ready-made questions, "Surpris
 - **Every label is dated**, and links to the country's official page. **After 30 days it no longer counts as safe:** all three pages stop suggesting anywhere until the reader chooses to go on with the old advice, and the "cheaper destination" idea disappears. So this table must be refreshed every month: `python3 scripts/fetch_travel_advice.py`, then `npm run build:facts` in `web/`.
 - **Airports** (`data/raw/airports.json`) are medium and large ones marked as having scheduled flights in April 2023. 60 km in a straight line is our choice. 5,989 of 8,271 cities pass. It says nothing about routes, so the city view says a direct flight is unknown.
 - **Next door:** nobody flies to Manhattan from New York. 150 km is our choice, and the fare model means nothing below it.
-- **Beds far dearer than we say:** where the rooms we looked up cost more than the top of our range, the city is never suggested and never better than "might fit", and its page says why. Today: Agadir (3.2 times ours), Marrakech (2.6), Burgas (11.3) and Sétif (2.5). `npm run build:facts` works the list out from `bed-prices.json`. We checked only 23 cities, so others like them are surely still listed.
+- **Beds far dearer than we say:** where the rooms we looked up cost more than the top of our range, the city is never suggested and never better than "might fit", and its page says why. Today: Agadir (3.2 times ours), Marrakech (2.6), Burgas (11.3), Sétif (2.5) and Oujda (1.8). `npm run build:facts` works the list out from `bed-prices.json`. We checked only 29 cities, so others like them are surely still listed.
 - **"Check one trip" and Grand Tour** show the same warning, date and link. Under a warning the verdict reads "On money alone".
 - **Grand Tour** follows the same rules, which today removes Chișinău and Burgas, and only flies to stops with an airport near. Its own limit for "too close to home" stays 50 km, as it travels overland.
 
@@ -66,6 +66,8 @@ The reviewer's four:
 | Seville, 4 nights, 1 person, February | £119 | £223 | £145 to £357 | £58, a hostel bed |
 
 The first and last columns are the reviewer's. "Now" uses £0.79 to the dollar, so the page can differ by a few pounds.
+
+Eight more stays were looked up later (`later` in the file), and are not in the accuracy figures: Oujda and Tangier in May, and Tangier, Tuzla, Bitola, Kragujevac, Sarajevo and Durrës in February. Only Oujda came out above our range, at a middle price of £469 for ten nights.
 
 **How wrong it can still be.** The range (0.65 to 1.6 times) held 42 of the 52 prices we compared. The misses can be large: Sétif is still less than half the cheapest room found, Agadir a third of the typical price, and Burgas in May, a beach town, a tenth. Singapore came out 1.7 times too high. Hostel beds are not modelled. So a bed is never tagged above Medium.
 

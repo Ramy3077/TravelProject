@@ -322,8 +322,12 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           ))}
           <button type="button" className={`${chip} order-first sm:order-none flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
         </div>
-        {noSurprise === state && !blocked && (
-          <p role="status" className="text-sm text-muted-foreground">Nothing overlooked fits this budget. Raise it, or clear a filter or a chart.</p>
+        {noSurprise === state && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {stale !== null && !oldOk
+              ? 'The travel advice we hold is too old to suggest anywhere. The list says what you can do.'
+              : 'Nothing overlooked fits this budget. Raise it, or clear a filter or a chart.'}
+          </p>
         )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">

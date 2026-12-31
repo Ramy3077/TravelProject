@@ -128,7 +128,7 @@ describe('what the page puts forward', () => {
     expect(repository.adviceClear!(allCities[at('Lisbon', 'PT')])).toBe(true);
   });
   it('leaves out cities whose beds our own check found far dearer, and says why', () => {
-    const far = [['Agadir', 'MA', 3.2], ['Marrakech', 'MA', 2.6], ['Burgas', 'BG', 11.3], ['Setif', 'DZ', 2.5]] as const;
+    const far = [['Agadir', 'MA', 3.2], ['Marrakech', 'MA', 2.6], ['Burgas', 'BG', 11.3], ['Setif', 'DZ', 2.5], ['Oujda-Angad', 'MA', 1.8]] as const;
     expect(Object.keys(facts.beds.dearer)).toHaveLength(far.length);
     const listed = new Set(listFor(start));
     for (const [name, iso2, times] of far) {

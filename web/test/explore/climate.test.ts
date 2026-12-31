@@ -18,7 +18,7 @@ import { climateAt, doubtedSquares, readGrid } from '../../scripts/facts';
 import sample from '../fixture-data/climate-MADE-UP.json';
 
 // The numbers here are invented. They test the plumbing, not the weather.
-const real: CityFacts = { ...(factsJson as BakedFacts), climate: null };
+const real: CityFacts = { ...(factsJson as unknown as BakedFacts), climate: null };
 const committed = JSON.parse(readFileSync('public/climate/climate-by-city.json', 'utf8')) as ClimateFile;
 const grid = readGrid(sample.csv.join('\n'));
 const at = allCities.map((c) => climateAt(grid, c.lat, c.lon));
@@ -73,7 +73,7 @@ describe('weather as a layer', () => {
     expect(metricsOf(withSample)).toHaveLength(7);
     const card = (facts: CityFacts) => renderToStaticMarkup(createElement(CityCard, {
       city: allCities[rome], index: rome, input, budgetUsd: 2000, currency: 'GBP', dataset: { ...unpackDataset(packDataset(allCities, repository, real)), facts },
-      allDays: est.day, today: '2026-12-31', picked: false, canPick: true, onPick: () => {}, onMonth: () => {}, href: '/', onClose: () => {},
+      allDays: est.day, today: '2026-12-31', picked: false, canPick: true, onPick: () => {}, onMonth: () => {}, href: '/', origin: 'London', onClose: () => {},
     }));
     expect(card(none)).not.toMatch(/°|wet days|50 km across/);
     expect(card(withSample)).toContain('50 km across');
@@ -108,7 +108,7 @@ describe('the committed climate', () => {
     expect(committed.notice).toContain('Open Database License');
     expect(existsSync('public/climate/NOTICE.txt')).toBe(true);
     expect(factsJson).not.toHaveProperty('climate');
-    expect(packDataset(allCities, repository, factsJson as BakedFacts).facts).not.toHaveProperty('climate');
+    expect(packDataset(allCities, repository, factsJson as unknown as BakedFacts).facts).not.toHaveProperty('climate');
     expect(DATASET_URL).toContain(factsVersion.version);
   });
   it('covers the cities with believable numbers', () => {

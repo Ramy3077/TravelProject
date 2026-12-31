@@ -2,7 +2,7 @@
 
 import type { AffordResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-import { CAVEAT_LABELS, VERDICT_COLOURS, VERDICT_LABELS } from '@/lib/verdictStyle';
+import { CAVEAT_LABELS, VERDICT_COLOURS, VERDICT_LABELS, NOT_INCLUDED } from '@/lib/verdictStyle';
 
 /** The answer first, then the range it rests on, drawn against the budget. */
 export function AffordabilityVerdict({ result, currency, trip }: {
@@ -36,6 +36,7 @@ export function AffordabilityVerdict({ result, currency, trip }: {
           {over ? `${fmt(Math.abs(result.headroom))} over your budget` : `${fmt(result.headroom)} to spare`}. Could run from{' '}
           {fmt(total.min)} to {fmt(total.max)}.
         </p>
+        <p className="mt-1 text-sm text-muted-foreground">{NOT_INCLUDED}</p>
       </div>
 
       <div className="relative h-20" aria-hidden="true">

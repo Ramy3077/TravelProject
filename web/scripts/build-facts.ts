@@ -8,13 +8,16 @@
  *   tour    1 when Grand Tour can plan a stop there
  *   near    World Heritage sites within NEAR_KM, nearest first, as indices into `sites`;
  *           null where the snapshot does not reach, which is not the same as none
+ *   advice  the UK government's warnings by country (data/raw/travel-advice.json). No row is not the same as no warning
+ *   air     the nearest airport with scheduled flights and how far off it is (data/raw/airports.json)
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { haversineKm } from '../src/lib/engine/distance';
+import type { BakedFacts } from '../src/lib/explore/facts';
 import type { CityRecord, CostRecord } from '../src/lib/engine/types';
-import { NEAR_KM, inSnapshot } from './facts';
+import { NEAR_KM, adviceName, inSnapshot } from './facts';
 import heritage from './heritage-sites.json';
 
 const GEN = path.join(process.cwd(), 'src/lib/data/generated');
@@ -22,6 +25,31 @@ const read = <T>(f: string) => JSON.parse(readFileSync(path.join(GEN, f), 'utf8'
 const cities = read<CityRecord[]>('cities.json');
 const costs = read<Record<string, CostRecord>>('costs.json');
 const tour = new Set(read<{ id: string[] }>('tour.json').id);
+
+const raw = <T>(f: string) => JSON.parse(readFileSync(path.join(process.cwd(), '../data/raw', f), 'utf8')) as T;
+const gov = raw<{ source: string; licence: string; fetched: string; countries: { slug: string; name: string; alertStatus: string[]; updated: string }[] }>('travel-advice.json');
+const rowOf = new Map(gov.countries.map((c) => [c.name, c]));
+const by: BakedFacts['advice']['by'] = {};
+const noRow = new Set<string>();
+for (const c of cities) {
+  const row = rowOf.get(adviceName(c.country));
+  if (row) by[c.iso2] = [row.alertStatus, row.updated, row.slug];
+  else noRow.add(c.country);
+}
+
+const airfields = raw<{ source: string; licence: string; date: string; airports: [string, string, number, number][] }>('airports.json');
+const used = new Map<number, number>();
+const air = cities.map((c) => {
+  let best = 0;
+  let km = Infinity;
+  airfields.airports.forEach(([, , lat, lon], i) => {
+    if (Math.abs(lat - c.lat) * 111 > km) return;
+    const d = haversineKm(c.lat, c.lon, lat, lon);
+    if (d < km) [best, km] = [i, d];
+  });
+  if (!used.has(best)) used.set(best, used.size);
+  return [used.get(best)!, Math.round(km)] as [number, number];
+});
 
 const sites = heritage.sites.map((s) => ({ ...s, points: s.points as [number, number][] }));
 const near = cities.map((c) => {
@@ -41,8 +69,12 @@ const facts = JSON.stringify({
   thin: cities.map((c) => (costs[c.id]?.dataQuality === 0 ? 1 : 0)),
   tour: cities.map((c) => (tour.has(c.id) ? 1 : 0)),
   near,
-});
+  advice: { source: gov.source, licence: gov.licence, fetched: gov.fetched, by },
+  airports: { source: airfields.source, licence: airfields.licence, date: airfields.date, names: [...used.keys()].map((i) => airfields.airports[i].slice(0, 2) as string[]) },
+  air,
+} satisfies BakedFacts);
 writeFileSync(path.join(GEN, 'facts.json'), facts);
 // Browsers keep the packed download for good, so its address must change with the facts.
 writeFileSync(path.join(GEN, 'factsVersion.json'), JSON.stringify({ version: createHash('sha256').update(facts).digest('hex').slice(0, 8) }));
 console.log(`${cities.length} cities, ${near.filter(Boolean).length} in reach of the heritage snapshot, ${near.filter((n) => n?.length).length} with a site within ${NEAR_KM} km`);
+console.log(`no travel advice row: ${[...noRow].join(', ')}`);

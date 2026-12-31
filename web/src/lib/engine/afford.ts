@@ -167,6 +167,8 @@ function generateLevers({ budget, input, ctx, base }: LeverContext): Lever[] {
     const nearby = ctx
       .costCities()
       .filter((c) => c.id !== input.originCityId && isPlausibleSubstitute(dest, c))
+      // Never put a place with a travel warning forward as a saving, nor one you could not fly to.
+      .filter((c) => (ctx.adviceClear?.(c.iso2) ?? true) && (ctx.airportNear?.(c.id) ?? true))
       .map((c) => ({ c }))
       .sort((a, b) => (ctx.getCost(a.c.id)?.accMid ?? Infinity) - (ctx.getCost(b.c.id)?.accMid ?? Infinity))
       .slice(0, 6);

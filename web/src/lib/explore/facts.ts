@@ -11,6 +11,12 @@ export interface BakedFacts {
   tour: number[];
   /** Sites near each city, nearest first. Null where we have no list, which is not the same as none. */
   near: (number[] | null)[];
+  /** UK government travel advice: warnings, date of the page and its address, by country code. A country with no row was not checked. */
+  advice: { source: string; licence: string; fetched: string; by: Record<string, [warnings: string[], updated: string, slug: string]> };
+  /** Code and name of the airports `air` points to. */
+  airports: { source: string; licence: string; date: string; names: string[][] };
+  /** The nearest airport with scheduled flights, and how many km off in a straight line. */
+  air: [airport: number, km: number][];
 }
 
 export interface CityFacts extends BakedFacts {

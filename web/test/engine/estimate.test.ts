@@ -52,10 +52,11 @@ describe('estimateTrip', () => {
     expect(balanced).toBeLessThan(comfort);
   });
 
-  it('tags city-level cost data as high confidence', () => {
+  it('tags city-level cost data as high confidence, except the bed', () => {
     const r = estimateTrip(trip('balanced'), ctx);
     expect(r.factors.dataCoverage).toBe('city');
-    expect(r.breakdown.accommodation.confidence).toBe('high');
+    expect(r.breakdown.food.confidence).toBe('high');
+    expect(r.breakdown.accommodation.confidence).toBe('medium');
   });
 
   it('uses the country median (medium confidence) when a city has no row', () => {
@@ -82,7 +83,7 @@ describe('estimateTrip', () => {
     });
 
     const balanced = estimateTrip(trip('balanced'), gappy);
-    expect(balanced.breakdown.accommodation.confidence).toBe('high');
+    expect(balanced.breakdown.accommodation.confidence).toBe('medium');
     expect(balanced.breakdown.food.confidence).toBe('high');
     expect(balanced.breakdown.localTransport.confidence).toBe('low');
     expect(balanced.breakdown.total.confidence).toBe('low');

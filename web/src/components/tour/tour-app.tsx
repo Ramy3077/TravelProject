@@ -1,5 +1,6 @@
 'use client';
 
+import { NOT_INCLUDED } from '@/lib/verdictStyle';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Check, ChevronDown, ImageDown, Link2, Printer, RotateCcw, X } from 'lucide-react';
@@ -213,7 +214,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
                 </div>
                 <p>
                   {placeCount(plan)}, {dateText(state.start)} to {dateText(addDays(state.start, state.days - 1))}.{' '}
-                  <b>About {money(plan.total.point)}</b> for {state.people}, {plan.total.point <= budgetUsd ? `${money(budgetUsd - plan.total.point)} under budget` : 'over this budget, so re-planning'}. Could run from {money(plan.total.min)} to {money(plan.total.max)}.
+                  <b>About {money(plan.total.point)}</b> for {state.people}, {plan.total.point <= budgetUsd ? `${money(budgetUsd - plan.total.point)} under budget` : 'over this budget, so re-planning'}. Could run from {money(plan.total.min)} to {money(plan.total.max)}. {NOT_INCLUDED}
                 </p>
                 <p className="t-gist">{character(plan, money)}</p>
               </>

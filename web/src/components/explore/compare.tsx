@@ -11,10 +11,11 @@ import { valueText } from '@/lib/explore/cityView';
 import type { Estimates, TripInput } from '@/lib/explore/compute';
 import type { ExploreDataset } from '@/lib/explore/dataset';
 import { metricsOf, type Values } from '@/lib/explore/metrics';
+import { NOT_INCLUDED } from '@/lib/verdictStyle';
 import { Mark } from './mark';
 
 /** The cities set aside: always to hand at the foot of the page, side by side when opened, and one step from a Grand Tour. */
-export function Compare({ picks, dataset, values, codes, estimates, input, budgetUsd, currency, open, tour, onOpen, onSelect, onDrop }: {
+export function Compare({ picks, dataset, values, codes, estimates, input, budgetUsd, currency, open, tour, warningFor, onOpen, onSelect, onDrop }: {
   picks: readonly number[];
   dataset: ExploreDataset;
   values: Values;
@@ -26,6 +27,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
   open: boolean;
   /** Where the tour button goes, and the cities Grand Tour cannot plan. */
   tour: { href: string | null; left: readonly CityRecord[] };
+  warningFor: (i: number) => string;
   onOpen: (open: boolean) => void;
   onSelect: (i: number) => void;
   onDrop: (i: number) => void;
@@ -50,6 +52,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
                   <th key={i} scope="col" className="min-w-36 px-3 pt-3 pb-1 text-left align-top font-normal">
                     <button type="button" onClick={() => onSelect(i)} className="display text-lg! text-left underline-offset-4 hover:underline">{cities[i].name}</button>
                     <span className="block text-xs text-muted-foreground">{cities[i].country}{['', ', country average prices', ', rough guess'][estimates.basis[i]]}{facts.thin[i] ? ', few price reports' : ''}</span>
+                    {warningFor(i) && <span className="block text-xs font-medium text-[#a32c16]">{warningFor(i)}</span>}
                   </th>
                 ))}
               </tr>
@@ -75,6 +78,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
               </tr>
             </tbody>
           </table>
+          <p className="sticky left-0 px-4 sm:px-6 py-2 text-xs text-muted-foreground">{NOT_INCLUDED}</p>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-2">

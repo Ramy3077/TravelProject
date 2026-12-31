@@ -1,5 +1,6 @@
 import metaJson from '@/lib/data/generated/meta.json';
 import factsVersion from '@/lib/data/generated/factsVersion.json';
+import { adviceRules } from './advice';
 import type { BakedFacts, CityFacts } from './facts';
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
 
@@ -28,7 +29,7 @@ export interface PackedDataset {
 }
 
 /** Raise when PackedDataset changes shape: browsers cache the download for good. */
-const PACK_VERSION = 2;
+const PACK_VERSION = 3;
 export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}-${factsVersion.version}`;
 
 const pack = (c: CostRecord): PackedCost => [c.foodDaily, c.transitDaily, c.accLow, c.accMid];
@@ -101,6 +102,7 @@ export function unpackDataset(p: PackedDataset): ExploreDataset {
       getCountryMedian: (iso2) => medians.get(iso2),
       searchCities: () => [], // autocomplete stays on the server
       costCities: () => costCities,
+      ...adviceRules(p.facts, (id) => indexById.get(id)),
       meta: () => p.meta,
     },
   };

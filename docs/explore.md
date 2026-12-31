@@ -6,19 +6,63 @@ We asked the old page three real questions (from London, December 2026).
 
 | Question | What it said | Now |
 |---|---|---|
-| £400, one student, February (4 nights, budget style) | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | 37 countries fit. None is both warm and dry, and the page says so. Warmest that fit: Cairo 21°C £380, Agadir 21°C £242, Baghdad, Tripoli, Sevilla 18°C £384, Sfax 18°C £221 |
-| Two people, ten warm days in May (£1,500, balanced) | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | 14 countries are warm, dry and within budget. Cheapest: Setif 23°C £616, Tetouan 22°C £644, Monastir 26°C £706, Canakkale 23°C £746. In the EU: Burgas 22°C £1,374, Cartagena 24°C £1,407 |
-| Somewhere cheap I would never have thought of (£400, February) | No way to ask | "Overlooked": Setif £178, Monastir £207, Tetouan £191, Tuzla £231, Jena £299, Vlorë £230, Çanakkale £228, Bitola £236, Liepāja £250 |
+| £400, one student, February (4 nights, budget style) | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | 15 countries fit. None is both warm and dry, and the page says so. Warmest: Agadir 21°C £294, then Durres 13°C £299. Biggest: Tangier 17°C £278, Sarajevo £311 |
+| Two people, ten warm days in May (£1,500, balanced) | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | Eight cities, all in Morocco: Tetouan 22°C £788, Oujda 24°C £853, Agadir 24°C £1,009, Tangier 23°C £1,078, up to Casablanca £1,266. Just over budget: Burgas £1,617, Cartagena £1,682 |
+| Somewhere cheap I would never have thought of (£400, February) | No way to ask | "Overlooked", 14 countries: Tetouan £239, Tuzla £281, Bitola £282, Liepāja £307, Jena £383, Kragujevac £293 |
 
-Degrees are average daily highs for the month. Lists show one city per country, well-reported prices only.
+Degrees are average daily highs for the month. Well-reported prices only, one city per country for the first and third.
 
-These are answers on cost and weather only. The lists can include places that are unsafe to visit; the page says so beside the list and links to official advice.
+Check the bed before believing May. In our samples Tetouan was about right, but typical rooms in Agadir cost three times our figure and in Marrakech two and a half times. Burgas in May was eleven times.
+
+**Withdrawn.** An earlier version of this page answered with Cairo, Baghdad, Tripoli, Sfax, Setif (£616), Monastir (£706), Canakkale, Vlorë and others. Those answers are withdrawn: some places had UK travel warnings, beds were priced at about half the real cost, and Vlorë has no airport near it.
+
+## What the page will put forward
+
+Every city stays on the map. The ranked list, the ready-made questions, "Surprise me", "Overlooked", "Warm and dry" and the "cheaper destination" idea on the single-trip page hold only places with no UK travel warning and an airport within 60 km.
+
+- **Warnings** come from the UK government's own status for each country (`data/raw/travel-advice.json`). The status does not say which regions a partial warning covers, so Egypt and Libya look alike, and we do not guess. A box lets people add countries where the warning covers only some regions. A warning for a whole country never gets into an idea.
+- **No row is not "safe".** Puerto Rico, Guam, Jersey, the Isle of Man, Greenland, the Faroe Islands, American Samoa, Vatican City and the UK itself have none, so they are left out too. The single-trip page and Grand Tour still offer UK cities.
+- **Country names** that differ from GOV.UK's are matched by a written list (`adviceName` in `web/scripts/facts.ts`), never by likeness.
+- **Typing a name** finds any city, with its warning beside it. So does "List everywhere" under Filters.
+- **Every label is dated**, and links to the country's official page. After 30 days the page says the table is old. To refresh: `python3 scripts/fetch_travel_advice.py`, then `npm run build:facts` in `web/`.
+- **Airports** (`data/raw/airports.json`) are medium and large ones marked as having scheduled flights in April 2023. 60 km in a straight line is our choice. 5,989 of 8,271 cities pass. It says nothing about routes, so the city view says a direct flight is unknown.
+- **Grand Tour** never suggests a country with a warning, which today removes only Chișinău. Its stops are reached overland, so they need no airport.
+
+## Beds
+
+The source has no nightly prices, only 2019 monthly rent. Until 31 December 2026 a night cost 2.5 times a day's rent, about half the real price. It is now `8 × (rent a day)^0.8` US dollars, at least $30 a room before season (`web/src/lib/engine/accommodation.ts`). A power below 1 because cleaning, fees and empty nights cost much the same everywhere.
+
+We looked up the first ten Booking.com results in 19 cities on 31 December 2026, and compared the middle price with "balanced" and the second cheapest with "budget". Only those summary figures are kept, in `web/scripts/bed-prices.json`, and the app never reads them.
+
+| Cities | Used for | Half the estimates are within: middle | Cheap end |
+|---|---|---|---|
+| 11, ten nights in May, two people | fitting | 14% | 13% |
+| 8 others, same dates | checking | 24% | 33% |
+| 7, four nights in February, one person | checking | 15% | 23% |
+
+Not a blind test: we picked the curve over a straight line after seeing the second set.
+
+The reviewer's four:
+
+| Stay | Before | Now | Range | Cheapest found |
+|---|---|---|---|---|
+| Sétif, 10 nights, 2 people, May | £87 | £237 | £154 to £379 | £560, of 3 listings |
+| Monastir, 10 nights, 2 people, May | £118 | £274 | £178 to £439 | £264 |
+| Sfax, 4 nights, 1 person, February | £31 | £81 | £52 to £129 | £113 |
+| Seville, 4 nights, 1 person, February | £119 | £223 | £145 to £357 | £58, a hostel bed |
+
+The first and last columns are the reviewer's. "Now" uses £0.79 to the dollar, so the page can differ by a few pounds.
+
+**How wrong it can still be.** The range (0.65 to 1.6 times) held 42 of the 52 prices we compared. The misses can be large: Sétif is still less than half the cheapest room found, Agadir a third of the typical price, and Burgas in May, a beach town, a tenth. Singapore came out 1.7 times too high. Hostel beds are not modelled. So a bed is never tagged above Medium.
 
 ## Data sources
 
 | Layer | Source | Licence | Date | What to know |
 |---|---|---|---|---|
 | Trip and day costs | The existing engine and dataset | As before | 2019 prices, adjusted to 2024 | Estimates. "A day there" is the engine's bed, food and getting around for one person |
+| Travel warnings | [GOV.UK foreign travel advice](https://www.gov.uk/foreign-travel-advice) | Open Government Licence v3.0 | Fetched 2026-12-31 | One status per country. See above |
+| Airports | OurAirports, from the npm package `airports-json` 1.0.0 | Public domain | 2023-04-29 | Nearest one with scheduled flights. Not routes |
+| Bed check | Booking.com search results, summary figures only | Not open: nothing is republished or used by the app | 2026-12-31 | Calibrates one formula |
 | Few price reports | `dataQuality` in the same cost dataset | As before | 2019 | We read 0 as "the source wants more contributors". 3,621 of 4,527 cities with their own prices are 0. That reading is from memory of the dataset's description, not checked again here |
 | Daylight | Calculated from latitude and date (Spencer's series, sunrise at −0.833°) | None needed | | Within five minutes of almanac figures in the tests |
 | World Heritage nearby | Wikidata, `web/scripts/heritage-sites.json` | CC0 1.0 | 2026-12-31 | Cultural sites within 50 km, straight line. The snapshot covers Europe and its edges: 2,093 cities. The other 6,178 say "not known", never 0 |
@@ -54,4 +98,4 @@ To refresh: `python3 scripts/fetch_open_data.py`, then `npm run build:climate` i
 
 ## Pictures
 
-Before: `explore/before-*.webp`. After: `explore/after-*.webp`.
+Before: `explore/before-*.webp`. After: `explore/after-*.webp`, retaken on 31 December 2026 with the new prices. Earlier versions in the history are withdrawn.

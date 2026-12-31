@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { repository } from '@/lib/data/repository';
+import { allCities, repository } from '@/lib/data/repository';
 
 // Exercises the real baked dataset (so `npm run build:data` must have run).
+describe('city names', () => {
+  it('do not start with a stray mark', () => {
+    // 's-Hertogenbosch is spelled that way.
+    expect(allCities.filter((c) => /^[^\p{L}]/u.test(c.name)).map((c) => c.name)).toEqual(["'s-Hertogenbosch"]);
+  });
+});
+
 describe('repository (baked dataset)', () => {
   it('finds London by name', () => {
     const results = repository.searchCities('London');

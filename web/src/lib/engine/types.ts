@@ -146,9 +146,9 @@ export interface CostRecord {
   foodDaily: number | null;
   /** Daily local-transit cost per person (USD). */
   transitDaily: number | null;
-  /** Nightly budget-tier accommodation (USD). */
+  /** Monthly rent / 30 for a one-bedroom flat outside the centre (USD). Not a nightly price: see accommodation.ts. */
   accLow: number | null;
-  /** Nightly mid-tier accommodation (USD). */
+  /** Monthly rent / 30 for a one-bedroom flat in the centre (USD). Not a nightly price: see accommodation.ts. */
   accMid: number | null;
   /** Source dataset's 0–5 quality flag, carried through for transparency. */
   dataQuality: number | null;
@@ -163,6 +163,10 @@ export interface DataContext {
   /** All cities that have city-level cost data — used to find cheaper nearby
    *  destinations for the affordability levers. */
   costCities(): CityRecord[];
+  /** False when the UK government warns against travel to any part of the country, or we hold no advice for it. */
+  adviceClear?(iso2: string): boolean;
+  /** Whether an airport with scheduled flights is near enough to suggest flying there. */
+  airportNear?(cityId: string): boolean;
   meta(): DatasetMeta;
 }
 

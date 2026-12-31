@@ -9,7 +9,7 @@ import { REGION_LABELS, baseOrder, countVerdicts, filterMask, rank } from '@/lib
 
 const input = { originCityId: '1826645935', startDate: '2027-02-10', endDate: '2027-02-15', travellers: 2, tier: 'balanced' } as const;
 const est = estimateAll(input, allCities, repository);
-const facts = factsJson as CityFacts;
+const facts = factsJson as unknown as CityFacts;
 const values = metricValues(input, est, allCities, facts);
 const hidden = overlooked(est, allCities, facts);
 const codes = verdictCodes(est.point, 2000);

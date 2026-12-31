@@ -11,7 +11,8 @@ import { weatherText } from '@/lib/explore/climate';
 import { middleOf } from '@/lib/explore/daylight';
 import { BASES, VERDICTS, basisOf, type TripInput } from '@/lib/explore/compute';
 import type { ExploreDataset } from '@/lib/explore/dataset';
-import { CAVEAT_LABELS, CONFIDENCE_STYLE, VERDICT_LABELS, livingCostNote } from '@/lib/verdictStyle';
+import { adviceFor, airText, dateText, staleDays } from '@/lib/explore/advice';
+import { BED_ERROR, CAVEAT_LABELS, CONFIDENCE_STYLE, NOT_INCLUDED, VERDICT_LABELS, livingCostNote } from '@/lib/verdictStyle';
 import { Mark } from './mark';
 
 const PARTS = [
@@ -31,6 +32,8 @@ interface CityCardProps {
   /** What a day costs in every city, to place this one among them. */
   allDays: Float64Array;
   today: string;
+  /** Name of the city the trip starts from. */
+  origin: string;
   href: string;
   picked: boolean;
   /** False when the comparison is full. */
@@ -41,7 +44,7 @@ interface CityCardProps {
 }
 
 /** One city's number taken apart: the verdict, what it is made of, why, and when it changes. */
-export function CityCard({ city, index, input, budgetUsd, currency, dataset, allDays, today, href, picked, canPick, onPick, onMonth, onClose }: CityCardProps) {
+export function CityCard({ city, index, input, budgetUsd, currency, dataset, allDays, today, origin, href, picked, canPick, onPick, onMonth, onClose }: CityCardProps) {
   const fmt = (n: number) => formatUsd(n, currency);
   const estimate = estimateTrip({ ...input, destinationCityId: city.id }, dataset.ctx);
   const { breakdown: b, factors } = estimate;
@@ -56,6 +59,9 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
   // The weather is that of the month the middle of the trip is in, as on the map.
   const middle = monthOf(middleOf(input.startDate, input.endDate)) - 1;
   const now = year.find((m) => m.current)!;
+  const advice = adviceFor(dataset.facts.advice, city);
+  const { fetched } = dataset.facts.advice;
+  const stale = staleDays(fetched, today);
 
   return (
     <div className="bg-card p-4 space-y-4 text-sm">
@@ -72,11 +78,20 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
         </button>
       </div>
 
+      <div className={advice.level === 'none' ? 'text-muted-foreground' : 'border-l-4 border-[var(--route)] pl-3'}>
+        <p className={advice.level === 'none' ? '' : 'font-medium'}>{advice.text}</p>
+        <p className="text-xs text-muted-foreground">
+          As fetched on {dateText(fetched)}{stale !== null && <strong className="text-foreground">, {stale} days ago, so it may have changed</strong>}.{' '}
+          <a className="underline underline-offset-2" href={advice.url} target="_blank" rel="noreferrer">Official advice{advice.level === 'unchecked' ? '' : ` for ${city.country}`}</a>
+        </p>
+      </div>
+
       <div>
         <p>
           <span className="display text-2xl">about {fmt(b.total.point)}</span>{' '}
           <span className="text-muted-foreground">could run from {fmt(b.total.min)} to {fmt(b.total.max)}</span>
         </p>
+        <p className="text-xs text-muted-foreground">{NOT_INCLUDED}</p>
         <div aria-hidden="true" key={city.id} className="relative mt-3 mb-6 h-5">
           <div className="grow-in absolute inset-y-0 left-0 flex gap-px" style={{ width: at(b.total.point) }}>
             {PARTS.map(([k, , colour]) => <span key={k} style={{ flexGrow: b[k].point, background: colour }} />)}
@@ -121,7 +136,8 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
         <h4 className="text-sm! font-semibold!">Why this much</h4>
         <ul className="mt-1 space-y-1.5">
           {whyThisMuch(estimate, input.travellers, budgetUsd, allDays, currency).map((line) => <li key={line}>{line}</li>)}
-          <li className="text-muted-foreground">{livingCostNote(city.name, factors)}</li>
+          <li>{airText(dataset.facts, index, city.name, origin)}</li>
+          <li className="text-muted-foreground">{livingCostNote(city.name, factors)} The bed is worked out from local rents, so check it first: {BED_ERROR}</li>
         </ul>
       </section>
 
@@ -171,10 +187,6 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
           Full verdict <ArrowRight className="size-4" />
         </Link>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Safety, visas and real routes are not checked. Read the{' '}
-        <a className="underline underline-offset-2" href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noreferrer">official travel advice</a> first.
-      </p>
     </div>
   );
 }

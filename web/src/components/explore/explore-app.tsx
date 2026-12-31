@@ -2,12 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Dices, Search, Sun } from 'lucide-react';
+import { ChevronDown, Dices, Search, SlidersHorizontal, Sun } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
 import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
 import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
 import { verdictFor } from '@/lib/engine/afford';
+import { AIR_KM, adviceFor, airportNear, dateText, staleDays, suggestable, type AdviceFilter } from '@/lib/explore/advice';
 import { CLIMATE_URL, rowWeather } from '@/lib/explore/climate';
 import { MONTHS, inMonth, valueText } from '@/lib/explore/cityView';
 import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
@@ -17,10 +18,10 @@ import {
 import { QUESTIONS, ownTrip, type Asked, type Question } from '@/lib/explore/questions';
 import { DOT_COLOURS, dotColour, type Scene } from '@/lib/explore/renderer';
 import { grandTourHref } from '@/lib/explore/tourLink';
-import { REGION_LABELS, baseOrder, countVerdicts, filterMask, rank, type DataFilter, type Filters, type SortKey } from '@/lib/explore/select';
+import { REGION_LABELS, allowedIn, baseOrder, countVerdicts, filterMask, rank, type DataFilter, type Filters, type SortKey } from '@/lib/explore/select';
 import { ALL_VERDICTS, MAX_PICKS, SIZE_OPTIONS, exploreQuery, parseExplore, type ExploreState, type MapView } from '@/lib/explore/urlState';
 import { tripQuery, type TripParams } from '@/lib/tripLink';
-import { VERDICT_COLOURS, VERDICT_SHORT } from '@/lib/verdictStyle';
+import { NOT_INCLUDED, VERDICT_COLOURS, VERDICT_SHORT } from '@/lib/verdictStyle';
 import { BudgetBar } from './budget-bar';
 import { CityCard } from './city-card';
 import { Compare } from './compare';
@@ -60,6 +61,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const [asked, setAsked] = useState<Asked | null>(null);
   /** The settings for which "Surprise me" found nowhere. */
   const [noSurprise, setNoSurprise] = useState<ExploreState | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { trip, filters } = state;
 
   const patch = useCallback((p: Partial<ExploreState>) => setState((s) => ({ ...s, ...p })), []);
@@ -86,7 +88,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
 
   const budgetUsd = toUsd(trip.budget, trip.cur);
   const codes = useMemo(() => (estimates ? verdictCodes(estimates.point, budgetUsd) : EMPTY), [estimates, budgetUsd]);
-  const { region, minPopulation, data, search, verdicts } = filters;
+  const { region, minPopulation, data, search, verdicts, safe } = filters;
   const facts = dataset?.facts;
   const shownMetrics = useMemo(() => (facts ? metricsOf(facts) : METRICS.filter((m) => m.id !== 'warm' && m.id !== 'wet')), [facts]);
   // A link may name a measure we hold no data for. Following it would hide every city.
@@ -138,11 +140,31 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const calm = useSettled(live, 120);
   const order = useMemo(() => (calm ? baseOrder(calm.measured.values, calm.measured.overlooked, sort) : new Uint32Array(0)), [calm, sort]);
   const { onePer } = state;
+  // The map keeps every city, warning or not. The list keeps only what it may put forward.
+  const allow = allowedIn(sort, { safe, search });
+  const fit = useMemo(() => (facts && cities ? { clear: suggestable(facts, cities, 'clear'), parts: suggestable(facts, cities, 'parts') } : null), [facts, cities]);
+  const listMask = useMemo(() => {
+    if (!calm || !fit || allow === 'any') return calm?.mask ?? EMPTY;
+    return calm.mask.map((on, i) => on & fit[allow][i]);
+  }, [calm, fit, allow]);
   const ranked = useMemo(
-    () => (calm && cities ? rank(order, calm.codes, calm.mask, verdicts, sort, onePer ? (i) => cities[i].iso2 : undefined) : []),
-    [calm, cities, order, verdicts, sort, onePer],
+    () => (calm && cities ? rank(order, calm.codes, listMask, verdicts, sort, onePer ? (i) => cities[i].iso2 : undefined) : []),
+    [calm, listMask, cities, order, verdicts, sort, onePer],
   );
   const shown = ranked.length;
+  const leftOut = useMemo(() => {
+    if (!calm || allow === 'any') return 0;
+    return calm.mask.reduce((n, on, i) => n + (on && !listMask[i] && calm.codes[i] !== NO_VERDICT && verdicts[calm.codes[i]] ? 1 : 0), 0);
+  }, [calm, listMask, allow, verdicts]);
+  const warningFor = useCallback((i: number) => {
+    if (!facts || !cities) return '';
+    return [adviceFor(facts.advice, cities[i]).short, airportNear(facts, i) ? '' : `nearest airport ${facts.air[i][1]} km away`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+  }, [facts, cities]);
+  const noteFor = useCallback((i: number) => {
+    const short = facts && cities ? adviceFor(facts.advice, cities[i]).short : '';
+    return short && `${short[0].toUpperCase()}${short.slice(1)} (${dateText(facts!.advice.fetched)})`;
+  }, [facts, cities]);
+  const stale = facts ? staleDays(facts.advice.fetched, today) : null;
   const ids = useMemo(() => ranked.slice(0, limit), [ranked, limit]);
 
   const paint = useMemo(() => {
@@ -151,9 +173,9 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   }, [measured, layer]);
   const scene: Scene | null = useMemo(
     () => (cities && estimates && measured
-      ? { cities, codes, basis: estimates.basis, mask, verdicts, origin, selected, paint, featured: sort === 'fit' && !onePer ? [] : ranked.slice(0, 60), picks }
+      ? { cities, codes, basis: estimates.basis, mask, verdicts, origin, selected, paint, onlyFeatured: allow !== 'any', featured: sort === 'fit' && !onePer && allow === 'any' ? [] : ranked.slice(0, 60), picks, note: noteFor }
       : null),
-    [cities, estimates, measured, codes, mask, verdicts, origin, selected, paint, ranked, sort, onePer, picks],
+    [cities, estimates, measured, codes, mask, verdicts, origin, selected, paint, ranked, sort, onePer, allow, picks, noteFor],
   );
 
   const tripBase = `/?${tripQuery(trip)}`;
@@ -186,10 +208,11 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     setLimit(PAGE);
     patch({ ...answer, city: null, view: state.view });
   };
-  /** A lucky dip from the head of the overlooked list, whatever else is set. */
+  /** A lucky dip from the head of the overlooked list, whatever else is set, and never somewhere with a warning unless asked. */
   const surprise = () => {
-    if (!measured || !cities) return;
-    const ok = passing(failures(filterOk, () => true, measured.values, ranges));
+    if (!measured || !cities || !fit) return;
+    const may = fit[safe === 'parts' ? 'parts' : 'clear'];
+    const ok = passing(failures(filterOk, () => true, measured.values, ranges)).map((on, i) => on & may[i]);
     const pool = rank(baseOrder(measured.values, measured.overlooked, 'overlooked'), codes, ok, [true, true, false, false], 'overlooked', (i) => cities[i].iso2)
       .slice(0, 25).filter((i) => i !== selected);
     if (pool.length === 0) {
@@ -201,6 +224,11 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     pick(i);
     setFlight((f) => ({ city: i, n: (f?.n ?? 0) + 1 }));
   };
+  // On a phone the price opens under the map, so scroll until it shows, with as much map above as fits.
+  useEffect(() => {
+    const el = document.getElementById('picked-card');
+    if (flight && el?.offsetParent) window.scrollBy({ top: el.getBoundingClientRect().top + 330 - window.innerHeight });
+  }, [flight]);
   const fact = metric(layer && layer !== 'total' ? layer : 'day');
   const factFor = useCallback((i: number) => {
     const text = calm ? valueText(fact, calm.measured.values[fact.id][i], trip.cur) : '';
@@ -237,10 +265,10 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const card = useMemo(() => selectedCity && dataset && computed && measured && canOpen && (
     <CityCard
       city={selectedCity} index={selected} input={computed.input} budgetUsd={budgetUsd} currency={trip.cur}
-      dataset={dataset} allDays={measured.values.day} today={today} href={hrefFor(selectedCity.id)} onClose={closeCity}
+      dataset={dataset} allDays={measured.values.day} today={today} origin={originCity?.name ?? 'home'} href={hrefFor(selectedCity.id)} onClose={closeCity}
       picked={picked.has(selected)} canPick={state.picks.length < MAX_PICKS} onPick={() => togglePick(selected)} onMonth={toMonth}
     />
-  ), [selectedCity, dataset, computed, measured, canOpen, selected, budgetUsd, trip.cur, today, hrefFor, closeCity, picked, state.picks.length, togglePick, toMonth]);
+  ), [selectedCity, dataset, computed, measured, canOpen, selected, budgetUsd, trip.cur, today, originCity, hrefFor, closeCity, picked, state.picks.length, togglePick, toMonth]);
   const tour = useMemo(() => {
     if (!cities || !facts) return { href: null, left: [] };
     const go = picks.filter((i) => facts.tour[i]).map((i) => cities[i]);
@@ -251,10 +279,21 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const warmAndDry = isWarmAndDry(ranges);
   const changeCurrency = useCallback((cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) }), [patchTrip, trip.budget, trip.cur]);
   const tripUrl = state.city ? hrefFor(state.city) : tripBase;
-  const filtered = Boolean(region || minPopulation || search) || data !== 'all' || state.onePer || Object.keys(ranges).length > 0 || filters.verdicts.includes(false);
+  const filterCount = [region, minPopulation, data !== 'all', safe !== 'clear'].filter(Boolean).length;
+  const filtered = Boolean(region || minPopulation || search || safe !== 'clear') || data !== 'all' || state.onePer || Object.keys(ranges).length > 0 || filters.verdicts.includes(false);
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#results"
+        onClick={(e) => {
+          e.preventDefault();
+          (document.querySelector<HTMLElement>('[id^="row-"]') ?? document.getElementById('results'))?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-[var(--ink)] focus:px-4 focus:py-3 focus:text-white"
+      >
+        Skip to the results
+      </a>
       <SiteHeader
         current="explore" title="Where Can I Afford?" subtitle="Every city, coloured by how well your budget covers the trip."
         tripHref={tripUrl}
@@ -282,24 +321,23 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <label className="flex items-center gap-2 text-sm! flex-1 sm:flex-none sm:w-60 min-w-0">
-                <span className="hidden sm:inline text-muted-foreground font-normal whitespace-nowrap">Colour by</span>
-                <select aria-label="Colour by" className="h-11 w-full min-w-0 px-2 text-sm font-medium bg-input-background border border-border rounded-lg" value={layer ?? ''} onChange={(e) => patch({ layer: (e.target.value || null) as MetricId | null })}>
-                  <option value="">How well the budget covers it</option>
-                  {shownMetrics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                </select>
-              </label>
               {facts?.climate && (
                 <button
                   type="button" aria-pressed={warmAndDry} title="Average highs of 22 to 31°C and at most 8 wet days that month, within your budget"
                   onClick={() => {
                     const { warm: _warm, wet: _wet, ...others } = ranges;
-                    patchFilters({ verdicts: warmAndDry ? ALL_VERDICTS : [true, true, false, false] },
+                    // A way to be given ideas, so it holds to the same rule as the questions.
+                    patchFilters({ verdicts: warmAndDry ? ALL_VERDICTS : [true, true, false, false], safe: !warmAndDry && safe === 'any' ? 'clear' : safe },
                       { ranges: warmAndDry ? others : { ...others, ...WARM_AND_DRY }, layer: warmAndDry ? null : 'warm' });
                   }}
                   className="flex items-center gap-2 h-11 px-3 text-sm! whitespace-nowrap rounded-lg border border-border bg-card hover:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white"
                 >
                   <Sun className="size-4" /> Warm and dry
+                </button>
+              )}
+              {layer && (
+                <button type="button" onClick={() => patch({ layer: null })} className="h-11 text-sm! font-normal! underline underline-offset-4">
+                  Colour by budget
                 </button>
               )}
               <div role="group" aria-label="Month of travel" className="grid grid-cols-12 w-full sm:w-auto sm:ml-auto rounded-lg bg-muted p-1">
@@ -331,34 +369,11 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                 )}
               </WorldMap>
             </div>
-            {card && pickedOnMap && <div className="lg:hidden rise-in border border-border rounded-lg overflow-hidden">{card}</div>}
+            {card && pickedOnMap && <div id="picked-card" className="lg:hidden rise-in border border-border rounded-lg overflow-hidden">{card}</div>}
             <Legend counts={counts} verdicts={verdicts} coloured={!layer} onChange={(v) => patchFilters({ verdicts: v })} />
-            {measured && spreads && (
-              <div className={`grid grid-cols-2 ${measured.by.length > 5 ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-x-5 gap-y-4 pt-1`} role="group" data-moving={live !== calm || undefined} aria-label="How the cities spread. Drag across a chart to keep a stretch.">
-                {measured.by.map(({ m, axis, all }, k) => (
-                  <Spread
-                    key={m.id} metric={m} axis={axis} all={all} kept={spreads[k].counts} unknown={spreads[k].unknown} range={ranges[m.id]}
-                    currency={trip.cur} painted={layer === m.id}
-                    colourOf={(bin) => {
-                      const mid = (bin + 0.5) / axis.bins;
-                      if (layer === m.id) return DOT_COLOURS[dotColour(m.ramp, Math.min(RAMP_STEPS - 1, Math.floor(mid * RAMP_STEPS)))];
-                      return m.id === 'total' ? VERDICT_COLOURS[verdictFor(valueAt(axis, mid), budgetUsd)] : 'var(--sea)';
-                    }}
-                    budget={m.id === 'total' ? along(axis, budgetUsd) : null}
-                    marks={[...new Set([...picks, selected])].filter((i) => i >= 0 && i !== origin && !Number.isNaN(measured.values[m.id][i]))
-                      .map((i) => ({ at: along(axis, measured.values[m.id][i] + (axis.whole ? 0.5 : 0)), strong: i === selected }))}
-                    onRange={(range) => setRange(m.id, range)} onPaint={() => patch({ layer: layer === m.id ? null : m.id })}
-                  />
-                ))}
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Drag across a chart to keep a stretch of it, tap it to let go. Pale bars are all cities, coloured bars the ones still in.
-              {layer && ` Map colours: ${metric(layer).label.toLowerCase()}, ${metric(layer).basis}. Smaller dots are over budget, grey is not known.`}
-            </p>
           </section>
 
-          <section aria-label="Ranked list" className="bg-card border border-border rounded-lg lg:relative">
+          <section id="results" tabIndex={-1} aria-label="Ranked list" className="bg-card border border-border rounded-lg scroll-mt-32 lg:relative lg:col-start-2 lg:row-start-1 lg:row-span-2">
             {card && <div className="hidden lg:block absolute inset-0 z-10 overflow-y-auto bg-card rounded-lg rise-in" key={selected}>{card}</div>}
             <div className={`lg:absolute lg:inset-0 flex flex-col ${card ? 'lg:invisible' : ''}`}>
               <div className="p-3 border-b border-border space-y-2">
@@ -370,7 +385,24 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     className="w-full h-11 pl-9 pr-3 bg-input-background border border-border rounded-lg"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+                  <button
+                    type="button" aria-expanded={filtersOpen} aria-controls="filters" onClick={() => setFiltersOpen((o) => !o)}
+                    className="flex items-center gap-2 h-11 px-3 text-sm! rounded-lg border border-border hover:border-[var(--ink)]"
+                  >
+                    <SlidersHorizontal className="size-4" /> Filters{filterCount > 0 && ` (${filterCount})`}
+                    <ChevronDown className={`size-4 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  <select
+                    aria-label="Rank by" className={select} value={sort}
+                    onChange={(e) => { setLimit(PAGE); patch({ sort: e.target.value as SortKey }); }}
+                  >
+                    <option value="fit">Best fit, then biggest</option>
+                    <option value="overlooked">Overlooked and cheap for the distance</option>
+                    {shownMetrics.map((m) => <option key={m.id} value={m.id}>{m.rankLabel}</option>)}
+                  </select>
+                </div>
+                <div id="filters" className={filtersOpen ? 'grid grid-cols-2 gap-2' : 'hidden'}>
                   <select aria-label="Region" className={select} value={region} onChange={(e) => patchFilters({ region: e.target.value })}>
                     <option value="">All regions</option>
                     {Object.entries(REGION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -386,13 +418,10 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     <option value="city">City’s own data only</option>
                     <option value="checked">Well-reported prices only</option>
                   </select>
-                  <select
-                    aria-label="Rank by" className={select} value={sort}
-                    onChange={(e) => { setLimit(PAGE); patch({ sort: e.target.value as SortKey }); }}
-                  >
-                    <option value="fit">Best fit, then biggest</option>
-                    <option value="overlooked">Overlooked and cheap for the distance</option>
-                    {shownMetrics.map((m) => <option key={m.id} value={m.id}>{m.rankLabel}</option>)}
+                  <select aria-label="Travel warnings" className={select} value={safe} onChange={(e) => patchFilters({ safe: e.target.value as AdviceFilter })}>
+                    <option value="clear">No UK warning, airport near</option>
+                    <option value="parts">Add warnings for some regions</option>
+                    <option value="any">List everywhere</option>
                   </select>
                 </div>
                 <div className="flex justify-between items-center gap-3 text-xs text-muted-foreground">
@@ -404,13 +433,27 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                   {filtered && (
                     <button
                       type="button" className="text-xs! underline underline-offset-4 py-1"
-                      onClick={() => patchFilters({ verdicts: ALL_VERDICTS, region: '', minPopulation: 0, data: 'all', search: '' }, { ranges: {}, onePer: false })}
+                      onClick={() => patchFilters({ verdicts: ALL_VERDICTS, region: '', minPopulation: 0, data: 'all', search: '', safe: 'clear' }, { ranges: {}, onePer: false })}
                     >
                       Clear filters
                     </button>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground"><strong className="text-foreground">Cost only.</strong> Safety, visas and flight routes are not checked. Some places listed are unsafe to visit.</p>
+                {allow !== 'any' && (
+                  <div className="text-xs text-muted-foreground">
+                    <label className="flex items-center gap-1.5 text-xs! font-normal! py-1">
+                      <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={allow === 'parts'} onChange={(e) => patchFilters({ safe: e.target.checked ? 'parts' : 'clear' })} />
+                      Add countries where a UK warning covers only some regions
+                    </label>
+                    {leftOut > 0 && <p>{leftOut.toLocaleString('en-GB')} left out but still on the map: a UK warning, no advice held, or no airport within {AIR_KM} km.</p>}
+                  </div>
+                )}
+                {facts && (
+                  <p className="text-xs text-muted-foreground">
+                    {NOT_INCLUDED} Direct flights not checked. UK travel advice as of {dateText(facts.advice.fetched)}.
+                    {stale !== null && <strong className="text-foreground"> That is {stale} days ago, so check it before you decide.</strong>}
+                  </p>
+                )}
                 {(layer === 'warm' || layer === 'wet') && (
                   <p className="text-xs text-muted-foreground"><strong className="text-foreground">Hilly</strong> means a rough figure: nearby squares differ by 5°C or more, so the city may be much warmer or colder.</p>
                 )}
@@ -422,7 +465,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                 {cities && calm && ids.length > 0 && (
                   <ResultList
                     ids={ids} total={shown} cities={cities} codes={calm.codes} estimates={calm.estimates} budgetUsd={calm.budgetUsd}
-                    currency={trip.cur} selected={selected} picks={picked} canPick={state.picks.length < MAX_PICKS} onPick={togglePick} factFor={factFor} onSelect={pickInList} onMore={showMore}
+                    currency={trip.cur} selected={selected} picks={picked} canPick={state.picks.length < MAX_PICKS} onPick={togglePick} factFor={factFor} warningFor={warningFor} onSelect={pickInList} onMore={showMore}
                     detail={pickedOnMap ? null : card}
                   />
                 )}
@@ -443,11 +486,36 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
               </div>
             </div>
           </section>
+          <section aria-label="Charts" className="space-y-3 lg:col-start-1">
+            {measured && spreads && (
+              <div className={`grid grid-cols-2 ${facts?.climate ? 'md:grid-cols-3 xl:grid-cols-6' : 'md:grid-cols-4'} gap-x-5 gap-y-4 pt-1`} role="group" data-moving={live !== calm || undefined} aria-label="How the cities spread. Drag across a chart to keep a stretch.">
+                {measured.by.map(({ m, axis, all }, k) => (m.id !== 'km' || ranges.km) && (
+                  <Spread
+                    key={m.id} metric={m} axis={axis} all={all} kept={spreads[k].counts} unknown={spreads[k].unknown} range={ranges[m.id]}
+                    currency={trip.cur} painted={layer === m.id}
+                    colourOf={(bin) => {
+                      const mid = (bin + 0.5) / axis.bins;
+                      if (layer === m.id) return DOT_COLOURS[dotColour(m.ramp, Math.min(RAMP_STEPS - 1, Math.floor(mid * RAMP_STEPS)))];
+                      return m.id === 'total' ? VERDICT_COLOURS[verdictFor(valueAt(axis, mid), budgetUsd)] : 'var(--sea)';
+                    }}
+                    budget={m.id === 'total' ? along(axis, budgetUsd) : null}
+                    marks={[...new Set([...picks, selected])].filter((i) => i >= 0 && i !== origin && !Number.isNaN(measured.values[m.id][i]))
+                      .map((i) => ({ at: along(axis, measured.values[m.id][i] + (axis.whole ? 0.5 : 0)), strong: i === selected }))}
+                    onRange={(range) => setRange(m.id, range)} onPaint={() => patch({ layer: layer === m.id ? null : m.id })}
+                  />
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Drag across a chart to keep a stretch of it, tap it to let go. Tap its name to colour the map by it. Pale bars are all cities, coloured bars the ones still in.
+              {layer && ` Map colours: ${metric(layer).label.toLowerCase()}, ${metric(layer).basis}. Smaller dots are over budget, grey is not known.`}
+            </p>
+          </section>
         </div>
         {dataset && measured && estimates && computed && picks.length > 0 && (
           <Compare
             picks={picks} dataset={dataset} values={measured.values} codes={codes} estimates={estimates} input={computed.input} budgetUsd={budgetUsd}
-            currency={trip.cur} open={comparing} tour={tour} onOpen={setComparing} onSelect={pickOnMap} onDrop={togglePick}
+            currency={trip.cur} open={comparing} tour={tour} warningFor={warningFor} onOpen={setComparing} onSelect={pickOnMap} onDrop={togglePick}
           />
         )}
       </main>
@@ -455,8 +523,15 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         <p>
           <strong>Estimates, not live prices.</strong> They come from a 2019 cost-of-living dataset adjusted for inflation, plus
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
-          you could reach by train.
+          you could reach by train or where no airport is near.
         </p>
+        {facts && (
+          <p>
+            Travel advice: {facts.advice.source}, fetched {dateText(facts.advice.fetched)}. Contains public sector information licensed under the{' '}
+            <a className="underline underline-offset-2" href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noreferrer">Open Government Licence v3.0</a>.{' '}
+            Airports: OurAirports, public domain, as of {dateText(facts.airports.date)}.
+          </p>
+        )}
         {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.</p>}
         {facts?.climate && (
           <p>

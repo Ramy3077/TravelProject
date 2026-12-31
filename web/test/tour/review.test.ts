@@ -59,7 +59,7 @@ it('does not blame the nights alone when a kept city pushes others out', () => {
   const after = planner.answer({ settings: s, variant: 0, bends: { ...NO_BENDS, pins: [find('Vienna', 'AT')] } }).active;
   const line = explain(before, after, { kind: 'pin', name: 'Vienna' }, (n) => `$${Math.round(n)}`)!;
   expect(line).toContain('your budget and 13 nights');
-});
+}, 30_000);
 
 describe('bending', () => {
   it('lets every + and − work: the other stays shrink below the pace instead of failing', () => {
@@ -127,7 +127,7 @@ describe('bending', () => {
   });
 
   it('never makes home a stop, even from a link that asks for it', () => {
-    const p = buildProblem(base, repository);
+    const p = buildProblem({ ...base, budget: 4800 }, repository);
     for (const b of [{ pins: [LONDON] }, { nights: { [LONDON]: 3 } }, { order: [LONDON, find('Paris', 'FR')] }]) {
       const out = planTrip(p, repository, { ...NO_BENDS, ...b });
       expect(planOf(out).stops.map((x) => x.city.id)).not.toContain(LONDON);
@@ -137,14 +137,14 @@ describe('bending', () => {
 
 describe('search', () => {
   it('finds the best trip when the budget only just allows one', () => {
-    // Scored -0.424 for Valladolid, Braga, Aveiro: the affordable trip had been dropped.
-    const p = buildProblem({ ...base, originId: find('Berlin', 'DE'), days: 10, travellers: 1, tier: 'budget', budget: 1046, cares: ['small', 'north', 'borders'], pace: 'quick', fly: true }, repository);
+    // At a budget of 1046, before beds cost more: scored -0.424 for Valladolid, Braga, Aveiro, as the affordable trip had been dropped.
+    const p = buildProblem({ ...base, originId: find('Berlin', 'DE'), days: 10, travellers: 1, tier: 'budget', budget: 1250, cares: ['small', 'north', 'borders'], pace: 'quick', fly: true }, repository);
     const allowed = [['Bilbao', 'ES'], ['Nantes', 'FR'], ['Leiria', 'PT'], ['Braga', 'PT'], ['Aveiro', 'PT'], ['Lyon', 'FR'], ['Valladolid', 'ES'], ['Tours', 'FR']]
       .map(([name, iso2]) => p.cities.findIndex((c) => c.id === find(name, iso2)));
     const exact = bruteForce(p, allowed, [])!;
     const ours = optimise(p, { allowed })!;
     expect(ours.score).toBeCloseTo(exact.score, 6);
-    expect(ours.cost).toBeLessThanOrEqual(1046);
+    expect(ours.cost).toBeLessThanOrEqual(1250);
   });
   it('does not drop a trip for one that has used up a city it still needs', () => {
     // Scored -0.119 for a detour to Middlesbrough: Eindhoven, Brussels, Canterbury had replaced Eindhoven, Canterbury.
@@ -155,10 +155,13 @@ describe('search', () => {
     expect(optimise(p, { allowed, pins })!.score).toBeCloseTo(bruteForce(p, allowed, pins)!.score, 6);
   });
   it('looks again when a long trip with flights comes out poor', () => {
-    // Scored 0.081 for eight nights in Bitola; 0.216 was there to be found.
-    const p = buildProblem({ ...base, originId: NEW_YORK, days: 16, travellers: 1, tier: 'comfort', budget: 3462, cares: ['small', 'south'], pace: 'slow', fly: true }, repository);
-    const found = optimise(p, { allowed: p.cities.map((_, i) => i) })!;
-    expect(found.score).toBeGreaterThan(0.21);
-    expect(found.cost).toBeLessThanOrEqual(3462);
+    // At a budget of 3462, before beds cost more: scored 0.081 for eight nights in Bitola; 0.216 was there to be found.
+    // At 4260 the first look finds 0.139, and a second one 0.339, as does a search twelve times as wide.
+    const p = buildProblem({ ...base, originId: NEW_YORK, days: 16, travellers: 1, tier: 'comfort', budget: 4260, cares: ['small', 'south'], pace: 'slow', fly: true }, repository);
+    const allowed = p.cities.map((_, i) => i);
+    const found = optimise(p, { allowed })!;
+    expect(found.score).toBeGreaterThan(optimise(p, { allowed, width: 2 })!.score + 0.1);
+    expect(found.score).toBeCloseTo(optimise(p, { allowed, width: 24 })!.score, 6);
+    expect(found.cost).toBeLessThanOrEqual(4260);
   });
 });

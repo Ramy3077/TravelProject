@@ -49,6 +49,7 @@ export function parseExplore(p: { get(key: string): string | null }, today: stri
   const region = p.get('region') ?? '';
   const size = Number(p.get('size'));
   const data = p.get('data');
+  const safe = p.get('safe');
   const sort = LEGACY_SORT[p.get('sort') ?? ''] ?? p.get('sort');
   const layer = p.get('colour');
   return {
@@ -67,6 +68,7 @@ export function parseExplore(p: { get(key: string): string | null }, today: stri
       minPopulation: SIZE_OPTIONS.includes(size) ? size : 0,
       data: data === 'solid' || data === 'city' || data === 'checked' ? (data satisfies DataFilter) : 'all',
       search: (p.get('q') ?? '').slice(0, 60),
+      safe: safe === 'any' || safe === 'parts' ? safe : 'clear',
     },
     sort: sort === 'overlooked' || isMetricId(sort) ? sort : 'fit',
     onePer: p.get('one') === '1',
@@ -114,6 +116,7 @@ export function exploreQuery(s: ExploreState): string {
   if (f.minPopulation) q.set('size', String(f.minPopulation));
   if (f.data !== 'all') q.set('data', f.data);
   if (f.search) q.set('q', f.search);
+  if (f.safe !== 'clear') q.set('safe', f.safe);
   if (s.sort !== 'fit') q.set('sort', s.sort);
   if (s.onePer) q.set('one', '1');
   if (s.layer) q.set('colour', s.layer);

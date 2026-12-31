@@ -14,7 +14,7 @@ import { DOT_COLOURS, dotColour } from '@/lib/explore/renderer';
 import heritage from '../../scripts/heritage-sites.json';
 import { NEAR_KM, inSnapshot } from '../../scripts/facts';
 
-const facts = factsJson as CityFacts;
+const facts = factsJson as unknown as CityFacts;
 const input = { originCityId: '1826645935', startDate: '2027-02-10', endDate: '2027-02-15', travellers: 2, tier: 'balanced' } as const;
 const est = estimateAll(input, allCities, repository);
 const values = metricValues(input, est, allCities, facts);

@@ -12,7 +12,7 @@ describe('explore URL', () => {
   it('round-trips every piece of state', () => {
     const s: ExploreState = {
       trip: { from: '1392685764', start: '2027-03-01', end: '2027-03-09', people: 3, style: 'comfort', budget: 4321.5, cur: 'EUR' },
-      filters: { verdicts: [true, true, false, false], region: 'east-asia', minPopulation: 1_000_000, data: 'solid', search: 'São & co' },
+      filters: { verdicts: [true, true, false, false], region: 'east-asia', minPopulation: 1_000_000, data: 'solid', search: 'São & co', safe: 'parts' },
       sort: 'overlooked',
       onePer: true,
       layer: 'light',
@@ -49,7 +49,7 @@ describe('explore URL', () => {
 
   it('falls back to defaults for junk instead of failing', () => {
     expect(
-      parse('from=<script>&start=2027-02-31&end=x&people=99&style=posh&budget=-1&cur=XYZ&region=__proto__&size=7&data=?&sort=?&city=a b&view=NaN,1,2'),
+      parse('from=<script>&start=2027-02-31&end=x&people=99&style=posh&budget=-1&cur=XYZ&region=__proto__&size=7&data=?&safe=?&sort=?&city=a b&view=NaN,1,2'),
     ).toEqual(parse(''));
     expect(parse('budget=').trip.budget).toBe(1500);
     expect(parse('budget=Infinity').trip.budget).toBe(1500);

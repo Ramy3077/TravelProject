@@ -57,3 +57,27 @@ export function doubtedSquares(grid: Grid): Set<string> {
   }
   return out;
 }
+
+/** GOV.UK's name for a country where it differs from ours. Written out, not matched by likeness: a wrong match here would hide a warning. */
+const ADVICE_NAMES: Record<string, string> = {
+  'Bahamas, The': 'The Bahamas',
+  Burma: 'Myanmar (Burma)',
+  'Congo (Brazzaville)': 'Congo',
+  'Congo (Kinshasa)': 'Democratic Republic of the Congo',
+  'Cook Islands': 'Cook Islands, Tokelau and Niue',
+  'Côte d’Ivoire': "Côte d'Ivoire",
+  'Gambia, The': 'The Gambia',
+  'Gaza Strip': 'Palestine',
+  'West Bank': 'Palestine',
+  'Korea, North': 'North Korea',
+  'Korea, South': 'South Korea',
+  Macau: 'Macao',
+  Nauru: 'Naoero',
+  Reunion: 'Réunion',
+  'Saint Kitts and Nevis': 'St Kitts and Nevis',
+  'Saint Lucia': 'St Lucia',
+  'Saint Vincent and the Grenadines': 'St Vincent and the Grenadines',
+  'Sao Tome and Principe': 'São Tomé and Principe',
+  'United States': 'USA',
+};
+export const adviceName = (country: string): string => ADVICE_NAMES[country] ?? country;

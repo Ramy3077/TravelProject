@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import advice from '../../../data/raw/travel-advice.json';
+import airfields from '../../../data/raw/airports.json';
+import factsJson from '@/lib/data/generated/facts.json';
+import { allCities, repository } from '@/lib/data/repository';
+import { assessAffordability } from '@/lib/engine/afford';
+import { addDays } from '@/lib/engine/date';
+import { haversineKm } from '@/lib/engine/distance';
+import { AIR_KM, adviceFor, airText, airportNear, staleDays, suggestable } from '@/lib/explore/advice';
+import { estimateAll, verdictCodes } from '@/lib/explore/compute';
+import type { BakedFacts, CityFacts } from '@/lib/explore/facts';
+import { failures, metricValues, overlooked, passing } from '@/lib/explore/metrics';
+import { QUESTIONS } from '@/lib/explore/questions';
+import { allowedIn, baseOrder, filterMask, rank } from '@/lib/explore/select';
+import { parseExplore } from '@/lib/explore/urlState';
+import { toUsd } from '@/lib/currency';
+import { adviceName } from '../../scripts/facts';
+
+const facts = factsJson as unknown as BakedFacts;
+const all: CityFacts = { ...facts, climate: null };
+const at = (name: string, iso2: string) => allCities.findIndex((c) => c.name === name && c.iso2 === iso2);
+const level = (name: string, iso2: string) => adviceFor(facts.advice, allCities[at(name, iso2)]).level;
+// Straight from the source file, so the baked copy cannot vouch for itself.
+const row = new Map(advice.countries.map((c) => [c.name, c.alertStatus as string[]]));
+const warned = (i: number) => (row.get(adviceName(allCities[i].country)) ?? ['no row']).length > 0;
+
+describe('travel advice', () => {
+  it('reads each kind of warning, and does not guess which part', () => {
+    expect([level('Damascus', 'SY'), level('Kabul', 'AF'), level('Tripoli', 'LY'), level('Lviv', 'UA'), level('Cairo', 'EG'), level('Lisbon', 'PT')])
+      .toEqual(['whole', 'whole', 'parts', 'parts', 'parts', 'none']);
+    const egypt = adviceFor(facts.advice, allCities[at('Cairo', 'EG')]);
+    expect(egypt.text).toContain('We do not know whether Cairo is in one of them');
+    expect(egypt.url).toBe('https://www.gov.uk/foreign-travel-advice/egypt');
+  });
+  it('treats no row, and a warning in new words, as not checked rather than safe', () => {
+    expect(level('San Juan', 'PR')).toBe('unchecked');
+    expect(level('London', 'GB')).toBe('unchecked');
+    const odd = { ...facts.advice, by: { FR: [['avoid_the_moon'], '2026-12-31', 'france'] as [string[], string, string] } };
+    expect(adviceFor(odd, allCities[at('Paris', 'FR')]).level).toBe('unchecked');
+  });
+  it('gives every city the warning of its own country in the source file', () => {
+    allCities.forEach((c, i) => expect(adviceFor(facts.advice, c).level !== 'none', c.name).toBe(warned(i)));
+  });
+  it('says so when the table is over 30 days old', () => {
+    expect(staleDays('2026-12-31', '2027-01-30')).toBeNull();
+    expect(staleDays('2026-12-31', '2027-01-31')).toBe(31);
+  });
+});
+
+describe('airports', () => {
+  it('finds the nearest in the source file', () => {
+    for (const [name, iso2] of [['Bitola', 'MK'], ['Setif', 'DZ'], ['Vlore', 'AL'], ['Suva', 'FJ']]) {
+      const i = at(name, iso2);
+      const km = Math.min(...airfields.airports.map((a) => haversineKm(allCities[i].lat, allCities[i].lon, a[2] as number, a[3] as number)));
+      expect(facts.air[i][1], name).toBe(Math.round(km));
+    }
+  });
+  it('says when there is none near, and never that a direct flight exists', () => {
+    expect(airportNear(facts, at('Vlore', 'AL'))).toBe(false);
+    expect(airText(facts, at('Vlore', 'AL'), 'Vlore', 'London')).toContain(`no airport with scheduled flights within ${AIR_KM} km`);
+    expect(airText(facts, at('Setif', 'DZ'), 'Setif', 'London')).toContain('We do not know whether it has a direct flight from London');
+  });
+});
+
+describe('what the page puts forward', () => {
+  const start = parseExplore(new URLSearchParams('budget=3000'), '2026-12-31');
+  /** The list as the page builds it. */
+  const listFor = (s: typeof start, allow = allowedIn(s.sort, s.filters)) => {
+    const input = { originCityId: s.trip.from, startDate: s.trip.start, endDate: s.trip.end, travellers: s.trip.people, tier: s.trip.style };
+    const est = estimateAll(input, allCities, repository);
+    const values = metricValues(input, est, allCities, all);
+    const codes = verdictCodes(est.point, toUsd(s.trip.budget, s.trip.cur));
+    const { warm: _w, wet: _r, ...ranges } = s.ranges; // weather is a separate download
+    const ok = passing(failures(filterMask(allCities, est.basis, facts.thin, s.filters), () => true, values, ranges));
+    const may = allow === 'any' ? null : suggestable(facts, allCities, allow);
+    return rank(baseOrder(values, overlooked(est, allCities, all), s.sort), codes, may ? ok.map((on, i) => on & may[i]) : ok, s.filters.verdicts, s.sort);
+  };
+
+  it.each(QUESTIONS.map((q) => [q.ask, q] as const))('"%s" lists nowhere with a warning, no row or no airport', (_ask, q) => {
+    const list = listFor({ ...start, ...q.answer(start, '2026-12-31') });
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.filter((i) => warned(i) || facts.air[i][1] > AIR_KM).map((i) => allCities[i].name)).toEqual([]);
+  });
+  it('"Overlooked", which "Surprise me" draws from, is held to the same rule however it is reached', () => {
+    const list = listFor({ ...start, sort: 'overlooked' });
+    expect(list.length).toBeGreaterThan(50);
+    expect(list.some(warned)).toBe(false);
+  });
+  it('lets in warnings for some regions when asked, but never for a whole country', () => {
+    const levels = new Set(listFor({ ...start, sort: 'overlooked', filters: { ...start.filters, safe: 'parts' } }).map((i) => adviceFor(facts.advice, allCities[i]).level));
+    expect([...levels].sort()).toEqual(['none', 'parts']);
+  });
+  it('holds the opening list to it too, but finds any place by name', () => {
+    expect(listFor(start).some(warned)).toBe(false);
+    const found = listFor({ ...start, filters: { ...start.filters, search: 'Damascus' } });
+    expect(found.map((i) => allCities[i].iso2)).toEqual(['SY']);
+    expect(listFor({ ...start, sort: 'overlooked', filters: { ...start.filters, safe: 'any' } }).some(warned)).toBe(false);
+  });
+  it('never offers one as a cheaper place to go instead', () => {
+    let offered = 0;
+    for (const [name, iso2] of [['Lisbon', 'PT'], ['Istanbul', 'TR'], ['Bucharest', 'RO'], ['Warsaw', 'PL'], ['Tunis', 'TN'], ['Tbilisi', 'GE'], ['Bangkok', 'TH'], ['Manchester', 'GB']]) {
+      const input = { originCityId: start.trip.from, destinationCityId: allCities[at(name, iso2)].id, startDate: '2027-05-10', endDate: addDays('2027-05-10', 7), travellers: 2, tier: 'balanced' } as const;
+      const lever = assessAffordability({ budget: 900, input, ctx: repository }).levers.find((l) => l.kind === 'cheaper_destination');
+      if (!lever) continue;
+      offered++;
+      const i = allCities.findIndex((c) => c.id === lever.params?.destinationCityId);
+      expect(warned(i) && allCities[i].iso2 !== 'GB', `${name}: ${allCities[i].name}`).toBe(false);
+      expect(facts.air[i][1]).toBeLessThanOrEqual(AIR_KM);
+    }
+    expect(offered).toBeGreaterThan(3);
+  });
+});

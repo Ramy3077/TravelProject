@@ -22,6 +22,8 @@ interface ResultListProps {
   onPick: (index: number) => void;
   /** One more fact for a row, such as its daylight. */
   factFor: (index: number) => string;
+  /** What to know before going, such as a travel warning. Empty for most. */
+  warningFor: (index: number) => string;
   onSelect: (index: number) => void;
   onMore: () => void;
   /** Rendered under the selected row on small screens, where the map may be off screen. */
@@ -31,7 +33,7 @@ interface ResultListProps {
 const BASIS_NOTE = { city: '', country: 'country average', rough: 'rough guess' };
 
 export const ResultList = memo(function ResultList({
-  ids, total, cities, codes, estimates, budgetUsd, currency, selected, picks, canPick, onPick, factFor, onSelect, onMore, detail,
+  ids, total, cities, codes, estimates, budgetUsd, currency, selected, picks, canPick, onPick, factFor, warningFor, onSelect, onMore, detail,
 }: ResultListProps) {
   return (
     <>
@@ -62,6 +64,7 @@ export const ResultList = memo(function ResultList({
                       {factFor(i)} · {verdict}
                       {BASIS_NOTE[basis] && ` · ${BASIS_NOTE[basis]}`}
                     </span>
+                    {warningFor(i) && <span className="block text-xs font-medium text-[#a32c16]">{warningFor(i)}</span>}
                   </span>
                   <span className="text-right tabular-nums shrink-0">
                     <span className="display block text-lg leading-6">

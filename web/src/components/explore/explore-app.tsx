@@ -8,7 +8,7 @@ import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
 import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
 import { SUBSTITUTE_RULES } from '@/lib/engine/substitutes';
-import { AIR_KM, adviceFor, airportNear, dateText, staleDays, suggestable, type AdviceFilter } from '@/lib/explore/advice';
+import { AIR_KM, adviceFor, airportNear, dateText, staleDays, suggestable, type AdviceFilter, flightSearch } from '@/lib/explore/advice';
 import { CLIMATE_URL, rowWeather } from '@/lib/explore/climate';
 import { MONTHS, inMonth, valueText } from '@/lib/explore/cityView';
 import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
@@ -268,6 +268,11 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const originCity: City | null = useMemo(() => (cities
     ? cities[dataset.indexById.get(trip.from) ?? -1] ?? initialOrigin
     : trip.from === initialOrigin.id ? initialOrigin : null), [cities, dataset, trip.from, initialOrigin]);
+  const flightsFor = useCallback((i: number) => {
+    if (!facts || !originCity || !airportNear(facts, i)) return null;
+    const [airport] = facts.airports.names[facts.air[i][0]];
+    return { airport, href: flightSearch(originCity.name, airport, trip.start, trip.end) };
+  }, [facts, originCity, trip.start, trip.end]);
 
   const selectedCity = selected >= 0 && cities ? cities[selected] : null;
   const card = useMemo(() => selectedCity && dataset && computed && measured && canOpen && (
@@ -481,7 +486,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                 {cities && calm && ids.length > 0 && (
                   <ResultList
                     ids={ids} total={shown} cities={cities} codes={calm.codes} estimates={calm.estimates}
-                    currency={trip.cur} selected={selected} picks={picked} canPick={state.picks.length < MAX_PICKS} onPick={togglePick} factFor={factFor} warningFor={warningFor} onSelect={pickInList} onMore={showMore}
+                    currency={trip.cur} selected={selected} picks={picked} canPick={state.picks.length < MAX_PICKS} onPick={togglePick} factFor={factFor} warningFor={warningFor} flightsFor={flightsFor} onSelect={pickInList} onMore={showMore}
                     detail={pickedOnMap ? null : card}
                   />
                 )}

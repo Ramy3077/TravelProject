@@ -126,6 +126,10 @@ export function staleDays(fetched: string, today: string): number | null {
 export const dateText = (iso: string): string =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+/** A search on Google Flights, opened only if the reader follows the link. We hold no routes, so somebody else has to say. */
+export const flightSearch = (originCity: string, airport: string, start: string, end: string): string =>
+  `https://www.google.com/travel/flights?${new URLSearchParams({ q: `Flights from ${originCity} to ${airport} on ${start} through ${end}` })}`;
+
 /** How you would get there, as far as we know. */
 export function airText(facts: BakedFacts, i: number, city: string, origin: string): string {
   const [a, km] = facts.air[i];

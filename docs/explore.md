@@ -7,12 +7,12 @@ We asked the old page three real questions (from London, December 2026).
 | Question | What it said | Now |
 |---|---|---|
 | £400, one student, February (4 nights, budget style) | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | 15 countries, none both warm and dry. **Fits:** Tangier £215 to £378 (17°C), Tuzla £217 to £380, Bitola £221 to £375, Kragujevac £229 to £394. **Might fit:** 11 more, such as Tirana £266 to £477 |
-| Two people, ten warm days in May (£1,500, balanced) | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | Six cities, all in Morocco. **Fits:** Tetouan £611 to £1,061 (22°C), Oujda £666 to £1,142 (24°C). **Might fit:** Tangier £811 to £1,502, Kenitra, Rabat, Casablanca £951 to £1,769 |
+| Two people, ten warm days in May (£1,500, balanced) | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | Five cities, all in Morocco. **Fits:** only Tetouan, £611 to £1,061 (22°C). **Might fit:** Tangier £811 to £1,502, Kenitra, Rabat, Casablanca £951 to £1,769 |
 | Somewhere cheap I would never have thought of (£400, February) | No way to ask | "Overlooked", 14 countries. **Fits:** Tetouan £187 to £320, Tuzla, Bitola, Kragujevac. **Might fit:** Liepāja £235 to £419, Jena £283 to £543 and eight more |
 
-Degrees are average daily highs for the month. Well-reported prices only, one city per country for the first and third.
+Degrees are average daily highs for the month. Well-reported prices only, one city per country for the first and third. Direct flights are not checked: of the February four, a reviewer found one only to Tangier, and the others probably mean a change or a long bus.
 
-**Withdrawn.** Two earlier sets of answers. The first named Cairo, Baghdad, Tripoli, Sfax, Setif (£616), Monastir (£706), Canakkale, Vlorë and others: some had UK travel warnings, beds were at about half the real cost, and Vlorë has no airport near it. The second gave one figure a city and included Agadir (£1,009), where real beds cost about three times ours.
+**Withdrawn.** Three earlier sets of answers. The first named Cairo, Baghdad, Tripoli, Sfax, Setif (£616), Monastir (£706), Canakkale, Vlorë and others: some had UK travel warnings, beds were at about half the real cost, and Vlorë has no airport near it. The second gave one figure a city and included Agadir (£1,009), where real beds cost about three times ours. The third said Oujda fits, where they cost 1.8 times ours.
 
 ## When a trip fits
 
@@ -35,12 +35,22 @@ Every city stays on the map. The ranked list, the ready-made questions, "Surpris
 - **No row is not "safe".** Puerto Rico, Guam, Jersey, the Isle of Man, Greenland, the Faroe Islands, American Samoa, Vatican City and the UK itself have none, so they are left out too. The single-trip page and Grand Tour still offer UK cities.
 - **Country names** that differ from GOV.UK's are matched by a written list (`adviceName` in `web/scripts/facts.ts`), never by likeness.
 - **Typing a name** finds any city, with its warning beside it, from three letters. One or two are ignored, as "a" alone would list thousands of warned places. So does "List everywhere" under Filters.
-- **Every label is dated**, and links to the country's official page. **After 30 days it no longer counts as safe:** all three pages stop suggesting anywhere until the reader chooses to go on with the old advice, and the "cheaper destination" idea disappears. So this table must be refreshed every month: `python3 scripts/fetch_travel_advice.py`, then `npm run build:facts` in `web/`.
-- **Airports** (`data/raw/airports.json`) are medium and large ones marked as having scheduled flights in April 2023. 60 km in a straight line is our choice. 5,989 of 8,271 cities pass. It says nothing about routes, so the city view says a direct flight is unknown.
+- **Every label is dated**, and links to the country's official page. **After 30 days it no longer counts as safe:** all three pages stop suggesting anywhere until the reader chooses to go on with the old advice, and the "cheaper destination" idea disappears. See "Keeping the advice fresh". By hand: `python3 scripts/fetch_travel_advice.py`, then `npm run build:facts` in `web/`.
+- **Airports** (`data/raw/airports.json`) are medium and large ones marked as having scheduled flights in April 2023. 60 km in a straight line is our choice. 5,989 of 8,271 cities pass. It says nothing about routes, so every "Fits" and "Might fit" on the list says direct flights are not checked, with a link that searches Google Flights for that airport and those dates. Nothing is sent unless the link is followed.
 - **Next door:** nobody flies to Manhattan from New York. 150 km is our choice, and the fare model means nothing below it.
 - **Beds far dearer than we say:** where the rooms we looked up cost more than the top of our range, the city is never suggested and never better than "might fit", and its page says why. Today: Agadir (3.2 times ours), Marrakech (2.6), Burgas (11.3), Sétif (2.5) and Oujda (1.8). `npm run build:facts` works the list out from `bed-prices.json`. We checked only 29 cities, so others like them are surely still listed.
 - **"Check one trip" and Grand Tour** show the same warning, date and link. Under a warning the verdict reads "On money alone".
 - **Grand Tour** follows the same rules, which today removes Chișinău and Burgas, and only flies to stops with an airport near. Its own limit for "too close to home" stays 50 km, as it travels overland.
+
+## Keeping the advice fresh
+
+`.github/workflows/travel-advice.yml` runs at 05:23 UTC on the 1st and 15th, or by hand from the Actions tab. Once a month would leave the advice too old for a day or more, as the limit is 30 days. It fetches the table, rebuilds `facts.json`, runs the checks, and opens or updates one pull request from the branch `travel-advice-refresh`, listing which warnings changed (`web/scripts/advice-changes.ts`).
+
+- **It never merges.** Somebody has to, at least once every 30 days, and that deploys the site.
+- **Two jobs.** The one that runs npm packages can only read. The other can push a branch and open a pull request, and runs no code from npm or the repository. GitHub cannot limit its permission to one branch: only the script does, unless `main` is protected.
+- **One setting is needed:** Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". Without it the branch is pushed, but the last step fails.
+- **It starts only once it is on `main`.** GitHub also switches off schedules in public repositories after 60 days without activity.
+- **Failed checks are reported at the end of the pull request, not hidden,** and do not stop it, as a new warning should not wait. If more than 20 pages cannot be read, nothing is proposed.
 
 ## Beds
 

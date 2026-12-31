@@ -23,6 +23,8 @@ interface ResultListProps {
   factFor: (index: number) => string;
   /** What to know before going, such as a travel warning. Empty for most. */
   warningFor: (index: number) => string;
+  /** The nearest airport and a search for flights there. Null when none is near. */
+  flightsFor: (index: number) => { airport: string; href: string } | null;
   onSelect: (index: number) => void;
   onMore: () => void;
   /** Rendered under the selected row on small screens, where the map may be off screen. */
@@ -32,7 +34,7 @@ interface ResultListProps {
 const BASIS_NOTE = { city: '', country: 'country average', rough: 'rough guess' };
 
 export const ResultList = memo(function ResultList({
-  ids, total, cities, codes, estimates, currency, selected, picks, canPick, onPick, factFor, warningFor, onSelect, onMore, detail,
+  ids, total, cities, codes, estimates, currency, selected, picks, canPick, onPick, factFor, warningFor, flightsFor, onSelect, onMore, detail,
 }: ResultListProps) {
   return (
     <>
@@ -40,6 +42,7 @@ export const ResultList = memo(function ResultList({
         {ids.map((i, rank) => {
           const city = cities[i];
           const basis = BASES[estimates.basis[i]];
+          const flights = codes[i] < 2 ? flightsFor(i) : null;
           const verdict = VERDICT_SHORT[VERDICTS[codes[i]]];
           return (
             <li key={city.id} className={i === selected ? 'bg-accent/60' : ''}>
@@ -80,6 +83,12 @@ export const ResultList = memo(function ResultList({
                   {picks.has(i) ? <Check className="size-5" /> : <Plus className="size-5" />}
                 </button>
               </div>
+              {flights && (
+                <p className="-mt-1.5 pb-2 pl-[5.125rem] pr-3 text-xs text-muted-foreground">
+                  Direct flights not checked.{' '}
+                  <a className="inline-block py-1 underline underline-offset-2 hover:text-foreground" href={flights.href} target="_blank" rel="noreferrer" aria-label={`Look up flights to ${city.name}, airport ${flights.airport}`}>Look up <span className="hidden sm:inline">flights to </span>{flights.airport}</a>
+                </p>
+              )}
               {i === selected && detail && <div className="lg:hidden px-3 pb-3">{detail}</div>}
             </li>
           );

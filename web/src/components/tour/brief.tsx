@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CityAutocomplete } from '@/components/city-autocomplete';
 import type { City } from '@/lib/api/tripApi';
-import { CURRENCIES, convertBudget, isBudget, symbolOf } from '@/lib/currency';
+import { CURRENCIES, amountProblem, convertBudget, isBudget, parseAmount, symbolOf } from '@/lib/currency';
 import { MAX_START, MAX_TRAVELLERS } from '@/lib/limits';
 import { ALL_CARES, CARES, PACES } from '@/lib/tour/objective';
 import type { Care, Pace } from '@/lib/tour/types';
@@ -53,6 +53,7 @@ const toSlide = (v: number): number => (100 * Math.log(Math.min(HIGH, Math.max(L
 
 export function BudgetControl({ state, onChange }: { state: TourState; onChange: (patch: Partial<TourState>) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const problem = draft === null ? null : amountProblem(draft, state.cur);
   return (
     <div className="t-budget">
       <label htmlFor="t-budget">Budget for everyone</label>
@@ -65,10 +66,12 @@ export function BudgetControl({ state, onChange }: { state: TourState; onChange:
           onChange={(e) => {
             const text = e.target.value;
             setDraft(text);
-            const n = Number(text.replace(/[^\d.]/g, ''));
+            const n = parseAmount(text);
             if (isBudget(n, state.cur)) onChange({ budget: n });
           }}
           onBlur={() => setDraft(null)}
+          aria-invalid={problem !== null}
+          aria-describedby="t-budget-problem"
         />
         <select aria-label="Currency" value={state.cur} onChange={(e) => {
           const cur = e.target.value as TourState['cur'];
@@ -77,6 +80,7 @@ export function BudgetControl({ state, onChange }: { state: TourState; onChange:
           {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
+      <p id="t-budget-problem" role="status" className="t-problem">{problem && `${problem} Still using ${symbolOf(state.cur)}${state.budget.toLocaleString('en-GB')}.`}</p>
       <input
         type="range"
         className="budget-slider"
@@ -130,7 +134,7 @@ export function Brief({ state, origin, today, onOrigin, onChange }: {
             <label key={c} title={`Measured by ${CARES[c].measure}`}><input type="checkbox" checked={state.cares.includes(c)} onChange={() => toggle(c)} /><span>{CARES[c].label}</span></label>
           ))}
         </div>
-        <p>{state.cares.length === 0 ? 'With nothing chosen every city counts the same, so you get the easiest route.' : `Measured by ${state.cares.map((c) => CARES[c].measure.split(':')[0]).join('; ')}. Well-known places count for more, judged by how early an atlas names them and by UNESCO’s list. We hold no ratings.`}</p>
+        <p>{state.cares.length === 0 ? 'With nothing chosen every city counts the same, so you get the easiest route.' : `Measured by ${state.cares.map((c) => CARES[c].measure.split(':')[0]).join('; ')}. Well-known places count for more, judged by how early map makers name them. We hold no ratings.`}</p>
       </fieldset>
       <Choice<Pace> legend="Pace" name="pace" value={state.pace} onChange={(pace) => onChange({ pace })} options={(Object.keys(PACES) as Pace[]).map((p) => [p, PACES[p].label] as const)} />
       <Choice<Tier> legend="Style" name="style" value={state.style} onChange={(style) => onChange({ style })} options={STYLES} />

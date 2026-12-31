@@ -6,7 +6,7 @@ We asked the old page three real questions (from London, December 2026).
 
 | Question | What it said | Now |
 |---|---|---|
-| £400, one student, February | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | One city per country, well-reported prices only: Istanbul, Casablanca, Algiers, Lviv, Tunis, Skopje, Tirana |
+| £400, one student, February | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | One city per country, well-reported prices only: Istanbul, Casablanca, Damascus, Algiers, Tripoli, Lviv, Tunis, in that order. Three of those are in or near war zones, which cost data cannot see |
 | Two people, ten warm days in May | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | Needs climate data, see below. Ready, but hidden until it is in the repo |
 | Somewhere cheap I would never have thought of | No way to ask | "Overlooked": Setif, Monastir, Tetouan, Tuzla, Jena, Vlorë, Bitola, Liepāja |
 

@@ -10,7 +10,9 @@ import { NIGHT_STRIDE, type Problem } from './problem';
 //     or when even its most optimistic finish scores below a trip already found.
 //   - Heuristic pruning: a label that costs more and scores less than another at
 //     the same (nights, city) is dropped, and at most `width` survive. The two
-//     may have visited different cities, so this can lose the best trip.
+//     may have visited different cities, so this can lose the best trip. When
+//     the result is poor, a second pass drops a label only for one that has been
+//     nowhere extra.
 //   - Long lists are first screened to about 200 promising cities.
 //   - Polish: the result is then improved by single changes (swap, add, drop or
 //     move a stop, shift a night) until none helps.
@@ -50,7 +52,8 @@ const PIN_WORTH = 1000;
 const THRIFT = 1e-7;
 const SCREEN_ABOVE = 160;
 const RUNNERS_UP = 3;
-/** For trips so constrained that the best one found scores below zero. */
+/** Below this score a trip is worth a second, wider look. Good ones score 1 or more. */
+const POOR = 0.4;
 const WIDE = 40;
 
 /** Fewest nights per stop: the pace's own, unless the must-see cities leave no room. */
@@ -131,18 +134,18 @@ const crowded = (p: Problem): boolean => p.settings.fly && p.nights > 14;
 
 export function optimise(p: Problem, rules: Rules): Route | null {
   const found = climb(p, rules);
-  // A trip worse than none at all usually means a tight budget, where the few
-  // labels kept per city are the dear ones and the affordable trip was dropped.
-  if (!found || found.score >= 0 || rules.width || rules.order || rules.goal === 'cheapest') return found;
-  const wider = climb(p, { ...rules, width: crowded(p) ? DEFAULT_WIDTH : WIDE });
+  // A poor trip usually means little choice, where dropping a partial trip for one
+  // that has used up a city it still needs loses the best. So look again, with care.
+  if (!found || found.score >= POOR || rules.width || rules.order || rules.goal === 'cheapest') return found;
+  const wider = climb(p, { ...rules, width: crowded(p) ? DEFAULT_WIDTH : WIDE }, true);
   return wider && wider.score > found.score ? wider : found;
 }
 
-function climb(p: Problem, rules: Rules): Route | null {
+function climb(p: Problem, rules: Rules, careful = false): Route | null {
   const width = rules.width ?? (crowded(p) ? 2 : DEFAULT_WIDTH);
   // A narrow first pass finds a good trip to prune against.
   const first = width > 1 ? search(p, rules, 1, -Infinity) : null;
-  const second = search(p, rules, width, first ? first.internal : -Infinity);
+  const second = search(p, rules, width, first ? first.internal : -Infinity, careful);
   const found = second ?? first;
   if (!found) return null;
   if (rules.order || rules.goal === 'cheapest') return found.route;
@@ -261,7 +264,17 @@ function grow(): void {
   lPins = up(lPins, new Uint8Array(LABELS));
 }
 
-function search(p: Problem, rules: Rules, width: number, floor: number): { route: Route; internal: number; runnersUp: Route[] } | null {
+/** Whether everywhere label `a` has been, `b` has been too. */
+function within(a: number, b: number): boolean {
+  for (; a !== -1; a = lPrev[a]) {
+    let l = b;
+    while (l !== -1 && lCity[l] !== lCity[a]) l = lPrev[l];
+    if (l === -1) return false;
+  }
+  return true;
+}
+
+function search(p: Problem, rules: Rules, width: number, floor: number, careful = false): { route: Route; internal: number; runnersUp: Route[] } | null {
   const N = p.nights;
   const size = p.cities.length;
   const cheapest = rules.goal === 'cheapest';
@@ -364,11 +377,11 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
         let beaten = false;
         for (let i = 0; i < had; i++) {
           const o = bin[i];
-          if (lCost[o] <= cost && lScore[o] >= score) {
+          if (lCost[o] <= cost && lScore[o] >= score && (!careful || within(lPrev[o], from))) {
             beaten = true;
             break;
           }
-          if (lCost[o] < cost || lScore[o] > score) bin[kept++] = o;
+          if (lCost[o] < cost || lScore[o] > score || (careful && !within(from, lPrev[o]))) bin[kept++] = o;
         }
         if (beaten) continue; // nothing was removed yet: a beaten label cannot itself beat a kept one
         if (kept === width) {

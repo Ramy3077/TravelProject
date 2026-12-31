@@ -54,7 +54,7 @@ function bentProblem(p: Problem, insisted: readonly number[], among: readonly nu
   return { ...p, hopCost, hopHours, hopToll: tolls, match };
 }
 /** On the 0 to 1 match scale. Large enough to hold a trip together, small enough to let a poor fit go. */
-export const HEAD_START = 0.45;
+export const HEAD_START = 0.35;
 const FEW_NEIGHBOURS = 12;
 
 export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {

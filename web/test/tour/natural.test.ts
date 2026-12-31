@@ -5,7 +5,7 @@ import { isNatural, naturalness, shortestLoop } from '@/lib/tour/natural';
 import { planTrip } from '@/lib/tour/plan';
 import { TOUR_GEO, buildProblem } from '@/lib/tour/problem';
 import renownJson from '@/lib/data/generated/renown.json';
-import { mapRank, renownOf } from '@/lib/tour/renown';
+import { heritageSites, mapRank, renownOf } from '@/lib/tour/renown';
 import { NO_BENDS } from '@/lib/tour/types';
 import { REQUESTS } from './requests';
 
@@ -40,13 +40,15 @@ describe('renown', () => {
     TOUR_GEO.id.forEach((_, i) => {
       expect(mapRank(i)).toBeGreaterThanOrEqual(0);
       expect(mapRank(i)).toBeLessThanOrEqual(10);
+      expect(Number.isInteger(heritageSites(i))).toBe(true);
     });
     expect(renownOf(find('Rome', 'IT'))).toBeGreaterThan(renownOf(find('Latina', 'IT')));
     expect(renownOf(find('Florence', 'IT'))).toBeGreaterThan(renownOf(find('Duisburg', 'DE')));
+    expect(renownOf(find('Granada', 'ES'))).toBeGreaterThan(renownOf(find('Kristiansand', 'NO')));
   });
-  it('uses only the source whose licence is clear', () => {
-    expect(Object.keys(renownJson).sort()).toEqual(['rank', 'source']);
-    expect(renownJson.source).toMatch(/Natural Earth.*public domain/);
+  it('uses only sources whose licence is clear', () => {
+    expect(Object.keys(renownJson).sort()).toEqual(['heritage', 'rank', 'source']);
+    expect(renownJson.source).toMatch(/Natural Earth.*public domain.*Wikidata \(CC0 1\.0\)/);
   });
   it('raises a match but never past the best, and makes long hops dearer than two short ones', () => {
     const c = { population: 900_000, coastKm: 5, lat: 45, costRank: 0.5 };

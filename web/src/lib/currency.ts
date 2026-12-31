@@ -43,9 +43,16 @@ export function isBudget(amount: number, c: DisplayCurrency): boolean {
   return amount >= 0.01 && amount <= maxBudget(c);
 }
 
-/** What was typed, as a number: "£1,500", "1 500" and "1e3" all count. NaN for anything else, never a guess at it. */
+/**
+ * What was typed, as a number: "£1,500", "1 500", "1.500,50" and "1e3" all count.
+ * NaN for anything else. Three digits after a mark are thousands, since no
+ * currency here has three decimals; one or two after a last comma are cents.
+ */
 export function parseAmount(text: string): number {
-  const bare = text.trim().replace(/^[£$€]|[£$€]$/g, '').replace(/[\s,]/g, '');
+  const bare = text.trim().replace(/^[£$€]|[£$€]$/g, '').replace(/\s/g, '')
+    .replace(/^\d{1,3}(\.\d{3})+(?=,\d{1,2}$|$)/, (whole) => whole.replaceAll('.', ''))
+    .replace(/^(\d+),(\d{1,2})$/, '$1.$2')
+    .replaceAll(',', '');
   return /^(\d+\.?\d*|\.\d+)(e\d+)?$/i.test(bare) ? Number(bare) : NaN;
 }
 

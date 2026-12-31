@@ -1,5 +1,5 @@
 import { haversineKm } from '@/lib/engine/distance';
-import { LINE_NAMES } from '@/lib/verdictStyle';
+import { LINE_NAMES, rangeText } from '@/lib/verdictStyle';
 import type { Care, Leg, Plan, Stop } from '@/lib/tour/types';
 
 export const MODE_LABEL = { train: 'Train', coach: 'Coach', flight: 'Flight' } as const;
@@ -41,7 +41,7 @@ export function reasons(stop: Stop, cares: readonly Care[], money: (usd: number)
   return out.join(', ');
 }
 
-export const legText = (l: Leg, money: (usd: number) => string): string => `${MODE_LABEL[l.mode]}, about ${hoursText(l.hours)}, ${money(l.cost.point)}`;
+export const legText = (l: Leg, money: (usd: number) => string): string => `${MODE_LABEL[l.mode]}, about ${hoursText(l.hours)}, ${rangeText(l.cost, money)}`;
 
 export function totals(plan: Plan): Record<(typeof SERIES)[number]['key'], number> {
   const sum = (f: (s: Stop) => number) => plan.stops.reduce((n, s) => n + f(s), 0);
@@ -88,7 +88,8 @@ export const titleOf = (plan: Plan): string => {
 
 /** Stops whose costs lean on something wider than the city's own prices, in words for the reader. */
 export function priceWarning(stop: Stop): string | null {
-  const { country, coverage, guessed } = stop.city;
+  const { name, country, coverage, guessed, bedCheck } = stop.city;
+  if (bedCheck !== undefined) return `Expect to pay much more for a bed: rooms in ${name} cost about ${bedCheck >= 10 ? Math.round(bedCheck) : bedCheck} times our figure when we looked.`;
   if (coverage === 'country-fallback' && guessed.length === 0) return `No prices of its own: uses the average for ${country}.`;
   if (coverage === 'global-fallback') return 'No local prices at all: uses a world average, so treat the cost as a guess.';
   if (guessed.length > 0) return `${coverage === 'country-fallback' ? `No prices of its own: uses the average for ${country}. ` : ''}No local price for ${guessed.map((l) => LINE_NAMES[l]).join(' or ')}: uses a world average, so treat it as a guess.`;

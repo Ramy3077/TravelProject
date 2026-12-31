@@ -42,8 +42,8 @@ describe('the city view', () => {
   it('prices each month as the engine would, and this month as shown', () => {
     const year = yearOf(input, rome.id, repository, TODAY);
     expect(year).toHaveLength(12);
-    expect(year[1]).toMatchObject({ current: true, total: e.breakdown.total.point });
-    expect(year[6].total).toBe(estimateTrip({ ...input, startDate: '2027-07-10', endDate: '2027-07-15', destinationCityId: rome.id }, repository).breakdown.total.point);
+    expect(year[1]).toMatchObject({ current: true, total: e.breakdown.total });
+    expect(year[6].total).toEqual(estimateTrip({ ...input, startDate: '2027-07-10', endDate: '2027-07-15', destinationCityId: rome.id }, repository).breakdown.total);
     expect(year[5].light).toBeGreaterThan(year[11].light);
   });
 

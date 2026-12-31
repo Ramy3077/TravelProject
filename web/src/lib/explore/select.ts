@@ -43,7 +43,7 @@ const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/
 
 /** 1 for each city that passes every filter except the verdict toggles. */
 export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, thin: CityFacts['thin'], f: Omit<Filters, 'verdicts' | 'safe'>): Uint8Array {
-  const q = fold(f.search.trim());
+  const q = fold(searchFor(f.search));
   const maxBasis = f.data === 'city' || f.data === 'checked' ? 0 : f.data === 'solid' ? 1 : 2;
   const mask = new Uint8Array(cities.length);
   for (let i = 0; i < cities.length; i++) {
@@ -59,10 +59,13 @@ export function filterMask(cities: readonly CityRecord[], basis: Uint8Array, thi
 
 /**
  * What the list may hold just now. "Overlooked" is a list of ideas, so never a place we would not put
- * forward. Someone who types a name knows what they are after, so a search finds every place, labelled.
+ * forward. Someone who types a name knows what they are after, so a search finds every place, labelled. One or two
+ * letters are not a name yet, and would let in thousands.
  */
+export const LEAST_LETTERS = 3;
+export const searchFor = (typed: string): string => (typed.trim().length < LEAST_LETTERS ? '' : typed.trim());
 export const allowedIn = (sort: SortKey, { safe, search }: Pick<Filters, 'safe' | 'search'>): AdviceFilter =>
-  sort === 'overlooked' ? (safe === 'any' ? 'clear' : safe) : search.trim() ? 'any' : safe;
+  sort === 'overlooked' ? (safe === 'any' ? 'clear' : safe) : searchFor(search) ? 'any' : safe;
 
 /** Cities per verdict among those passing the mask. */
 export function countVerdicts(codes: Uint8Array, mask: Uint8Array): [number, number, number, number] {

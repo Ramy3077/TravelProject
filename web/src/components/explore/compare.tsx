@@ -8,10 +8,10 @@ import { computeMaxDays } from '@/lib/engine/afford';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { CityRecord } from '@/lib/engine/types';
 import { valueText } from '@/lib/explore/cityView';
-import type { Estimates, TripInput } from '@/lib/explore/compute';
+import { VERDICTS, type Estimates, type TripInput } from '@/lib/explore/compute';
 import type { ExploreDataset } from '@/lib/explore/dataset';
 import { metricsOf, type Values } from '@/lib/explore/metrics';
-import { NOT_INCLUDED } from '@/lib/verdictStyle';
+import { NOT_INCLUDED, VERDICT_SHORT, daysText, rangeText } from '@/lib/verdictStyle';
 import { Mark } from './mark';
 
 /** The cities set aside: always to hand at the foot of the page, side by side when opened, and one step from a Grand Tour. */
@@ -38,7 +38,10 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
     const known = v.filter((x) => !Number.isNaN(x));
     return { m, v, top: Math.max(...known, 1e-9), best: known.length > 1 ? (m.best === 'low' ? Math.min(...known) : Math.max(...known)) : NaN };
   });
-  const lasts = picks.map((i) => computeMaxDays(estimateTrip({ ...input, destinationCityId: cities[i].id }, ctx), budgetUsd));
+  const lasts = picks.map((i) => {
+    const e = estimateTrip({ ...input, destinationCityId: cities[i].id }, ctx);
+    return daysText(computeMaxDays(e, budgetUsd, 'max'), computeMaxDays(e, budgetUsd, 'point'));
+  });
   const names = new Intl.ListFormat('en-GB').format(tour.left.map((c) => c.name));
   return (
     <section aria-label="Cities set aside" className="rise-in sticky bottom-0 z-30 -mx-4 sm:-mx-6 bg-card border-t border-border shadow-[0_-6px_24px_rgb(18_48_58/0.12)]">
@@ -63,8 +66,8 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
                   <th scope="row" className="sticky left-0 z-10 bg-card w-28 sm:w-44 pl-4 sm:pl-6 pr-2 py-2 text-left font-normal text-muted-foreground">{m.label}</th>
                   {v.map((x, k) => (
                     <td key={picks[k]} className="px-3 py-2 tabular-nums">
-                      <span className={x === best ? 'font-semibold' : ''}>{valueText(m, x, currency)}</span>
-                      {m.id === 'total' && <span className="block text-xs text-muted-foreground">{formatUsd(estimates.min[picks[k]], currency)} to {formatUsd(estimates.max[picks[k]], currency)}</span>}
+                      <span className={x === best ? 'font-semibold' : ''}>{m.id === 'total' ? rangeText({ min: estimates.min[picks[k]], max: estimates.max[picks[k]] }, (n) => formatUsd(n, currency)) : valueText(m, x, currency)}</span>
+                      {m.id === 'total' && <span className="block text-xs text-muted-foreground">{VERDICT_SHORT[VERDICTS[codes[picks[k]]]]}</span>}
                       <span aria-hidden="true" className="block h-1 mt-1 rounded-full bg-muted">
                         {!Number.isNaN(x) && <span className="grow-in block h-full rounded-full" style={{ width: `${Math.max(0, (100 * x) / top)}%`, background: x === best ? 'var(--route)' : 'var(--sea)' }} />}
                       </span>
@@ -73,8 +76,8 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
                 </tr>
               ))}
               <tr className="border-t border-border">
-                <th scope="row" className="sticky left-0 z-10 bg-card pl-4 sm:pl-6 pr-2 py-2 text-left font-normal text-muted-foreground">Days the budget lasts</th>
-                {lasts.map((n, k) => <td key={picks[k]} className="px-3 py-2 tabular-nums">{n === undefined ? 'None' : n >= 60 ? '60 or more' : `About ${n}`}</td>)}
+                <th scope="row" className="sticky left-0 z-10 bg-card pl-4 sm:pl-6 pr-2 py-2 text-left font-normal text-muted-foreground">How long the budget lasts</th>
+                {lasts.map((n, k) => <td key={picks[k]} className="px-3 py-2 tabular-nums">{n ?? 'None'}</td>)}
               </tr>
             </tbody>
           </table>

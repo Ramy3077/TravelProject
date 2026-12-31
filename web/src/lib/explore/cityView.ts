@@ -1,8 +1,9 @@
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
+import { daysText } from '@/lib/verdictStyle';
 import { computeMaxDays } from '@/lib/engine/afford';
 import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
 import { estimateTrip } from '@/lib/engine/estimate';
-import type { DataContext, EstimateResult } from '@/lib/engine/types';
+import type { CostRange, DataContext, EstimateResult } from '@/lib/engine/types';
 import type { Weather } from './climate';
 import { dayCost, type TripInput } from './compute';
 import { dayOfYear, daylightHours, middleOf } from './daylight';
@@ -56,20 +57,20 @@ export function whyThisMuch(e: EstimateResult, travellers: number, budgetUsd: nu
   const share = Math.round((100 * line.point) / b.total.point);
   const each = dayCost(b, e.nights, e.days, travellers);
   const cheaper = shareAbove(allDays, each.total);
-  const lasts = computeMaxDays(e, budgetUsd);
+  const lasts = daysText(computeMaxDays(e, budgetUsd, 'max'), computeMaxDays(e, budgetUsd, 'point'));
   const season = { off: 'off-peak, which lowers', shoulder: 'neither peak nor off-peak, which leaves', peak: 'peak season, which raises' }[e.factors.seasonality.label];
   return [
     `${PART[name]} is the biggest part, ${share}% of the total${name === 'transport' ? `: a modelled return fare for ${e.factors.distanceKm.toLocaleString('en-GB')} km` : ''}.`,
     `A day there is about ${money(each.total)} each: ${money(each.bed)} for a bed, ${money(each.food)} for food and ${money(each.around)} to get around. ${
       cheaper >= 50 ? `Days cost more in ${cheaper}% of cities.` : `Days cost less in ${100 - cheaper}% of cities.`}`,
-    lasts === undefined ? 'The budget does not cover a single day there.' : `The budget would last ${lasts >= 60 ? 'two months or more' : `about ${lasts} ${lasts === 1 ? 'day' : 'days'}`}.`,
+    lasts === null ? 'The budget does not cover a single day there.' : `The budget would last ${lasts}.`,
     `We treat the month as ${season} fares and beds${e.factors.seasonality.label === 'shoulder' ? ' as they are' : ''}. That is a rule for the whole hemisphere, not a count of visitors.`,
   ];
 }
 
 export interface MonthView {
   month: number;
-  total: number;
+  total: CostRange;
   light: number;
   /** Average daily high and wet days. Null when not known. */
   warm: number | null;
@@ -86,7 +87,7 @@ export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today
     const endDate = addDays(startDate, nights);
     return {
       month: k + 1,
-      total: estimateTrip({ ...input, startDate, endDate, destinationCityId: cityId }, ctx).breakdown.total.point,
+      total: estimateTrip({ ...input, startDate, endDate, destinationCityId: cityId }, ctx).breakdown.total,
       light: daylightHours(lat, dayOfYear(middleOf(startDate, endDate))),
       warm: weather?.high[k] ?? null,
       wet: weather?.wet[k] ?? null,

@@ -10,7 +10,7 @@ import type { CityRecord, DataContext, EstimateInput, EstimateResult, Verdict } 
 
 export type TripInput = Omit<EstimateInput, 'destinationCityId' | 'currency'>;
 
-export const VERDICTS: readonly Verdict[] = ['comfortable', 'feasible', 'tight', 'over'];
+export const VERDICTS: readonly Verdict[] = ['fits', 'might', 'unlikely', 'over'];
 /** Code for the origin itself, which is not a destination. */
 export const NO_VERDICT = 255;
 
@@ -36,6 +36,8 @@ export interface Estimates {
   distanceKm: Float64Array;
   /** Index into BASES. */
   basis: Uint8Array;
+  /** 1 where our own check found real beds far dearer than the model says. */
+  doubt: Uint8Array;
 }
 
 export function estimateAll(input: TripInput, cities: readonly CityRecord[], ctx: DataContext): Estimates {
@@ -47,6 +49,7 @@ export function estimateAll(input: TripInput, cities: readonly CityRecord[], ctx
     day: new Float64Array(n).fill(NaN),
     distanceKm: new Float64Array(n),
     basis: new Uint8Array(n),
+    doubt: new Uint8Array(n),
   };
   for (let i = 0; i < n; i++) {
     const city = cities[i];
@@ -58,6 +61,7 @@ export function estimateAll(input: TripInput, cities: readonly CityRecord[], ctx
     out.day[i] = dayCost(breakdown, nights, days, input.travellers).total;
     out.distanceKm[i] = factors.distanceKm;
     out.basis[i] = BASES.indexOf(basisOf(factors));
+    out.doubt[i] = factors.bedCheck === undefined ? 0 : 1;
   }
   return out;
 }
@@ -72,13 +76,13 @@ export function dayCost(b: EstimateResult['breakdown'], nights: number, days: nu
   return { bed, food, around, total: bed + food + around };
 }
 
-const CODE: Record<Verdict, number> = { comfortable: 0, feasible: 1, tight: 2, over: 3 };
+const CODE: Record<Verdict, number> = { fits: 0, might: 1, unlikely: 2, over: 3 };
 
 /** Verdict code (index into VERDICTS) for every city at a budget in USD. */
-export function verdictCodes(point: Float64Array, budgetUsd: number): Uint8Array {
+export function verdictCodes({ min, point, max, doubt }: Pick<Estimates, 'min' | 'point' | 'max' | 'doubt'>, budgetUsd: number): Uint8Array {
   const out = new Uint8Array(point.length);
   for (let i = 0; i < point.length; i++) {
-    out[i] = Number.isNaN(point[i]) ? NO_VERDICT : CODE[verdictFor(point[i], budgetUsd)];
+    out[i] = Number.isNaN(point[i]) ? NO_VERDICT : CODE[verdictFor({ min: min[i], point: point[i], max: max[i] }, budgetUsd, doubt[i] === 1)];
   }
   return out;
 }

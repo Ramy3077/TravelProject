@@ -26,7 +26,7 @@ export interface Metric {
 }
 
 export const METRICS: readonly Metric[] = [
-  { id: 'total', label: 'Whole trip', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest trip first', ramp: 'sea', basis: 'estimate, fares modelled' },
+  { id: 'total', label: 'Whole trip, typical', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest trip first', ramp: 'sea', basis: 'estimate, fares modelled' },
   { id: 'day', label: 'A day there', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest days first', ramp: 'sea', basis: 'estimate per person: bed, food, getting around' },
   { id: 'warm', label: 'Warmth', unit: 'celsius', log: false, best: 'high', rankLabel: 'Warmest first', ramp: 'glow', basis: 'average daily high that month over 30 years, for a square about 50 km across' },
   { id: 'wet', label: 'Wet days', unit: 'days', log: false, best: 'low', rankLabel: 'Driest first', ramp: 'sea', basis: 'days with any rain or snow that month, 30-year average, for a square about 50 km across' },

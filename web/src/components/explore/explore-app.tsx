@@ -7,21 +7,21 @@ import { SiteHeader } from '@/components/site-header';
 import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
 import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
-import { verdictFor } from '@/lib/engine/afford';
+import { SUBSTITUTE_RULES } from '@/lib/engine/substitutes';
 import { AIR_KM, adviceFor, airportNear, dateText, staleDays, suggestable, type AdviceFilter } from '@/lib/explore/advice';
 import { CLIMATE_URL, rowWeather } from '@/lib/explore/climate';
 import { MONTHS, inMonth, valueText } from '@/lib/explore/cityView';
 import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
 import {
-  METRICS, RAMP_STEPS, WARM_AND_DRY, isWarmAndDry, metricsOf, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
+  METRICS, RAMP_STEPS, WARM_AND_DRY, isWarmAndDry, metricsOf, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, type MetricId, type Range,
 } from '@/lib/explore/metrics';
 import { QUESTIONS, ownTrip, type Asked, type Question } from '@/lib/explore/questions';
 import { DOT_COLOURS, dotColour, type Scene } from '@/lib/explore/renderer';
 import { grandTourHref } from '@/lib/explore/tourLink';
-import { REGION_LABELS, allowedIn, baseOrder, countVerdicts, filterMask, rank, type DataFilter, type Filters, type SortKey } from '@/lib/explore/select';
+import { LEAST_LETTERS, REGION_LABELS, allowedIn, baseOrder, countVerdicts, filterMask, rank, type DataFilter, type Filters, type SortKey } from '@/lib/explore/select';
 import { ALL_VERDICTS, MAX_PICKS, SIZE_OPTIONS, exploreQuery, parseExplore, type ExploreState, type MapView } from '@/lib/explore/urlState';
 import { tripQuery, type TripParams } from '@/lib/tripLink';
-import { NOT_INCLUDED, VERDICT_COLOURS, VERDICT_SHORT } from '@/lib/verdictStyle';
+import { NOT_INCLUDED, VERDICT_SHORT } from '@/lib/verdictStyle';
 import { BudgetBar } from './budget-bar';
 import { CityCard } from './city-card';
 import { Compare } from './compare';
@@ -61,6 +61,8 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const [asked, setAsked] = useState<Asked | null>(null);
   /** The settings for which "Surprise me" found nowhere. */
   const [noSurprise, setNoSurprise] = useState<ExploreState | null>(null);
+  /** The reader has said to go on using travel advice that is over 30 days old. */
+  const [oldOk, setOldOk] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { trip, filters } = state;
 
@@ -87,7 +89,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const estimates = computed?.estimates;
 
   const budgetUsd = toUsd(trip.budget, trip.cur);
-  const codes = useMemo(() => (estimates ? verdictCodes(estimates.point, budgetUsd) : EMPTY), [estimates, budgetUsd]);
+  const codes = useMemo(() => (estimates ? verdictCodes(estimates, budgetUsd) : EMPTY), [estimates, budgetUsd]);
   const { region, minPopulation, data, search, verdicts, safe } = filters;
   const facts = dataset?.facts;
   const shownMetrics = useMemo(() => (facts ? metricsOf(facts) : METRICS.filter((m) => m.id !== 'warm' && m.id !== 'wet')), [facts]);
@@ -126,6 +128,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const mask = useMemo(() => passing(fails), [fails]);
   const spreads = useMemo(() => measured?.by.map(({ m, axis, bins }) => spread(m.id, bins, axis.bins, fails)), [measured, fails]);
   const counts = useMemo(() => countVerdicts(codes, mask), [codes, mask]);
+  const affordable = useMemo(() => (estimates ? [counts[0], counts[1]] as const : null), [estimates, counts]);
   const selected = dataset?.indexById.get(state.city ?? '') ?? -1;
   const origin = dataset?.indexById.get(computed?.input.originCityId ?? '') ?? -1;
   const picks = useMemo(
@@ -142,7 +145,11 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const { onePer } = state;
   // The map keeps every city, warning or not. The list keeps only what it may put forward.
   const allow = allowedIn(sort, { safe, search });
-  const fit = useMemo(() => (facts && cities ? { clear: suggestable(facts, cities, 'clear'), parts: suggestable(facts, cities, 'parts') } : null), [facts, cities]);
+  const fit = useMemo(() => {
+    if (!facts || !cities) return null;
+    const on = { home: cities[origin], today, oldOk };
+    return { clear: suggestable(facts, cities, 'clear', on), parts: suggestable(facts, cities, 'parts', on) };
+  }, [facts, cities, origin, today, oldOk]);
   const listMask = useMemo(() => {
     if (!calm || !fit || allow === 'any') return calm?.mask ?? EMPTY;
     return calm.mask.map((on, i) => on & fit[allow][i]);
@@ -158,13 +165,14 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   }, [calm, listMask, allow, verdicts]);
   const warningFor = useCallback((i: number) => {
     if (!facts || !cities) return '';
-    return [adviceFor(facts.advice, cities[i]).short, airportNear(facts, i) ? '' : `nearest airport ${facts.air[i][1]} km away`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+    return [adviceFor(facts.advice, cities[i]).short, airportNear(facts, i) ? '' : `nearest airport ${facts.air[i][1]} km away`, Object.hasOwn(facts.beds.dearer, cities[i].id) ? 'beds cost far more than this' : ''].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
   }, [facts, cities]);
   const noteFor = useCallback((i: number) => {
     const short = facts && cities ? adviceFor(facts.advice, cities[i]).short : '';
     return short && `${short[0].toUpperCase()}${short.slice(1)} (${dateText(facts!.advice.fetched)})`;
   }, [facts, cities]);
   const stale = facts ? staleDays(facts.advice.fetched, today) : null;
+  const blocked = stale !== null && !oldOk && allow !== 'any';
   const ids = useMemo(() => ranked.slice(0, limit), [ranked, limit]);
 
   const paint = useMemo(() => {
@@ -295,7 +303,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         Skip to the results
       </a>
       <SiteHeader
-        current="explore" title="Where Can I Afford?" subtitle="Every city, coloured by how well your budget covers the trip."
+        current="explore" title="Where Can I Afford?" subtitle="Every city, coloured by whether your budget covers the trip."
         tripHref={tripUrl}
         tourHref={`/tour?${tripQuery(trip)}&days=${nightsBetween(trip.start, trip.end) + 1}`}
       />
@@ -303,7 +311,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         <TripFields trip={trip} origin={originCity} onChange={patchTrip} />
         <div className="sticky top-0 z-20 -mx-4 px-4 py-2 -my-2 bg-background/95 sm:-mx-6 sm:px-6 lg:static lg:m-0 lg:p-0">
           <BudgetBar
-            budget={trip.budget} currency={trip.cur} affordable={estimates ? counts[0] + counts[1] : null}
+            budget={trip.budget} currency={trip.cur} affordable={affordable}
             onBudget={setBudget} onCurrency={changeCurrency}
           />
         </div>
@@ -314,7 +322,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           ))}
           <button type="button" className={`${chip} order-first sm:order-none flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
         </div>
-        {noSurprise === state && (
+        {noSurprise === state && !blocked && (
           <p role="status" className="text-sm text-muted-foreground">Nothing overlooked fits this budget. Raise it, or clear a filter or a chart.</p>
         )}
 
@@ -380,7 +388,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                   <input
-                    type="search" aria-label="Find a city or country" placeholder="Find a city or country" maxLength={60}
+                    type="search" aria-label="Find a city or country" placeholder="City or country, 3+ letters" maxLength={60}
                     value={search} onChange={(e) => patchFilters({ search: e.target.value })}
                     className="w-full h-11 pl-9 pr-3 bg-input-background border border-border rounded-lg"
                   />
@@ -439,37 +447,47 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     </button>
                   )}
                 </div>
-                {allow !== 'any' && (
-                  <div className="text-xs text-muted-foreground">
-                    <label className="flex items-center gap-1.5 text-xs! font-normal! py-1">
-                      <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={allow === 'parts'} onChange={(e) => patchFilters({ safe: e.target.checked ? 'parts' : 'clear' })} />
-                      Add countries where a UK warning covers only some regions
-                    </label>
-                    {leftOut > 0 && <p>{leftOut.toLocaleString('en-GB')} left out but still on the map: a UK warning, no advice held, or no airport within {AIR_KM} km.</p>}
-                  </div>
-                )}
+                {search.trim() && search.trim().length < LEAST_LETTERS && <p role="status" className="text-xs text-muted-foreground">Type {LEAST_LETTERS} letters to search.</p>}
                 {facts && (
-                  <p className="text-xs text-muted-foreground">
-                    {NOT_INCLUDED} Direct flights not checked. UK travel advice as of {dateText(facts.advice.fetched)}.
-                    {stale !== null && <strong className="text-foreground"> That is {stale} days ago, so check it before you decide.</strong>}
-                  </p>
+                  <details className="text-xs text-muted-foreground group">
+                    <summary className="cursor-pointer whitespace-nowrap py-0.5">Not insurance, visas, bags or sights. <span className="underline underline-offset-2">More</span></summary>
+                    <div className="pt-1 space-y-1.5">
+                      <p>{NOT_INCLUDED} Each range runs from cheap to dear prices, and a trip fits only when its top does. Direct flights are not checked.</p>
+                      {allow !== 'any' && (
+                        <>
+                          <p>
+                            Listed here: places with no UK travel warning, an airport within {AIR_KM} km, at least {SUBSTITUTE_RULES.minFromHomeKm} km from home, and beds we have no reason to think far dearer.
+                            {leftOut > 0 && ` ${leftOut.toLocaleString('en-GB')} are left out but still on the map.`} Search for a name to see any place.
+                          </p>
+                          <label className="flex items-center gap-1.5 text-xs! font-normal! py-1">
+                            <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={allow === 'parts'} onChange={(e) => patchFilters({ safe: e.target.checked ? 'parts' : 'clear' })} />
+                            Add countries where a UK warning covers only some regions
+                          </label>
+                        </>
+                      )}
+                      <p>UK travel advice as of {dateText(facts.advice.fetched)}.</p>
+                      {(layer === 'warm' || layer === 'wet') && <p><strong className="text-foreground">Hilly</strong> means a rough figure: nearby squares differ by 5°C or more, so the city may be much warmer or colder.</p>}
+                      {sort === 'overlooked' && <p>Overlooked: under a million people, not the country’s biggest city, well-reported prices. Ordered by trip cost against the 300 cities at the nearest distance.</p>}
+                    </div>
+                  </details>
                 )}
-                {(layer === 'warm' || layer === 'wet') && (
-                  <p className="text-xs text-muted-foreground"><strong className="text-foreground">Hilly</strong> means a rough figure: nearby squares differ by 5°C or more, so the city may be much warmer or colder.</p>
-                )}
-                {sort === 'overlooked' && (
-                  <p className="text-xs text-muted-foreground">Under a million people, not the country’s biggest city, well-reported prices. Ordered by trip cost against the 300 cities at the nearest distance.</p>
-                )}
+                {stale !== null && !blocked && <p className="text-xs"><strong>The travel advice here is {stale} days old. Check it before you decide.</strong></p>}
               </div>
               <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
                 {cities && calm && ids.length > 0 && (
                   <ResultList
-                    ids={ids} total={shown} cities={cities} codes={calm.codes} estimates={calm.estimates} budgetUsd={calm.budgetUsd}
+                    ids={ids} total={shown} cities={cities} codes={calm.codes} estimates={calm.estimates}
                     currency={trip.cur} selected={selected} picks={picked} canPick={state.picks.length < MAX_PICKS} onPick={togglePick} factFor={factFor} warningFor={warningFor} onSelect={pickInList} onMore={showMore}
                     detail={pickedOnMap ? null : card}
                   />
                 )}
-                {calm && shown === 0 && warmAndDry && (
+                {calm && blocked && (
+                  <div className="p-6 text-sm text-center text-muted-foreground space-y-3">
+                    <p>The travel advice we hold is {stale} days old, too old to call anywhere safe, so nothing is suggested. The map and the search still work.</p>
+                    <button type="button" className="text-sm! underline underline-offset-4 text-foreground" onClick={() => setOldOk(true)}>Suggest places anyway, and I will check the advice</button>
+                  </div>
+                )}
+                {calm && !blocked && shown === 0 && warmAndDry && (
                   <p className="p-6 text-sm text-center text-muted-foreground">
                     Nowhere here is that warm and dry in {MONTHS[monthOf(trip.start) - 1]} for this budget.{' '}
                     <button
@@ -480,7 +498,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     </button>
                   </p>
                 )}
-                {calm && shown === 0 && !warmAndDry && (
+                {calm && !blocked && shown === 0 && !warmAndDry && (
                   <p className="p-6 text-sm text-center text-muted-foreground">No city matches. Raise the budget, or clear a filter or a chart.</p>
                 )}
               </div>
@@ -496,7 +514,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     colourOf={(bin) => {
                       const mid = (bin + 0.5) / axis.bins;
                       if (layer === m.id) return DOT_COLOURS[dotColour(m.ramp, Math.min(RAMP_STEPS - 1, Math.floor(mid * RAMP_STEPS)))];
-                      return m.id === 'total' ? VERDICT_COLOURS[verdictFor(valueAt(axis, mid), budgetUsd)] : 'var(--sea)';
+                      return 'var(--sea)';
                     }}
                     budget={m.id === 'total' ? along(axis, budgetUsd) : null}
                     marks={[...new Set([...picks, selected])].filter((i) => i >= 0 && i !== origin && !Number.isNaN(measured.values[m.id][i]))
@@ -544,7 +562,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
       </footer>
       <p className="sr-only" role="status">
         {selectedCity && canOpen && codes[selected] !== undefined &&
-          `${selectedCity.name}, ${selectedCity.country}: ${VERDICT_SHORT[VERDICTS[codes[selected]]]}`}
+          `${selectedCity.name}, ${selectedCity.country}: ${VERDICT_SHORT[VERDICTS[codes[selected]]]}. ${warningFor(selected)}`}
       </p>
     </div>
   );

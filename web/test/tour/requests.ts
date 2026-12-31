@@ -55,9 +55,12 @@ const ROWS: Row[] = [
   ['London|GB', '2027-06-20', 31, 2, 'budget', 5500, 'big borders', 'quick'],
   ['Lisbon|PT', '2027-05-03', 11, 2, 'balanced', 3200, 'small sea', 'steady'],
 ];
-export const REQUESTS: TourSettings[] = ROWS.map(([origin, start, days, travellers, tier, budget, cares, pace, fly = false]) => ({
-  originId: at(origin), start, days, travellers, tier, budget: Math.round(budget * BED_RISE), cares: cares.split(' ').filter(Boolean) as Care[], pace, fly,
+const requests = (rise: number): TourSettings[] => ROWS.map(([origin, start, days, travellers, tier, budget, cares, pace, fly = false]) => ({
+  originId: at(origin), start, days, travellers, tier, budget: Math.round(budget * rise), cares: cares.split(' ').filter(Boolean) as Care[], pace, fly,
 }));
+export const REQUESTS = requests(BED_RISE);
+/** The same trips on the budgets they were first given, so that a further drop in what the money buys shows. */
+export const OLD_BUDGETS = requests(1);
 
 /** Another 36, drawn at random and looked at only once the weights were settled. */
 export const HELD_OUT: TourSettings[] = (() => {

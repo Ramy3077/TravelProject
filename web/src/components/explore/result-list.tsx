@@ -5,7 +5,7 @@ import { Check, Plus } from 'lucide-react';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
 import type { CityRecord } from '@/lib/engine/types';
 import { BASES, VERDICTS, type Estimates } from '@/lib/explore/compute';
-import { VERDICT_SHORT } from '@/lib/verdictStyle';
+import { VERDICT_SHORT, rangeText } from '@/lib/verdictStyle';
 import { Mark } from './mark';
 
 interface ResultListProps {
@@ -14,7 +14,6 @@ interface ResultListProps {
   cities: readonly CityRecord[];
   codes: Uint8Array;
   estimates: Estimates;
-  budgetUsd: number;
   currency: DisplayCurrency;
   selected: number;
   picks: ReadonlySet<number>;
@@ -33,7 +32,7 @@ interface ResultListProps {
 const BASIS_NOTE = { city: '', country: 'country average', rough: 'rough guess' };
 
 export const ResultList = memo(function ResultList({
-  ids, total, cities, codes, estimates, budgetUsd, currency, selected, picks, canPick, onPick, factFor, warningFor, onSelect, onMore, detail,
+  ids, total, cities, codes, estimates, currency, selected, picks, canPick, onPick, factFor, warningFor, onSelect, onMore, detail,
 }: ResultListProps) {
   return (
     <>
@@ -42,7 +41,6 @@ export const ResultList = memo(function ResultList({
           const city = cities[i];
           const basis = BASES[estimates.basis[i]];
           const verdict = VERDICT_SHORT[VERDICTS[codes[i]]];
-          const pct = Math.round((estimates.point[i] / budgetUsd) * 100);
           return (
             <li key={city.id} className={i === selected ? 'bg-accent/60' : ''}>
               <div className="flex items-stretch">
@@ -56,21 +54,19 @@ export const ResultList = memo(function ResultList({
                   <span className="w-7 text-xs text-muted-foreground tabular-nums text-right" aria-hidden="true">{rank + 1}</span>
                   <Mark code={codes[i]} basis={estimates.basis[i]} />
                   <span className="flex-1 min-w-0">
-                    <span className="block truncate">
-                      <span className="display text-lg tracking-normal">{city.name}</span>{' '}
+                    <span className="block leading-5">
+                      <span className="display text-base sm:text-lg sm:leading-5 tracking-normal [overflow-wrap:anywhere]">{city.name}</span>{' '}
                       <span className="text-sm text-muted-foreground">{city.country}</span>
                     </span>
-                    <span className="block text-xs text-muted-foreground truncate">
-                      {factFor(i)} · {verdict}
+                    <span className="block text-xs text-muted-foreground">
+                      {factFor(i)}
                       {BASIS_NOTE[basis] && ` · ${BASIS_NOTE[basis]}`}
                     </span>
                     {warningFor(i) && <span className="block text-xs font-medium text-[#a32c16]">{warningFor(i)}</span>}
                   </span>
                   <span className="text-right tabular-nums shrink-0">
-                    <span className="display block text-lg leading-6">
-                      {basis === 'city' ? '' : '~'}{formatUsd(estimates.point[i], currency)}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">{pct > 999 ? '999+' : pct}% of budget</span>
+                    <span className="display block text-sm sm:text-base leading-5 sm:leading-6 whitespace-nowrap max-[359px]:whitespace-normal max-[359px]:w-14">{rangeText({ min: estimates.min[i], max: estimates.max[i] }, (n) => formatUsd(n, currency))}</span>
+                    <span className="block text-xs text-muted-foreground">{verdict}</span>
                   </span>
                 </button>
                 <button

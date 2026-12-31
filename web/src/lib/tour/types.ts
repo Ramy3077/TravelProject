@@ -42,6 +42,10 @@ export interface TourCity {
   population: number;
   coastKm: number;
   coverage: DataCoverage;
+  /** Whether an airport with scheduled flights is near enough to fly to. */
+  airport: boolean;
+  /** How many times dearer real beds were in our own check, where that was far off. */
+  bedCheck?: number;
   /** Living costs with no local figure, filled with a world average. */
   guessed: LivingCostLine[];
   /** Typical spend per person per night at the chosen style: bed, food and getting around. USD. */
@@ -90,7 +94,7 @@ export interface DayCost {
 }
 
 export interface Plan {
-  origin: { id: string; name: string; country: string; lat: number; lon: number };
+  origin: { id: string; name: string; country: string; lat: number; lon: number; airport: boolean };
   stops: Stop[];
   /** Out, between stops, home: one more than `stops`. */
   legs: Leg[];

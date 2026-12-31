@@ -4,9 +4,12 @@
 // /api/*), so there is no separate backend URL and no NEXT_PUBLIC_API_URL to
 // bake in at build time. Types are shared with the engine — one source of truth.
 
-import type { AffordResult, EstimateInput, EstimateResult } from '@/lib/engine/types';
+import type { AffordResult as Assessment, EstimateInput, EstimateResult } from '@/lib/engine/types';
+import type { PlaceCheck } from '@/lib/explore/advice';
 
-export type { AffordResult, Confidence, EstimateInput, EstimateResult, CostRange, Lever, Tier, Verdict } from '@/lib/engine/types';
+export type { Confidence, EstimateInput, EstimateResult, CostRange, Lever, Tier, Verdict } from '@/lib/engine/types';
+
+export type AffordResult = Assessment & { place: PlaceCheck };
 
 export interface City {
   id: string;

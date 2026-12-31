@@ -61,7 +61,7 @@ export interface Problem {
   country: Uint8Array;
   /** What arriving earns when its country is new to the trip. Zero at home, or when nobody asked. */
   arrival: Float64Array;
-  /** Between home and city i. Out and home cost the same. */
+  /** Between home and city i. Out and home cost the same. Infinity when it can be neither the first stop nor the last. */
   homeCost: Float64Array;
   homeHours: Float64Array;
 }
@@ -113,7 +113,7 @@ export function originNode(origin: CityRecord, cities: readonly TourCity[]): { n
   return { node, extraKm };
 }
 
-export function homeHop(p: Pick<Problem, 'settings' | 'origin' | 'cities'>, i: number, near: { node: number; extraKm: number }, geo = TOUR_GEO): Hop {
+export function homeHop(p: Pick<Problem, 'settings' | 'origin' | 'cities'>, i: number, near: { node: number; extraKm: number }, geo = TOUR_GEO): Hop | null {
   const s = p.settings;
   const c = p.cities[i];
   const over = near.node >= 0 && near.node !== i ? overlandKm(geo, near.node, i) : 0;
@@ -123,25 +123,27 @@ export function homeHop(p: Pick<Problem, 'settings' | 'origin' | 'cities'>, i: n
     travellers: s.travellers,
     tier: s.tier,
     season: seasonality(monthOf(s.start), c.lat).multiplier,
-    fly: true,
+    // Nobody can fly to a city with no airport near it. The first and last stops are then others.
+    fly: c.airport,
     from: p.origin.iso2,
     to: c.iso2,
-  })!;
+  });
 }
 
 export function stopHop(p: Pick<Problem, 'settings' | 'cities'>, i: number, j: number, geo = TOUR_GEO): Hop | null {
   const s = p.settings;
   // Most pairs are too far apart to bother with, and there are 77,000 of them.
   const over = overlandKm(geo, i, j);
-  if (!s.fly && (over === 0 || over > GROUND_REACH_KM)) return null;
   const [a, b] = [p.cities[i], p.cities[j]];
+  const fly = s.fly && a.airport && b.airport;
+  if (!fly && (over === 0 || over > GROUND_REACH_KM)) return null;
   return bestHop({
     distanceKm: haversineKm(a.lat, a.lon, b.lat, b.lon),
     overlandKm: over,
     travellers: s.travellers,
     tier: s.tier,
     season: seasonality(monthOf(s.start), b.lat).multiplier,
-    fly: s.fly,
+    fly,
     from: a.iso2,
     to: b.iso2,
   });
@@ -175,6 +177,8 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
       lon: c.lon,
       population: geo.population[i],
       coastKm: geo.coastKm[i],
+      airport: ctx.airportNear?.(id) ?? true,
+      bedCheck: ctx.bedCheck?.(id),
       coverage: resolveCost(ctx, id, c.iso2).coverage,
       guessed: worldAverages(ctx, c, settings.tier),
       perDay: sum(stayCost(ctx, c, settings, 10, 10)) / 10 / settings.travellers,
@@ -192,12 +196,11 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
   const tolls = new Float64Array(n * n).fill(Infinity);
   const apart = new Float32Array(n * n);
   const tooClose = new Uint8Array(n * n);
-  const homeCost = new Float64Array(n);
-  const homeHours = new Float64Array(n);
+  const homeCost = new Float64Array(n).fill(Infinity);
+  const homeHours = new Float64Array(n).fill(Infinity);
   for (let i = 0; i < n; i++) {
     const h = homeHop(partial, i, near, geo);
-    homeCost[i] = h.cost.point;
-    homeHours[i] = h.hours;
+    if (h) [homeCost[i], homeHours[i]] = [h.cost.point, h.hours];
     for (let j = i + 1; j < n; j++) {
       apart[i * n + j] = apart[j * n + i] = haversineKm(cities[i].lat, cities[i].lon, cities[j].lat, cities[j].lon);
       if (apart[i * n + j] < MIN_APART_KM) tooClose[i * n + j] = tooClose[j * n + i] = 1;

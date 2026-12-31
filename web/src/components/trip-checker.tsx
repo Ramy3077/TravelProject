@@ -307,7 +307,7 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
           <div className="lg:self-start max-w-3xl w-full">
             {result ? (
               <div ref={resultsRef} role="region" tabIndex={-1} aria-label="Your result" className="space-y-10 outline-none scroll-mt-4">
-                <AffordabilityVerdict result={result} currency={currency} trip={resultTrip} />
+                <AffordabilityVerdict result={result} currency={currency} trip={resultTrip} today={todayISO()} />
                 <WhatToCut levers={result.levers} onApply={applyLever} currency={currency} />
                 <TripCostBreakdown estimate={result.estimate} destination={resultTrip?.destination ?? 'this city'} currency={currency} />
                 <Link
@@ -338,7 +338,8 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
       <footer className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-8 text-xs text-muted-foreground">
         Figures are estimates from a 2019 cost-of-living dataset adjusted for inflation, plus modelled fares. Not live
         prices. Currency conversion uses fixed reference rates as of {FX.asOf} (1 USD = {FX.rates.GBP} GBP, {FX.rates.EUR} EUR),
-        not live rates.
+        not live rates. Travel advice contains public sector information licensed under the{' '}
+        <a className="underline underline-offset-2" href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noreferrer">Open Government Licence v3.0</a>.
       </footer>
     </div>
   );

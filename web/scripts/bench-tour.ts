@@ -7,7 +7,7 @@
  * 2. Full size: all 393 cities. Too many to solve exactly, so the shipped
  *    settings are compared with a far wider search (no screening, 12 labels).
  */
-import { repository } from '../src/lib/data/repository';
+import { repositoryAnyDay as repository } from '../src/lib/data/repository';
 import { ALL_CARES } from '../src/lib/tour/objective';
 import { bruteForce } from '../src/lib/tour/exact';
 import { optimise } from '../src/lib/tour/optimise';

@@ -1,3 +1,4 @@
+import { isNextDoor } from '@/lib/engine/substitutes';
 import type { CityRecord } from '@/lib/engine/types';
 import type { BakedFacts } from './facts';
 
@@ -31,8 +32,9 @@ export const advicePlace = (c: Place): { key: string; country: string } =>
   c.iso2 === 'MA' && c.lat < 27.6667 ? { key: 'EH', country: 'Western Sahara' } : { key: c.iso2, country: c.country };
 
 /** The rules as the engine and Grand Tour ask them. The UK does not advise on itself, which there is no reason to leave Leeds out of a trip from London. */
-export const adviceRules = (facts: BakedFacts, indexOf: (id: string) => number | undefined) => ({
+export const adviceRules = (facts: BakedFacts, indexOf: (id: string) => number | undefined, oldOk = false) => ({
   adviceClear: (city: Place): boolean => {
+    if (!oldOk && staleDays(facts.advice.fetched, new Date().toISOString().slice(0, 10)) !== null) return false;
     const { key } = advicePlace(city);
     return key === 'GB' || (Object.hasOwn(facts.advice.by, key) && facts.advice.by[key][0].length === 0);
   },
@@ -40,6 +42,7 @@ export const adviceRules = (facts: BakedFacts, indexOf: (id: string) => number |
     const i = indexOf(id);
     return i !== undefined && airportNear(facts, i);
   },
+  bedCheck: (id: string): number | undefined => (Object.hasOwn(facts.beds.dearer, id) ? facts.beds.dearer[id] : undefined),
 });
 
 const INDEX = 'https://www.gov.uk/foreign-travel-advice';
@@ -78,15 +81,39 @@ export function adviceFor(table: BakedFacts['advice'], city: Place & Pick<CityRe
 export const AIR_KM = 60;
 export const airportNear = (facts: BakedFacts, i: number): boolean => facts.air[i][1] <= AIR_KM;
 
-/** Which cities may be suggested. */
-export function suggestable(facts: BakedFacts, cities: readonly CityRecord[], allow: AdviceFilter): Uint8Array {
+/**
+ * Which cities may be suggested: no warning (or, if asked, one for some regions), an airport near, beds we have
+ * no reason to think far dearer, and not next door to home. With advice too old to lean on, none at all,
+ * unless the reader has said to use it anyway.
+ */
+export function suggestable(facts: BakedFacts, cities: readonly CityRecord[], allow: Exclude<AdviceFilter, 'any'>, on: { home?: CityRecord; today: string; oldOk?: boolean }): Uint8Array {
+  if (!on.oldOk && staleDays(facts.advice.fetched, on.today) !== null) return new Uint8Array(cities.length);
   const level = new Map<string, AdviceLevel>();
   return Uint8Array.from(cities, (c, i) => {
     const { key } = advicePlace(c);
     if (!level.has(key)) level.set(key, adviceFor(facts.advice, c).level);
     const l = level.get(key)!;
-    return (l === 'none' || (l === 'parts' && allow === 'parts')) && airportNear(facts, i) ? 1 : 0;
+    return (l === 'none' || (l === 'parts' && allow === 'parts')) && airportNear(facts, i) && !Object.hasOwn(facts.beds.dearer, c.id) && !(on.home && isNextDoor(on.home, c)) ? 1 : 0;
   });
+}
+
+/** Why a city is never put forward, when that is our own bed check. */
+export const bedText = (city: string, dearer: number, read: string): string =>
+  `Expect to pay much more for a bed. When we looked on ${dateText(read)}, rooms in ${city} cost about ${dearer >= 10 ? Math.round(dearer) : dearer} times our figure, so we do not suggest it and never say it fits.`;
+
+/** What to know about a destination besides its price. */
+export interface PlaceCheck {
+  advice: Advice;
+  fetched: string;
+  air: string;
+  bed: string | null;
+}
+export function placeCheck(facts: BakedFacts, i: number, city: CityRecord, origin: string): PlaceCheck {
+  const dearer = Object.hasOwn(facts.beds.dearer, city.id) ? facts.beds.dearer[city.id] : null;
+  return {
+    advice: adviceFor(facts.advice, city), fetched: facts.advice.fetched,
+    air: airText(facts, i, city.name, origin), bed: dearer === null ? null : bedText(city.name, dearer, facts.beds.read),
+  };
 }
 
 /** Days since the table was fetched, when that is too long ago to lean on. */

@@ -36,7 +36,7 @@ export interface ExploreState {
 export const LONDON_ID = '1826645935';
 export const MAX_PICKS = 6;
 export const SIZE_OPTIONS = [0, 500_000, 1_000_000, 5_000_000];
-const LETTERS = 'cfto'; // comfortable, feasible, tight, over
+const LETTERS = 'cfto'; // fits, might, unlikely, over. The letters are those of the first verdicts, so old links still work.
 export const ALL_VERDICTS: Filters['verdicts'] = [true, true, true, true];
 
 /** Links made before there were measures to rank by. */

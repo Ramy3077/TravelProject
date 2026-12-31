@@ -12,7 +12,7 @@ const est = estimateAll(input, allCities, repository);
 const facts = factsJson as unknown as CityFacts;
 const values = metricValues(input, est, allCities, facts);
 const hidden = overlooked(est, allCities, facts);
-const codes = verdictCodes(est.point, 2000);
+const codes = verdictCodes(est, 2000);
 const none = { region: '', minPopulation: 0, data: 'all', search: '' } as const;
 const all = [true, true, true, true] as const;
 
@@ -98,7 +98,7 @@ describe('speed', () => {
   it('re-judges every city against a new budget well inside one frame', () => {
     const times = Array.from({ length: 21 }, (_, k) => {
       const t = performance.now();
-      verdictCodes(est.point, 500 + k * 100);
+      verdictCodes(est, 500 + k * 100);
       return performance.now() - t;
     }).sort((a, b) => a - b);
     expect(times[10]).toBeLessThan(5);

@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Bus, GripVertical, Home, Minus, Pin, PinOff, Plane, Plus, TrainFront, X } from 'lucide-react';
 import type { Bends, Care, Leg, Plan } from '@/lib/tour/types';
 import { addDays } from '@/lib/engine/date';
+import { sumRanges } from '@/lib/engine/money';
+import { rangeText } from '@/lib/verdictStyle';
 import { dateText, legText, plural, priceWarning, reasons } from './copy';
 import { useFlip } from './use-flip';
 import { useReducedMotion } from './use-reduced-motion';
@@ -92,7 +94,7 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
           const { id, name, country } = s.city;
           const warning = priceWarning(s);
           const kept = bends.pins.includes(id) || bends.nights[id] !== undefined;
-          const cost = s.accommodation.point + s.food.point + s.localTransport.point;
+          const cost = sumRanges([s.accommodation, s.food, s.localTransport]);
           const why = reasons(s, cares, money);
           return (
             <li key={id} data-flip={id} className={drag?.from === i ? 'dragging' : undefined} style={drag ? { transform: `translateY(${shiftOf(i)}px)` } : undefined}>
@@ -125,7 +127,7 @@ export function StopList({ plan, start, bends, cares, fly, travellers, active, o
                     <span><b>{s.nights}</b> {s.nights === 1 ? 'night' : 'nights'}</span>
                     <button type="button" aria-label={`One night more in ${name}`} disabled={s.nights >= plan.days.length - 1} onClick={() => act.onNights(id, name, s.nights, s.nights + 1)}><Plus aria-hidden /></button>
                   </div>
-                  <p className="t-cost">{money(cost)}</p>
+                  <p className="t-cost">{rangeText(cost, money)}</p>
                 </div>
                 <div className="t-acts">
                   <button type="button" aria-pressed={kept} onClick={() => act.onKeep(id, name, !kept)}>{kept ? <PinOff aria-hidden /> : <Pin aria-hidden />}{kept ? 'Kept' : 'Keep'}</button>

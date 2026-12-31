@@ -35,7 +35,13 @@ export const SUBSTITUTE_RULES = {
   minPopulation: 200_000,
   /** Closer than this is the same metro area (a suburb), not a different trip. */
   minDistanceKm: 50,
+  /** Closer to home than this, nobody flies, and the fare model means nothing. */
+  minFromHomeKm: 150,
 } as const;
+
+/** Too close to home to be put forward as somewhere to go. */
+export const isNextDoor = (home: Pick<CityRecord, 'lat' | 'lon'>, c: Pick<CityRecord, 'lat' | 'lon'>): boolean =>
+  haversineKm(home.lat, home.lon, c.lat, c.lon) < SUBSTITUTE_RULES.minFromHomeKm;
 
 export function regionOf(iso2: string): string | undefined {
   return REGIONS[iso2];

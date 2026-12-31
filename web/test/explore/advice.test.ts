@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import factsJson from '@/lib/data/generated/facts.json';
 import { allCities, repository } from '@/lib/data/repository';
 import { assessAffordability } from '@/lib/engine/afford';
 import { addDays } from '@/lib/engine/date';
 import { haversineKm } from '@/lib/engine/distance';
-import { AIR_KM, adviceFor, advicePlace, airText, airportNear, staleDays, suggestable } from '@/lib/explore/advice';
+import { AIR_KM, adviceFor, advicePlace, airText, airportNear, placeCheck, staleDays, suggestable } from '@/lib/explore/advice';
 import { estimateAll, verdictCodes } from '@/lib/explore/compute';
 import type { BakedFacts, CityFacts } from '@/lib/explore/facts';
 import { failures, metricValues, overlooked, passing } from '@/lib/explore/metrics';
@@ -42,7 +42,7 @@ describe('travel advice', () => {
       const a = adviceFor(facts.advice, allCities[i]);
       expect([a.level, a.url]).toEqual(['parts', 'https://www.gov.uk/foreign-travel-advice/western-sahara']);
       expect(a.text).toContain('parts of Western Sahara');
-      expect(suggestable(facts, allCities, 'clear')[i]).toBe(0);
+      expect(suggestable(facts, allCities, 'clear', { today: '2026-12-31' })[i]).toBe(0);
       expect(repository.adviceClear!(allCities[i])).toBe(false);
     }
     expect([level('Guelmim', 'MA'), level('Agadir', 'MA')]).toEqual(['none', 'none']);
@@ -80,14 +80,15 @@ describe('airports', () => {
 describe('what the page puts forward', () => {
   const start = parseExplore(new URLSearchParams('budget=3000'), '2026-12-31');
   /** The list as the page builds it. */
-  const listFor = (s: typeof start, allow = allowedIn(s.sort, s.filters)) => {
+  const listFor = (s: typeof start, on: { today: string; oldOk?: boolean } = { today: '2026-12-31' }) => {
+    const allow = allowedIn(s.sort, s.filters);
     const input = { originCityId: s.trip.from, startDate: s.trip.start, endDate: s.trip.end, travellers: s.trip.people, tier: s.trip.style };
     const est = estimateAll(input, allCities, repository);
     const values = metricValues(input, est, allCities, all);
-    const codes = verdictCodes(est.point, toUsd(s.trip.budget, s.trip.cur));
+    const codes = verdictCodes(est, toUsd(s.trip.budget, s.trip.cur));
     const { warm: _w, wet: _r, ...ranges } = s.ranges; // weather is a separate download
     const ok = passing(failures(filterMask(allCities, est.basis, facts.thin, s.filters), () => true, values, ranges));
-    const may = allow === 'any' ? null : suggestable(facts, allCities, allow);
+    const may = allow === 'any' ? null : suggestable(facts, allCities, allow, { ...on, home: repository.getCity(s.trip.from) });
     return rank(baseOrder(values, overlooked(est, allCities, all), s.sort), codes, may ? ok.map((on, i) => on & may[i]) : ok, s.filters.verdicts, s.sort);
   };
 
@@ -110,6 +111,40 @@ describe('what the page puts forward', () => {
     const found = listFor({ ...start, filters: { ...start.filters, search: 'Damascus' } });
     expect(found.map((i) => allCities[i].iso2)).toEqual(['SY']);
     expect(listFor({ ...start, sort: 'overlooked', filters: { ...start.filters, safe: 'any' } }).some(warned)).toBe(false);
+  });
+  it('needs three letters before a search lifts the rule', () => {
+    const search = (q: string) => listFor({ ...start, filters: { ...start.filters, search: q } });
+    expect(search('a')).toEqual(listFor(start));
+    expect(search('ca ')).toEqual(listFor(start));
+    expect(search('cai').map((i) => allCities[i].name)).toContain('Cairo');
+  });
+  it('suggests nothing on advice over 30 days old, unless told to go on', () => {
+    expect(listFor(start, { today: '2027-01-30' }).length).toBeGreaterThan(100);
+    expect(listFor(start, { today: '2027-01-31' })).toEqual([]);
+    expect(listFor(start, { today: '2027-01-31', oldOk: true })).toEqual(listFor(start));
+    vi.setSystemTime('2027-01-31T12:00:00Z');
+    expect(repository.adviceClear!(allCities[at('Lisbon', 'PT')])).toBe(false);
+    vi.setSystemTime('2026-12-31T12:00:00Z');
+    expect(repository.adviceClear!(allCities[at('Lisbon', 'PT')])).toBe(true);
+  });
+  it('leaves out cities whose beds our own check found far dearer, and says why', () => {
+    const far = [['Agadir', 'MA', 3.2], ['Marrakech', 'MA', 2.6], ['Burgas', 'BG', 11.3], ['Setif', 'DZ', 2.5]] as const;
+    expect(Object.keys(facts.beds.dearer)).toHaveLength(far.length);
+    const listed = new Set(listFor(start));
+    for (const [name, iso2, times] of far) {
+      const i = at(name, iso2);
+      expect(repository.bedCheck!(allCities[i].id), name).toBe(times);
+      expect(listed.has(i), name).toBe(false);
+      expect(placeCheck(facts, i, allCities[i], 'London').bed).toContain(`rooms in ${name} cost about ${times > 10 ? 11 : times} times our figure`);
+    }
+  });
+  it('never lists next door: nothing within 150 km of New York or Dubai', () => {
+    for (const [name, iso2] of [['New York', 'US'], ['Dubai', 'AE']]) {
+      const home = allCities[at(name, iso2)];
+      const list = listFor({ ...start, trip: { ...start.trip, from: home.id } });
+      expect(list.length).toBeGreaterThan(50);
+      expect(Math.min(...list.map((i) => haversineKm(home.lat, home.lon, allCities[i].lat, allCities[i].lon)))).toBeGreaterThanOrEqual(150);
+    }
   });
   it('never offers one as a cheaper place to go instead', () => {
     let offered = 0;

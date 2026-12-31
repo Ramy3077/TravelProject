@@ -15,6 +15,8 @@ export interface BakedFacts {
   advice: { source: string; licence: string; fetched: string; by: Record<string, [warnings: string[], updated: string, slug: string]> };
   /** Code and name of the airports `air` points to. */
   airports: { source: string; licence: string; date: string; names: string[][] };
+  /** Where real rooms were far dearer than our model in our own check: how many times dearer, by city id. */
+  beds: { read: string; dearer: Record<string, number> };
   /** The nearest airport with scheduled flights, and how many km off in a straight line. */
   air: [airport: number, km: number][];
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Plus, X } from 'lucide-react';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-import { caveatFor, verdictFor } from '@/lib/engine/afford';
+import { verdictFor } from '@/lib/engine/afford';
 import { monthOf } from '@/lib/engine/date';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { CityRecord } from '@/lib/engine/types';
@@ -11,8 +11,9 @@ import { weatherText } from '@/lib/explore/climate';
 import { middleOf } from '@/lib/explore/daylight';
 import { BASES, VERDICTS, basisOf, type TripInput } from '@/lib/explore/compute';
 import type { ExploreDataset } from '@/lib/explore/dataset';
-import { adviceFor, airText, dateText, staleDays } from '@/lib/explore/advice';
-import { BED_ERROR, CAVEAT_LABELS, CONFIDENCE_STYLE, NOT_INCLUDED, VERDICT_LABELS, livingCostNote } from '@/lib/verdictStyle';
+import { placeCheck } from '@/lib/explore/advice';
+import { AdviceNote } from '@/components/advice-note';
+import { BED_ERROR, CONFIDENCE_STYLE, NOT_INCLUDED, livingCostNote, rangeText, verdictReason, verdictTitle } from '@/lib/verdictStyle';
 import { Mark } from './mark';
 
 const PARTS = [
@@ -48,20 +49,16 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
   const fmt = (n: number) => formatUsd(n, currency);
   const estimate = estimateTrip({ ...input, destinationCityId: city.id }, dataset.ctx);
   const { breakdown: b, factors } = estimate;
-  const verdict = verdictFor(b.total.point, budgetUsd);
-  const caveat = caveatFor(verdict, b.total.max, budgetUsd);
-  const headroom = Math.round(budgetUsd - b.total.point);
+  const verdict = verdictFor(b.total, budgetUsd, factors.bedCheck !== undefined);
   const end = Math.max(b.total.max, Math.min(budgetUsd, b.total.max * 2)) * 1.04;
   const at = (n: number) => `${(100 * n) / end}%`;
   const { climate } = dataset.facts;
   const year = yearOf(input, city.id, dataset.ctx, today, climate?.at[index]);
-  const dearest = Math.max(...year.map((m) => m.total));
+  const dearest = Math.max(...year.map((m) => m.total.max));
   // The weather is that of the month the middle of the trip is in, as on the map.
   const middle = monthOf(middleOf(input.startDate, input.endDate)) - 1;
   const now = year.find((m) => m.current)!;
-  const advice = adviceFor(dataset.facts.advice, city);
-  const { fetched } = dataset.facts.advice;
-  const stale = staleDays(fetched, today);
+  const place = placeCheck(dataset.facts, index, city, origin);
 
   return (
     <div className="bg-card p-4 space-y-4 text-sm">
@@ -71,25 +68,18 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
           <h3 className="display text-2xl!">
             {city.name}, <span className="font-normal text-muted-foreground">{city.country}</span>
           </h3>
-          <p className="font-medium">{caveat ? CAVEAT_LABELS[caveat] : VERDICT_LABELS[verdict]}</p>
+          <p className="font-medium">{verdictTitle(verdict, place.advice.level !== 'none')}</p>
         </div>
         <button id="close-city" type="button" onClick={onClose} aria-label={`Close ${city.name}`} className="-m-2 p-3 rounded-lg text-muted-foreground hover:text-foreground">
           <X className="size-5" />
         </button>
       </div>
 
-      <div className={advice.level === 'none' ? 'text-muted-foreground' : 'border-l-4 border-[var(--route)] pl-3'}>
-        <p className={advice.level === 'none' ? '' : 'font-medium'}>{advice.text}</p>
-        <p className="text-xs text-muted-foreground">
-          As fetched on {dateText(fetched)}{stale !== null && <strong className="text-foreground">, {stale} days ago, so it may have changed</strong>}.{' '}
-          <a className="underline underline-offset-2" href={advice.url} target="_blank" rel="noreferrer">Official advice{advice.level === 'unchecked' ? '' : ` for ${city.country}`}</a>
-        </p>
-      </div>
+      <AdviceNote advice={place.advice} fetched={place.fetched} today={today} />
 
       <div>
         <p>
-          <span className="display text-2xl">about {fmt(b.total.point)}</span>{' '}
-          <span className="text-muted-foreground">could run from {fmt(b.total.min)} to {fmt(b.total.max)}</span>
+          <span className="display text-2xl">{rangeText(b.total, fmt)}</span>
         </p>
         <p className="text-xs text-muted-foreground">{NOT_INCLUDED}</p>
         <div aria-hidden="true" key={city.id} className="relative mt-3 mb-6 h-5">
@@ -103,7 +93,8 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
             </span>
           )}
         </div>
-        <p className="font-medium">{fmt(Math.abs(headroom))} {headroom < 0 ? 'over budget' : 'to spare'}</p>
+        <p>{verdictReason(verdict, b.total, budgetUsd, fmt)}</p>
+        {place.bed && <p className="mt-2 border-l-4 border-[var(--route)] pl-3 font-medium">{place.bed}</p>}
       </div>
 
       <table className="w-full">
@@ -114,7 +105,7 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
               <th scope="row" className="text-left font-normal py-0.5">
                 <span aria-hidden="true" className="inline-block size-2.5 mr-2 rounded-[2px]" style={{ background: colour }} />{name}
               </th>
-              <td className="text-right tabular-nums py-0.5">{fmt(b[k].point)}</td>
+              <td className="text-right tabular-nums py-0.5">{rangeText(b[k], fmt)}</td>
               <td className="text-right py-0.5 w-20">
                 <span className={`text-xs px-1.5 py-0.5 rounded border ${CONFIDENCE_STYLE[b[k].confidence].color}`}>
                   {CONFIDENCE_STYLE[b[k].confidence].label}
@@ -136,7 +127,7 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
         <h4 className="text-sm! font-semibold!">Why this much</h4>
         <ul className="mt-1 space-y-1.5">
           {whyThisMuch(estimate, input.travellers, budgetUsd, allDays, currency).map((line) => <li key={line}>{line}</li>)}
-          <li>{airText(dataset.facts, index, city.name, origin)}</li>
+          <li>{place.air}</li>
           <li className="text-muted-foreground">{livingCostNote(city.name, factors)} The bed is worked out from local rents, so check it first: {BED_ERROR}</li>
         </ul>
       </section>
@@ -153,17 +144,17 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
       <section>
         <h4 className="text-sm! font-semibold!">Through the year</h4>
         <p className="text-muted-foreground">
-          {MONTHS[now.month - 1]}: about {fmt(now.total)}, {hoursText(now.light)}{now.light > 0 && now.light < 24 ? ' of daylight' : ''}. Pick a month to move the trip.
+          {MONTHS[now.month - 1]}: {rangeText(now.total, fmt)}, {hoursText(now.light)}{now.light > 0 && now.light < 24 ? ' of daylight' : ''}. Pick a month to move the trip.
         </p>
         <div className="grid grid-cols-12 gap-0.5 mt-2">
           {year.map((m) => (
             <button
               key={m.month} type="button" aria-pressed={m.current} onClick={() => onMonth(m.month)}
-              aria-label={`${MONTHS[m.month - 1]}: about ${fmt(m.total)}, daylight ${hoursText(m.light)}${m.warm === null ? '' : `, highs near ${m.warm} degrees, ${m.wet} wet days`}`}
+              aria-label={`${MONTHS[m.month - 1]}: ${rangeText(m.total, fmt)}, daylight ${hoursText(m.light)}${m.warm === null ? '' : `, highs near ${m.warm} degrees, ${m.wet} wet days`}`}
               className="flex flex-col items-center gap-1 pt-1 rounded hover:bg-accent text-xs!"
             >
               <span aria-hidden="true" className="flex items-end h-12 w-full px-0.5">
-                <span className="w-full rounded-t-[2px]" style={{ height: `${(100 * m.total) / dearest}%`, background: m.current ? 'var(--ink)' : '#a9bcb8' }} />
+                <span className="w-full rounded-[2px]" style={{ height: `${(100 * (m.total.max - m.total.min)) / dearest}%`, marginBottom: `${(48 * m.total.min) / dearest}px`, background: m.current ? 'var(--ink)' : '#a9bcb8' }} />
               </span>
               <span aria-hidden="true" className={m.current ? 'font-semibold' : 'font-normal'}>{MONTHS[m.month - 1][0]}</span>
               {m.warm !== null && <span aria-hidden="true" className="tabular-nums font-normal text-muted-foreground">{m.warm}°</span>}
@@ -171,7 +162,7 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">Bars: trip cost. Yellow lines: hours of daylight.{now.warm !== null && ' Degrees: average daily high.'}</p>
+        <p className="text-xs text-muted-foreground mt-1">Bars: the range the trip could cost, from nothing at the bottom. Yellow lines: hours of daylight.{now.warm !== null && ' Degrees: average daily high.'}</p>
       </section>
 
       <p>{heritageText(dataset.facts, index)}</p>

@@ -7,7 +7,7 @@ import { TOUR_GEO, buildProblem } from '@/lib/tour/problem';
 import renownJson from '@/lib/data/generated/renown.json';
 import { heritageSites, mapRank, renownOf } from '@/lib/tour/renown';
 import { NO_BENDS } from '@/lib/tour/types';
-import { REQUESTS } from './requests';
+import { OLD_BUDGETS, REQUESTS } from './requests';
 
 const at = (id: string) => TOUR_GEO.id.indexOf(id);
 const find = (name: string, iso2: string) => at(repository.searchCities(name, 10).find((c) => c.name === name && c.iso2 === iso2)!.id);
@@ -23,6 +23,15 @@ describe('routes people would take', () => {
     });
     expect(passed[0]).toBe(true);
     expect(passed.filter(Boolean).length).toBeGreaterThanOrEqual(30);
+  }, 60_000);
+
+  // The page's trips cost 19% more since beds were priced honestly. This holds what the old money still buys.
+  it('still passes on at least 26 of 36 at the budgets they were first given', () => {
+    const passed = OLD_BUDGETS.filter((s) => {
+      const o = planTrip(buildProblem(s, repository), repository, NO_BENDS);
+      return o.ok && o.plan.total.point <= s.budget && isNatural(naturalness(o.plan, s, (id) => renownOf(at(id))));
+    });
+    expect(passed.length).toBeGreaterThanOrEqual(26);
   }, 60_000);
 
   it('knows the shortest way round', () => {

@@ -44,7 +44,10 @@ npm run build        # production build (does NOT need the source CSVs)
 # Data (only needed to refresh the baked dataset):
 npm run fetch:cpi    # World Bank CPI → scripts/cpi-factors.json (committed)
 npm run build:map    # Natural Earth → src/lib/data/generated/world.json (committed)
-npm run build:tour   # overland distances + map → src/lib/data/generated/tour.json, public/tour/europe.svg (committed)
+npm run build:tour   # overland distances + map → src/lib/data/generated/tour.json, scripts/europe-outline.svg (committed)
+npm run build:renown # how well known each tour city is → src/lib/data/generated/renown.json (committed)
+npm run build:relief # relief maps → public/{tour,explore}/relief*.webp (committed; downloads open terrain tiles)
+npm run audit:tour   # does each planned trip feel natural? (`-- held-out` for the set not used for tuning)
 npm run bench:ground   # modelled ground times vs published ones (fits on one set, reports on a held-out set)
 npm run bench:tour -- small 1   # optimiser vs brute force (`full 1` = vs a much wider search)
 npm run build:data   # worker/data/*.csv → src/lib/data/generated/*.json (committed)
@@ -96,6 +99,9 @@ Multi-city European trips, planned in a web worker. Read `docs/grand-tour.md` be
 
 - `lib/tour/objective.ts` states what "best" means; `optimise.ts` searches; `exact.ts` is brute force, for tests and
   the benchmark only. Keep the objective, the page's notes (`components/tour/notes.tsx`) and the doc in step.
+- `natural.ts` holds the checks for a sensible route. Do not tune weights to the held-out requests in `test/tour/requests.ts`.
+- `draw.ts` paints the route for the live map (`stage.ts`), the printed sheet and the shared picture. Keep it free of React.
+- Shared inks, type and the budget slider are in `globals.css`; all three pages use them.
 - Every city cost and flight comes from `lib/engine`. Only ground travel is new (`ground.ts`): fares are assumptions, and speeds per area are
   fitted to `scripts/journey-times.json`. Never tune them to the held-out routes there. It is an estimate:
   never present it as a timetable, an operator or a quoted fare.

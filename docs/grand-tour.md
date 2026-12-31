@@ -12,9 +12,46 @@ Each city gets a match from 0 to 1: the average of the things the traveller tick
 | Cheap days | the engine's cost per person per day |
 | New countries | each country on the route, counted once |
 
-A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus 0.2 for each new country if ticked, minus 0.03 for each hour of travel. τ is 1.6, 2.6 or 4.5 for a quick, steady or slow pace, with at least 1, 2 or 3 nights a stop. A fixed stay or a hand-made order may shorten the others below that. Stops are at least 90 km apart. The total must fit the budget and the days.
+The match is then weighed by how well known the place is, on a scale we call renown: half is Natural Earth's map rank for the city (how early an atlas names it), half is the number of cultural UNESCO World Heritage sites within 12 km. An unknown city keeps 5% of its match. Renown is not a rating: it says a place is famous, not that a visit is good. The best city then counts as 1.
+
+A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus up to 0.2 for each new country if ticked, and loses:
+
+- 0.02 for each hour of travel and 0.05 for each move
+- 0.1 for each hour of a journey past 4 hours, and 0.25 more once it passes 6.5, because the day is gone
+- 0.0005 for each kilometre of backtracking
+- 0.5 for each night in one city past 4, 5 or 8 (quick, steady, slow)
+
+A flight under 400 km is never offered where a ground route exists. τ is 1.6, 2.6 or 4.5 for a quick, steady or slow pace, with at least 1, 2 or 3 nights a stop. A fixed stay or a hand-made order may shorten the others below that. Stops are at least 90 km apart. The total must fit the budget and the days.
 
 These weights are judgement, not data. They live in `web/src/lib/tour/objective.ts`.
+
+## Trips people would take
+
+The first planner's default trip was Barcelona, Marseille, Genoa, Antwerp, Kiel, Copenhagen: a fine score and a strange holiday. We wrote down what makes a route feel natural and turned it into five checks (`web/src/lib/tour/natural.ts`):
+
+| Check | Passes when |
+|---|---|
+| No wasteful hops | no journey over 6.5 hours, at most 2 hours in transit per night (3 if quick), no flight under 400 km |
+| Little backtracking | the way round is at most 1.1 times the shortest loop through the same cities |
+| A region or a line | all stops within 900 km, or the route at most 1.6 times its end-to-end distance |
+| Known places | at least 60% of nights in well-known cities and at most one obscure stop (50% and two if "Smaller cities" is ticked) |
+| Moves on | no stay over 4, 5 or 8 nights (quick, steady, slow) |
+
+`npm run audit:tour` runs them over 36 varied requests; `-- held-out` runs 36 more that were not looked at until the weights were final.
+
+| Best match passes all five | Before | After |
+|---|---|---|
+| The 36 used while adjusting | 3 | 32 |
+| The held-out requests (35 have a trip in budget) | 2 | 27 |
+
+Counting all three offers, 16 of 108 became 90, and on the held-out set 9 of 104 became 86. No trip in either set went over its budget or days. The default is now Barcelona, Nice, Rome, Naples.
+
+Read those numbers with care:
+
+- The planner is now rewarded for much of what the checks measure, so a high score is partly by design. The held-out set is the fairer figure.
+- The fifth check was added late, after "Athens for 13 nights" passed the first four. The old planner was marked again with it.
+- The four misses are close: 1.13 against 1.1 for backtracking, for instance.
+- The second and third offers must avoid the first one's cities, so they are weaker. The default's second is Helsinki and Turku.
 
 ## How it searches
 
@@ -24,12 +61,12 @@ The search is fast, not a proof. Results from `npm run bench:tour`:
 
 | Compared with | Cases | Best found | Mean loss | Worst loss |
 |---|---|---|---|---|
-| Brute force, small cases (seeds 1, 2) | 585 | 573 (98%) | 0.1% | 25% |
-| A much wider search, all cities (seeds 1 to 3) | 118 | 95 (81%) | 1.0% | 31% |
+| Brute force, small cases (seeds 1, 2) | 481 | 473 (98%) | 0.6% | 120% |
+| A much wider search, all cities (seeds 1 to 3) | 118 | 102 (86%) | 0.6% | 29% |
 
-In 98 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed. The 31% loss was a trip where "Big cities" and "The north" were ticked: it went to Finland instead of staying around Germany and Poland.
+A loss over 100% means the trip found scored below zero while a better one existed. It happened in one case for each seed. In 87 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
 
-One full-size search typically takes about 30 ms, and took 0.5 s at worst. A page load needs up to three plus the bends. In headless Chromium the default three trips took about 0.25 s in the worker. 31 days at a quick pace with flights allowed took about 1.2 s, which misses the one-second target.
+One full-size search typically takes about 30 ms, and took 0.5 s at worst. A page load needs up to three plus the bends. The default three trips took about 0.36 s in Node, up from 0.25 s before the new scoring.
 
 ## How close the ground times are
 
@@ -77,3 +114,24 @@ Routes, quoted times and links are in `web/scripts/journey-times.json`.
 1. The rough version overflowed on phones, drew stiff straight routes and had no character. Fixed with a new layout, overland paths and its own typeface.
 2. The map and the money could not be seen together, the sentence explaining a change appeared off screen, and the animation told no story. Fixed with one panel for map and days, a message that follows you, and a day and spend counter that moves with the route.
 3. Long trips broke the layout and printed on two pages, city names collided, and the counter covered the starting city. All fixed.
+
+## The look
+
+Ranked by how much each kept the pages from feeling finished, from screenshots at 390 and 1440 pixels:
+
+1. The map was flat and pale, with 392 equal dots and white boxes over the names.
+2. Three pages, three styles: black and grey, plain blue, and teal.
+3. The day strip was a bar chart in loud colours, unrelated to the map.
+4. A new plan replaced everything at once.
+5. Panels, borders and shadows around every group of controls.
+6. Paper was the screen squeezed onto A4, and there was nothing to send but a link.
+
+What replaced them:
+
+- **Relief maps of our own.** `npm run build:relief` paints Europe and the world from open height data: light from the north-west, sea depth, rivers, and excluded countries in quiet grey. They are committed WebP files, smaller ones for phones. `lib/tour/draw.ts` draws the route on top, for the screen, the printed sheet and the shared picture alike.
+- **A camera.** On first load the journey is drawn city by city and the view follows (`lib/tour/stage.ts`). A tap on the map skips it. A re-plan keeps the shared start, fades the old end and draws the new one.
+- **The stage profile.** Each day is a step as high as its cost (`lib/tour/profile.ts`). The flat part is the day's figure; only the slopes between days are decoration. It reshapes when the plan changes, and rows in the list slide to their new places.
+- **One language.** Inks, type (Source Serif 4 for titles, places and money; Geist for controls), slider and header live in `globals.css` and are shared by all three pages.
+- **Something to send.** "Picture" makes a PNG in the browser. "Print" gives a sheet of its own. Both carry the range and the warning that these are estimates.
+
+With reduced motion the finished route appears at once and nothing slides.

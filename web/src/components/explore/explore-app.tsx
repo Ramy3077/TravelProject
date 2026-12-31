@@ -161,10 +161,10 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
       return { ...s, ranges: next };
     });
   }, []);
-  const toMonth = (month: number) => {
+  const toMonth = useCallback((month: number) => {
     const start = monthOf(trip.start) === month ? trip.start : inMonth(trip.start, month, today);
     patchTrip({ start, end: addDays(start, nightsBetween(trip.start, trip.end)) });
-  };
+  }, [trip.start, trip.end, today, patchTrip]);
   /** A lucky dip from the head of the overlooked list, whatever else is set. */
   const surprise = () => {
     if (!measured || !cities) return;
@@ -201,25 +201,26 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
     if (canOpen && state.city) router.push(hrefFor(state.city));
   }, [canOpen, state.city, hrefFor, router]);
 
-  const originCity: City | null = cities
+  const originCity: City | null = useMemo(() => (cities
     ? cities[dataset.indexById.get(trip.from) ?? -1] ?? initialOrigin
-    : trip.from === initialOrigin.id ? initialOrigin : null;
+    : trip.from === initialOrigin.id ? initialOrigin : null), [cities, dataset, trip.from, initialOrigin]);
 
   const selectedCity = selected >= 0 && cities ? cities[selected] : null;
-  const card = selectedCity && dataset && computed && measured && canOpen && (
+  const card = useMemo(() => selectedCity && dataset && computed && measured && canOpen && (
     <CityCard
       city={selectedCity} index={selected} input={computed.input} budgetUsd={budgetUsd} currency={trip.cur}
       dataset={dataset} allDays={measured.values.day} today={today} href={hrefFor(selectedCity.id)} onClose={closeCity}
       picked={picked.has(selected)} canPick={state.picks.length < MAX_PICKS} onPick={() => togglePick(selected)} onMonth={toMonth}
     />
-  );
+  ), [selectedCity, dataset, computed, measured, canOpen, selected, budgetUsd, trip.cur, today, hrefFor, closeCity, picked, state.picks.length, togglePick, toMonth]);
   const tour = useMemo(() => {
     if (!cities || !facts) return { href: null, left: [] };
     const go = picks.filter((i) => facts.tour[i]).map((i) => cities[i]);
     return { href: go.length ? grandTourHref(trip, go, today) : null, left: picks.filter((i) => !facts.tour[i]).map((i) => cities[i]) };
   }, [cities, facts, picks, trip, today]);
 
-  const changeCurrency = (cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) });
+  const setBudget = useCallback((budget: number) => patchTrip({ budget }), [patchTrip]);
+  const changeCurrency = useCallback((cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) }), [patchTrip, trip.budget, trip.cur]);
   const tripUrl = state.city ? hrefFor(state.city) : tripBase;
   const filtered = Boolean(region || minPopulation || search) || data !== 'all' || state.onePer || Object.keys(ranges).length > 0 || filters.verdicts.includes(false);
 
@@ -235,7 +236,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         <div className="sticky top-0 z-20 -mx-4 px-4 py-2 -my-2 bg-background/95 sm:-mx-6 sm:px-6 lg:static lg:m-0 lg:p-0">
           <BudgetBar
             budget={trip.budget} currency={trip.cur} affordable={estimates ? counts[0] + counts[1] : null}
-            onBudget={(budget) => patchTrip({ budget })} onCurrency={changeCurrency}
+            onBudget={setBudget} onCurrency={changeCurrency}
           />
         </div>
 
@@ -243,7 +244,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           {QUESTIONS.map((q) => (
             <button key={q.ask} type="button" className={chip} onClick={() => { setLimit(PAGE); patch({ ...q.answer(state, today), city: null, view: state.view }); }}>{q.ask}</button>
           ))}
-          <button type="button" className={`${chip} flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
+          <button type="button" className={`${chip} order-first sm:order-none flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
         </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
@@ -267,7 +268,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                 ))}
               </div>
             </div>
-            <div className="relative h-[52vh] min-h-80 lg:h-[max(420px,calc(100vh-31rem))] rounded-lg overflow-hidden bg-[#366b7f]">
+            <div className="relative h-[52vh] min-h-80 lg:h-[max(370px,calc(100vh-34.5rem))] rounded-lg overflow-hidden bg-[#366b7f]">
               <WorldMap scene={scene} initialView={state.view} onView={onView} onSelect={pickOnMap} onOpen={open} flight={flight}>
                 {!scene && (
                   <div role="status" className="absolute inset-0 grid place-items-center pointer-events-none">
@@ -364,6 +365,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     </button>
                   )}
                 </div>
+                <p className="text-xs text-muted-foreground"><strong className="text-foreground">Cost only.</strong> Safety, visas and flight routes are not checked. Some places listed are unsafe to visit.</p>
                 {sort === 'overlooked' && (
                   <p className="text-xs text-muted-foreground">Under a million people, not the country’s biggest city, well-reported prices. Ordered by trip cost against the 300 cities at the nearest distance.</p>
                 )}
@@ -396,10 +398,6 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
         </p>
-        <p>
-          <strong>Cost comes first here.</strong> Safety, visas and whether a flight route exists are not considered. Check official
-          travel advice before you choose.
-        </p>
         {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.</p>}
         <p>Map: Natural Earth coasts, relief from open Terrain Tiles (Mapzen, AWS; ETOPO1 and GMTED2010), Equal Earth projection.</p>
       </footer>
@@ -420,15 +418,15 @@ function Legend({ counts, verdicts, coloured, onChange }: {
   onChange: (v: Filters['verdicts']) => void;
 }) {
   return (
-    <div className="space-y-2 text-sm">
-      <div role="group" aria-label="Show on map and list" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <div role="group" aria-label="Show on map and list" className="grid grid-cols-2 w-full sm:w-auto sm:flex sm:flex-wrap gap-2">
         {VERDICTS.map((v, i) => (
           <button
             key={v}
             type="button"
             aria-pressed={verdicts[i]}
             onClick={() => onChange(verdicts.map((on, k) => (k === i ? !on : on)) as unknown as Filters['verdicts'])}
-            className={`flex items-center gap-2 h-11 px-3 text-sm! rounded-full border ${verdicts[i] ? 'bg-card border-border' : 'bg-muted border-transparent text-muted-foreground line-through'}`}
+            className={`flex items-center gap-2 h-11 sm:h-9 px-3 text-sm! rounded-full border ${verdicts[i] ? 'bg-card border-border' : 'bg-muted border-transparent text-muted-foreground line-through'}`}
           >
             {coloured ? <Mark code={i} basis={0} /> : <Mark basis={0} colour="#52606d" className={VERDICTS[i] === 'over' ? 'size-2' : 'size-3'} />}
             {VERDICT_SHORT[v]}

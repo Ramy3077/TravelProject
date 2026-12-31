@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { CURRENCIES, amountProblem, isBudget, parseAmount, symbolOf, type DisplayCurrency } from '@/lib/currency';
 import { SLIDER_STEPS, budgetAt, positionOf } from '@/lib/explore/budgetScale';
 
 /** Slider for sweeping, number box for exact amounts. */
-export function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }: {
+export const BudgetBar = memo(function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }: {
   budget: number;
   currency: DisplayCurrency;
   /** Cities within budget, or null while loading. */
@@ -68,4 +68,4 @@ export function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }
       </output>
     </section>
   );
-}
+});

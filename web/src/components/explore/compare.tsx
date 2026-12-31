@@ -41,7 +41,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
   return (
     <section aria-label="Cities set aside" className="rise-in sticky bottom-0 z-30 -mx-4 sm:-mx-6 bg-card border-t border-border shadow-[0_-6px_24px_rgb(18_48_58/0.12)]">
       {open && (
-        <div className="rise-in max-h-[55vh] overflow-auto border-b border-border">
+        <div className="rise-in max-h-[50vh] overflow-auto border-b border-border">
           <table className="text-sm border-collapse">
             <thead>
               <tr>
@@ -49,7 +49,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
                 {picks.map((i) => (
                   <th key={i} scope="col" className="min-w-36 px-3 pt-3 pb-1 text-left align-top font-normal">
                     <button type="button" onClick={() => onSelect(i)} className="display text-lg! text-left underline-offset-4 hover:underline">{cities[i].name}</button>
-                    <span className="block text-xs text-muted-foreground">{cities[i].country}{facts.thin[i] ? ', few price reports' : estimates.basis[i] ? ', no prices of its own' : ''}</span>
+                    <span className="block text-xs text-muted-foreground">{cities[i].country}{['', ', country average prices', ', rough guess'][estimates.basis[i]]}{facts.thin[i] ? ', few price reports' : ''}</span>
                   </th>
                 ))}
               </tr>

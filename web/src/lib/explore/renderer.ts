@@ -582,8 +582,9 @@ export class MapRenderer {
       ctx.lineWidth = 2;
       ctx.strokeStyle = INK;
       ctx.stroke();
-      label(i, true);
+      if (i === selected || i === this.hover) label(i, true);
     }
+    for (const i of picks) if (i !== selected && i !== this.hover) label(i, false);
     // Then the head of the list, then the biggest affordable cities, as many as fit without touching.
     const named = new Set([...picks, selected, this.hover, origin]);
     let left = Math.round(this.width / 42);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { DisplayCurrency } from '@/lib/currency';
 import { valueText } from '@/lib/explore/cityView';
 import { edgesOf, rangeBetween, valueAt, type Axis, type Metric, type Range } from '@/lib/explore/metrics';
@@ -29,6 +29,11 @@ export function Spread({ metric: m, axis, all, kept, unknown, range, colourOf, m
 }) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ anchor: number; before: Range | undefined; moved: boolean } | null>(null);
+  // At most one new range a frame, however fast the pointer reports.
+  const next = useRef<Range | null>(null);
+  const frame = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const { bins } = axis;
   const top = Math.max(1, ...all);
   const [from, to] = range ? edgesOf(axis, range) : [0, bins];
@@ -59,13 +64,25 @@ export function Spread({ metric: m, axis, all, kept, unknown, range, colourOf, m
     d.moved = true;
     const a = Math.floor(Math.min(at, d.anchor));
     const b = Math.ceil(Math.max(at, d.anchor));
-    onRange(rangeBetween(axis, a, Math.max(a + 1, b)));
+    next.current = rangeBetween(axis, a, Math.max(a + 1, b));
+    if (!frame.current) {
+      setDragging(true);
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        onRange(next.current);
+      });
+    }
   };
   const up = (e: React.PointerEvent) => {
+    setDragging(false);
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    if (e.type === 'pointercancel') onRange(d.before ?? null); // the page scrolled instead
+    if (e.type === 'pointercancel') {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      onRange(d.before ?? null); // the page scrolled instead
+    }
     else if (!d.moved) onRange(null);
   };
   const key = (end: 0 | 1) => (e: React.KeyboardEvent) => {
@@ -88,6 +105,7 @@ export function Spread({ metric: m, axis, all, kept, unknown, range, colourOf, m
       <p className={`text-xs truncate tabular-nums ${range ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>{said}</p>
       <div
         ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        data-dragging={dragging || undefined}
         className="relative h-14 mt-1 cursor-crosshair select-none touch-pan-y"
       >
         <svg viewBox={`0 0 ${bins} 100`} preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">

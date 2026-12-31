@@ -195,7 +195,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
         </aside>
 
         <div className="t-main" aria-busy={busy}>
-          <TripTabs offers={answered?.answer.offers ?? []} variant={state.variant} pace={state.pace} bent={bent} money={money} onPick={(variant: Variant) => {
+          <TripTabs offers={answered?.answer.offers ?? []} weakThird={answered?.answer.weakThird ?? false} variant={state.variant} pace={state.pace} bent={bent} money={money} onPick={(variant: Variant) => {
             setTold(null);
             setPicked(null);
             setState((s) => ({ ...s, variant, bends: NO_BENDS }));
@@ -229,7 +229,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
                 </p>
               </>
             ) : (
-              <><h2>Working out your trip</h2><p>Trying cities, orders and nights together.</p></>
+              <><h2>Working out your trip</h2><p role="status">{known.length ? 'Trying cities, orders and nights together.' : 'Fetching what each city costs.'}</p></>
             )}
           </header>
 

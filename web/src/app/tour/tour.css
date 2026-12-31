@@ -57,6 +57,10 @@
 .t-tab b { display: flex; justify-content: space-between; gap: 0.5rem; font-weight: 600; font-size: 0.9375rem; line-height: 1.4; }
 .t-tab small { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
 .t-tab em { font-style: normal; }
+.t-only-two { cursor: default; border-bottom-style: dotted; }
+.t-only-two small { -webkit-line-clamp: 3; }
+.t-problem { font-size: 0.8125rem; font-weight: 500; color: var(--route); }
+.t-problem:empty { display: none; }
 .t-tabs label:hover .t-tab { border-color: #8ba1a3; }
 .t-tabs input:checked + .t-tab { border-color: var(--route); }
 .t-tabs input:checked + .t-tab polyline { stroke: var(--route); }
@@ -255,7 +259,7 @@
   #t-brief { display: none; padding: 0.75rem 0 0.5rem; }
   #t-brief.open { display: block; }
   .t-tabs > div { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1rem; padding: 2px 1rem; scrollbar-width: none; gap: 1.25rem; }
-  .t-tabs label { flex: 0 0 78%; scroll-snap-align: center; }
+  .t-tabs label, .t-only-two { flex: 0 0 78%; scroll-snap-align: center; }
   .t-tab > svg { display: block; }
   .t-head { grid-template-columns: minmax(0, 1fr); padding: 1rem 0 0.875rem; }
   .t-share { grid-row: 4; margin-top: 0.25rem; }

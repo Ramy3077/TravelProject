@@ -1,90 +1,59 @@
 'use client';
 
-import React from 'react';
-import { CheckCircle2, ThumbsUp, AlertTriangle, XCircle, CalendarRange } from 'lucide-react';
-import type { AffordResult, Verdict } from '@/lib/api/tripApi';
+import type { AffordResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-import { CAVEAT_LABELS, VERDICT_LABELS } from '@/lib/verdictStyle';
+import { CAVEAT_LABELS, VERDICT_COLOURS, VERDICT_LABELS } from '@/lib/verdictStyle';
 
-const VERDICTS: Record<
-  Verdict,
-  { icon: React.ElementType; text: string; bar: string; ring: string }
-> = {
-  comfortable: { icon: CheckCircle2, text: 'text-green-700', bar: 'bg-green-500', ring: 'bg-green-100 text-green-700' },
-  feasible: { icon: ThumbsUp, text: 'text-blue-700', bar: 'bg-blue-500', ring: 'bg-blue-100 text-blue-700' },
-  tight: { icon: AlertTriangle, text: 'text-amber-700', bar: 'bg-amber-500', ring: 'bg-amber-100 text-amber-700' },
-  over: { icon: XCircle, text: 'text-red-700', bar: 'bg-red-500', ring: 'bg-red-100 text-red-700' },
-};
-
-export function AffordabilityVerdict({
-  result,
-  currency,
-  trip,
-}: {
+/** The answer first, then the range it rests on, drawn against the budget. */
+export function AffordabilityVerdict({ result, currency, trip }: {
   result: AffordResult;
   currency: DisplayCurrency;
   trip?: { origin: string; destination: string; travellers: number } | null;
 }) {
   const fmt = (n: number) => formatUsd(n, currency);
-  const v = VERDICTS[result.verdict];
-  const Icon = v.icon;
-  const total = result.estimate.breakdown.total;
-  const pct = Math.min(100, Math.round((total.point / result.budget) * 100));
+  const { total } = result.estimate.breakdown;
+  const { nights } = result.estimate;
   const over = result.headroom < 0;
   const label = result.caveat ? CAVEAT_LABELS[result.caveat] : VERDICT_LABELS[result.verdict];
-  const { nights } = result.estimate;
-  const typicalPct = Math.round((total.point / result.budget) * 100);
-  const highPct = Math.round((total.max / result.budget) * 100);
+  const share = (n: number) => Math.round((n / result.budget) * 100);
+  // The scale runs to whichever is dearer, the budget or the top of the range.
+  const end = Math.max(result.budget, total.max) * 1.04;
+  const at = (n: number) => `${(100 * n) / end}%`;
+  const colour = VERDICT_COLOURS[result.verdict];
 
   return (
-    <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-5">
-      {trip && (
-        <p className="text-sm font-medium text-foreground">
-          {trip.origin} to {trip.destination} · {nights} night{nights === 1 ? '' : 's'} · {trip?.travellers} traveller
-          {trip?.travellers === 1 ? '' : 's'} · {fmt(result.budget)} budget
-        </p>
-      )}
-      <div className="flex items-center gap-4">
-        <div className={`p-3 rounded-full ${v.ring}`}>
-          <Icon className="size-7" />
-        </div>
-        <div>
-          <h2 className={`text-xl font-semibold ${v.text}`}>{label}</h2>
+    <div className="space-y-6">
+      <div>
+        {trip && (
           <p className="text-muted-foreground">
-            Estimated {fmt(total.min)} – {fmt(total.max)} for this trip
+            {trip.origin} to {trip.destination}, {nights} night{nights === 1 ? '' : 's'}, {trip.travellers} traveller
+            {trip.travellers === 1 ? '' : 's'}
           </p>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Estimated spend (typical {fmt(total.point)})</span>
-          <span>Budget {fmt(result.budget)}</span>
-        </div>
-        <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
-          <div className={`h-full ${v.bar} transition-all`} style={{ width: `${pct}%` }} />
-        </div>
-        <p className={`text-sm font-medium ${over ? 'text-red-700' : 'text-green-700'}`}>
-          {over
-            ? `${fmt(Math.abs(result.headroom))} over your budget`
-            : `${fmt(result.headroom)} to spare`}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          How we decided: the verdict uses the typical cost, which is {typicalPct}% of your budget. The high end of the
-          range is {highPct}%.
+        )}
+        <h2 className="display verdict-in text-5xl! sm:text-6xl! mt-1 text-balance">{label}</h2>
+        <p className="mt-3 text-lg">
+          About <strong className="font-semibold">{fmt(total.point)}</strong>,{' '}
+          {over ? `${fmt(Math.abs(result.headroom))} over your budget` : `${fmt(result.headroom)} to spare`}. Could run from{' '}
+          {fmt(total.min)} to {fmt(total.max)}.
         </p>
       </div>
 
-      {result.maxAffordableDays != null && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground border-t border-border pt-4">
-          <CalendarRange className="size-4 shrink-0" />
-          <span>
-            On {fmt(result.budget)} you could afford about{' '}
-            <span className="text-foreground font-medium">{result.maxAffordableDays} days</span> at this destination
-            and style.
-          </span>
-        </div>
-      )}
+      <div className="relative h-20" aria-hidden="true">
+        <div className="absolute inset-x-0 top-9 h-0.5 bg-[#c3d0cc]" />
+        <div className="absolute top-7 h-4.5 rounded-full opacity-35 transition-all duration-700" style={{ left: at(total.min), width: at(total.max - total.min), background: colour }} />
+        <div className="absolute top-6 size-6.5 -translate-x-1/2 rounded-full border-4 border-card shadow transition-all duration-700" style={{ left: at(total.point), background: colour }} />
+        <div className="absolute top-5 h-8.5 w-0.5 bg-foreground transition-all duration-700" style={{ left: at(result.budget) }} />
+        <span className="absolute top-14 -translate-x-full text-sm font-semibold whitespace-nowrap transition-all duration-700" style={{ left: at(result.budget) }}>Budget {fmt(result.budget)}</span>
+        <span className="absolute top-0 -translate-x-1/2 text-sm text-muted-foreground whitespace-nowrap transition-all duration-700" style={{ left: `clamp(3rem, ${at(total.point)}, calc(100% - 3rem))` }}>Typical {fmt(total.point)}</span>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        How we decided: the verdict uses the typical cost, which is {share(total.point)}% of your budget. The high end of the
+        range is {share(total.max)}%.
+        {result.maxAffordableDays != null && (
+          <> On {fmt(result.budget)} you could afford about <strong className="text-foreground font-semibold">{result.maxAffordableDays} days</strong> at this destination and style.</>
+        )}
+      </p>
     </div>
   );
 }

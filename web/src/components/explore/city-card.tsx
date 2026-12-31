@@ -38,7 +38,7 @@ export function CityCard({ city, input, budgetUsd, currency, ctx, href, onClose 
       <div className="flex items-start gap-3">
         <Mark code={VERDICTS.indexOf(verdict)} basis={BASES.indexOf(basisOf(factors))} className="size-5 mt-0.5" />
         <div className="flex-1 min-w-0">
-          <h3 className="text-base font-semibold leading-tight">
+          <h3 className="display text-xl!">
             {city.name}, <span className="font-normal text-muted-foreground">{city.country}</span>
           </h3>
           <p className="font-medium">{caveat ? CAVEAT_LABELS[caveat] : VERDICT_LABELS[verdict]}</p>
@@ -48,7 +48,7 @@ export function CityCard({ city, input, budgetUsd, currency, ctx, href, onClose 
         </button>
       </div>
       <p>
-        <span className="text-lg font-semibold">{fmt(b.total.min)} – {fmt(b.total.max)}</span>{' '}
+        <span className="display text-xl">{fmt(b.total.min)} – {fmt(b.total.max)}</span>{' '}
         <span className="text-muted-foreground">
           · typical {fmt(b.total.point)}, {fmt(Math.abs(headroom))} {headroom < 0 ? 'over' : 'to spare'}
         </span>

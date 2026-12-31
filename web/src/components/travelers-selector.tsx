@@ -29,7 +29,7 @@ export function TravelersSelector({
     return (
         <div className="space-y-2">
             <label htmlFor={id} className="block text-foreground">
-                Number of Travelers
+                Travellers
             </label>
             <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2 text-muted-foreground">

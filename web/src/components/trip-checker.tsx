@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Plane, Loader2, AlertCircle, Globe2 } from 'lucide-react';
+import { Loader2, AlertCircle, Globe2 } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
 import { CityAutocomplete } from '@/components/city-autocomplete';
 import { DatePicker } from '@/components/date-picker';
@@ -234,13 +234,13 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
         exploreHref={exploreHref}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-2 gap-8">
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-8">
+        <div className="grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-8 lg:gap-16">
           {/* Form */}
           <div className="space-y-6">
-            <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-6">
+            <div className="space-y-6">
               <div>
-                <h2 className="text-foreground font-medium mb-1">Your trip</h2>
+                <h2 className="display text-3xl! mb-1.5">Your trip</h2>
                 <p className="text-muted-foreground">Tell us the plan and your budget.</p>
               </div>
 
@@ -253,7 +253,7 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
                       type="button"
                       onClick={() => runExample(ex)}
                       disabled={isLoading}
-                      className="text-sm px-3 py-1.5 rounded-full border border-border bg-accent/50 hover:border-primary/50 hover:bg-accent transition-all text-left"
+                      className="text-sm px-3 py-1.5 min-h-10 rounded-full border border-[#b9c7c4] hover:border-primary transition-colors text-left"
                     >
                       {ex.label}
                     </button>
@@ -304,9 +304,9 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
           </div>
 
           {/* Results */}
-          <div className="lg:sticky lg:top-8 lg:self-start space-y-6">
+          <div className="lg:self-start max-w-3xl w-full">
             {result ? (
-              <div ref={resultsRef} role="region" tabIndex={-1} aria-label="Your result" className="space-y-6 outline-none scroll-mt-4">
+              <div ref={resultsRef} role="region" tabIndex={-1} aria-label="Your result" className="space-y-10 outline-none scroll-mt-4">
                 <AffordabilityVerdict result={result} currency={currency} trip={resultTrip} />
                 <WhatToCut levers={result.levers} onApply={applyLever} currency={currency} />
                 <TripCostBreakdown estimate={result.estimate} destination={resultTrip?.destination ?? 'this city'} currency={currency} />
@@ -319,22 +319,23 @@ export function TripChecker({ linkedCities }: { linkedCities: City[] }) {
                 </Link>
               </div>
             ) : (
-              <div className="bg-card border border-border border-dashed rounded-xl p-12 text-center">
-                <div className="inline-flex p-4 bg-muted rounded-full mb-4">
-                  <Plane className="size-8 text-muted-foreground" />
-                </div>
-                <h3 className="text-foreground mb-2 font-medium">Dreaming of a trip?</h3>
-                <p className="text-muted-foreground max-w-sm mx-auto">
-                  Enter where you want to go, your dates, and your budget. We&apos;ll tell you if it&apos;s doable and
-                  how to make it fit.
-                </p>
-              </div>
+              <figure>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/explore/relief-small.webp" alt="" className="w-full aspect-[5/3] object-cover object-[48%_20%] rounded-lg" />
+                <figcaption className="mt-5">
+                  <h3 className="display text-4xl!">Can you go? For how long?</h3>
+                  <p className="mt-2 text-muted-foreground max-w-prose">
+                    Enter where you want to go, your dates and your budget. You get a straight answer, what the trip is likely
+                    to cost, and ways to make it fit.
+                  </p>
+                </figcaption>
+              </figure>
             )}
           </div>
         </div>
       </main>
 
-      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 text-xs text-muted-foreground">
+      <footer className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-8 text-xs text-muted-foreground">
         Figures are estimates from a 2019 cost-of-living dataset adjusted for inflation, plus modelled fares. Not live
         prices. Currency conversion uses fixed reference rates as of {FX.asOf} (1 USD = {FX.rates.GBP} GBP, {FX.rates.EUR} EUR),
         not live rates.

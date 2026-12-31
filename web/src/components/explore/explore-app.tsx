@@ -131,7 +131,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         current="explore" title="Where Can I Afford?" subtitle="Every city, coloured by how well your budget covers the trip."
         tripHref={tripUrl}
       />
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-4">
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         <TripFields trip={trip} origin={originCity} onChange={patchTrip} />
         <div className="sticky top-0 z-20 -mx-4 px-4 py-2 -my-2 bg-background/95 sm:-mx-6 sm:px-6 lg:static lg:m-0 lg:p-0">
           <BudgetBar
@@ -147,7 +147,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">
-            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-28.75rem))] rounded-xl border border-border shadow-sm bg-[#e8f0f5]">
+            <div className="relative h-[52vh] min-h-80 lg:h-[max(440px,calc(100vh-28.75rem))] rounded-lg overflow-hidden bg-[#366b7f]">
               <WorldMap scene={scene} initialView={state.view} onView={onView} onSelect={pickOnMap} onOpen={open}>
                 {!scene && (
                   <div role="status" className="absolute inset-0 grid place-items-center pointer-events-none">
@@ -170,7 +170,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
             <Legend counts={counts} verdicts={filters.verdicts} onChange={(verdicts) => patchFilters({ verdicts })} />
           </section>
 
-          <section aria-label="Ranked list" className="bg-card border border-border rounded-xl shadow-sm lg:relative">
+          <section aria-label="Ranked list" className="bg-card border border-border rounded-lg lg:relative">
             <div className="lg:absolute lg:inset-0 flex flex-col">
               <div className="p-3 border-b border-border space-y-2">
                 <div className="relative">
@@ -233,13 +233,13 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           </section>
         </div>
       </main>
-      <footer className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pb-8 text-xs text-muted-foreground space-y-1">
+      <footer className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-8 text-xs text-muted-foreground space-y-1">
         <p>
           <strong>Estimates, not live prices.</strong> They come from a 2019 cost-of-living dataset adjusted for inflation, plus
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
         </p>
-        <p>Map: Natural Earth, Equal Earth projection.</p>
+        <p>Map: Natural Earth coasts, relief from open Terrain Tiles (Mapzen, AWS; ETOPO1 and GMTED2010), Equal Earth projection.</p>
       </footer>
       <p className="sr-only" role="status">
         {selectedCity && canOpen && codes[selected] !== undefined &&
@@ -264,7 +264,7 @@ function Legend({ counts, verdicts, onChange }: {
             type="button"
             aria-pressed={verdicts[i]}
             onClick={() => onChange(verdicts.map((on, k) => (k === i ? !on : on)) as unknown as Filters['verdicts'])}
-            className={`flex items-center gap-2 h-11 px-3 text-sm! rounded-lg border border-border ${verdicts[i] ? 'bg-card shadow-sm' : 'bg-muted text-muted-foreground line-through'}`}
+            className={`flex items-center gap-2 h-11 px-3 text-sm! rounded-full border ${verdicts[i] ? 'bg-card border-border' : 'bg-muted border-transparent text-muted-foreground line-through'}`}
           >
             <Mark code={i} basis={0} />
             {VERDICT_SHORT[v]}

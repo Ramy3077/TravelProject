@@ -10,12 +10,15 @@ import { MAX_ZOOM, type MapView } from './urlState';
 // Canvas map in two layers. The coastline sits on its own canvas underneath and is
 // only redrawn when the view moves, so a budget change repaints the dots alone.
 
-const OCEAN = '#e8f0f5';
-const LAND = '#fdfcf9';
-const COAST = '#b9c8d2';
-const BORDER = '#dfe3e3';
-const GRID = '#dae5ec';
-const INK = '#1f2933';
+const OCEAN = '#366b7f'; // the relief's own open sea, so its edge never shows
+const LAND = '#ece8d6';
+const COAST = 'rgba(47, 98, 119, 0.75)';
+const BORDER = 'rgba(112, 104, 90, 0.42)';
+const GRID = 'rgba(255, 255, 255, 0.1)';
+const INK = '#12303a';
+/** Past this many screen pixels per picture pixel the relief gives way to flat colour. */
+const RELIEF_SOFT = 3;
+const RELIEF_GONE = 8;
 const OVER = VERDICTS.indexOf('over');
 const TAU = Math.PI * 2;
 
@@ -77,6 +80,7 @@ function graticule(): Path2D {
 export class MapRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private image: ImageData | null = null;
+  private relief: HTMLImageElement | null = null;
   private pixels = new Uint32Array(0);
   private readonly land = new Path2D(world.land);
   private readonly borders = new Path2D(world.borders);
@@ -115,6 +119,13 @@ export class MapRenderer {
       this.view = initial;
       this.auto = false;
     }
+    const relief = new Image();
+    relief.src = window.matchMedia('(max-width: 700px)').matches ? '/explore/relief-small.webp' : '/explore/relief.webp';
+    relief.onload = () => {
+      this.relief = relief;
+      this.baseDirty = true;
+      this.invalidate();
+    };
   }
 
   destroy(): void {
@@ -340,15 +351,41 @@ export class MapRenderer {
     ctx.fillRect(0, 0, this.base.width, this.base.height);
     const tx = (this.width / 2 - this.view.x * s) * this.dpr;
     const ty = (this.height / 2 - this.view.y * s) * this.dpr;
+    const u = world.unitsPerWorldUnit;
+    const flat = this.relief ? clamp((k / (this.relief.naturalWidth / WORLD_WIDTH) - RELIEF_SOFT) / (RELIEF_GONE - RELIEF_SOFT), 0, 1) : 1;
+    ctx.lineJoin = 'round';
+    if (flat > 0) {
+      ctx.setTransform(k / u, 0, 0, k / u, tx, ty);
+      ctx.fillStyle = LAND;
+      ctx.fill(this.land);
+    }
+    if (this.relief && flat < 1) {
+      // Only the part in view, so a close-up never scales the whole world.
+      const per = this.relief.naturalWidth / WORLD_WIDTH;
+      const x0 = Math.max(0, -tx / k);
+      const y0 = Math.max(0, -ty / k);
+      const x1 = Math.min(WORLD_WIDTH, (this.base.width - tx) / k);
+      const y1 = Math.min(WORLD_HEIGHT, (this.base.height - ty) / k);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1 - flat;
+      ctx.drawImage(this.relief, x0 * per, y0 * per, (x1 - x0) * per, (y1 - y0) * per, x0 * k + tx, y0 * k + ty, (x1 - x0) * k, (y1 - y0) * k);
+      ctx.globalAlpha = 1;
+      // Let the picture's top and bottom sink into the open sea.
+      for (const [edge, way] of [[ty, 1], [ty + WORLD_HEIGHT * k, -1]]) {
+        if (edge < -40 || edge > this.base.height + 40) continue;
+        const reach = 22 * this.dpr * way;
+        const fade = ctx.createLinearGradient(0, edge, 0, edge + reach);
+        fade.addColorStop(0, OCEAN);
+        fade.addColorStop(1, 'rgba(54, 107, 127, 0)');
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, Math.min(edge, edge + reach), this.base.width, Math.abs(reach));
+      }
+    }
     ctx.setTransform(k, 0, 0, k, tx, ty);
     ctx.lineWidth = 0.8 / s;
     ctx.strokeStyle = GRID;
     ctx.stroke(this.grid);
-    const u = world.unitsPerWorldUnit;
     ctx.setTransform(k / u, 0, 0, k / u, tx, ty);
-    ctx.lineJoin = 'round';
-    ctx.fillStyle = LAND;
-    ctx.fill(this.land);
     ctx.lineWidth = (0.7 / s) * u;
     ctx.strokeStyle = BORDER;
     ctx.stroke(this.borders);

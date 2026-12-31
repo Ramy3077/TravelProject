@@ -1,3 +1,4 @@
+import { monthOf } from '@/lib/engine/date';
 import type { CityRecord } from '@/lib/engine/types';
 import type { Estimates, TripInput } from './compute';
 import { dayOfYear, daylightHours, middleOf } from './daylight';
@@ -6,8 +7,8 @@ import type { CityFacts } from './facts';
 // Each measure is one number per city. The same list drives the map's colours, the
 // spreads you can brush, the ranking and the comparison, so they cannot disagree.
 
-export type MetricId = 'total' | 'day' | 'light' | 'sites' | 'km';
-type Unit = 'money' | 'hours' | 'count' | 'km';
+export type MetricId = 'total' | 'day' | 'warm' | 'wet' | 'light' | 'sites' | 'km';
+type Unit = 'money' | 'hours' | 'count' | 'km' | 'celsius' | 'days';
 
 export interface Metric {
   id: MetricId;
@@ -27,10 +28,14 @@ export interface Metric {
 export const METRICS: readonly Metric[] = [
   { id: 'total', label: 'Whole trip', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest trip first', ramp: 'sea', basis: 'estimate, fares modelled' },
   { id: 'day', label: 'A day there', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest days first', ramp: 'sea', basis: 'estimate per person: bed, food, getting around' },
+  { id: 'warm', label: 'Warmth', unit: 'celsius', log: false, best: 'high', rankLabel: 'Warmest first', ramp: 'glow', basis: 'average daily high that month over 30 years, for a 50 km square' },
+  { id: 'wet', label: 'Wet days', unit: 'days', log: false, best: 'low', rankLabel: 'Driest first', ramp: 'sea', basis: 'days with any rain or snow that month, 30-year average, for a 50 km square' },
   { id: 'light', label: 'Daylight', unit: 'hours', log: false, best: 'high', rankLabel: 'Longest days first', ramp: 'glow', basis: 'worked out from latitude and date' },
   { id: 'sites', label: 'World Heritage nearby', unit: 'count', log: false, best: 'high', rankLabel: 'Most World Heritage nearby', ramp: 'glow', basis: 'cultural sites within 50 km, Europe and its edges only' },
   { id: 'km', label: 'Distance', unit: 'km', log: true, best: 'low', rankLabel: 'Nearest first', ramp: 'sea', basis: 'straight line' },
 ];
+/** Measures we have data for. Weather is left out altogether until its data is in the repo. */
+export const metricsOf = (facts: CityFacts): readonly Metric[] => METRICS.filter((m) => facts.climate || (m.id !== 'warm' && m.id !== 'wet'));
 export const metric = (id: MetricId): Metric => METRICS.find((m) => m.id === id)!;
 export const isMetricId = (s: string | null): s is MetricId => METRICS.some((m) => m.id === s);
 
@@ -38,10 +43,14 @@ export type Values = Record<MetricId, Float64Array>;
 
 /** Every measure for every city. NaN means we do not know. */
 export function metricValues(input: TripInput, est: Estimates, cities: readonly CityRecord[], facts: CityFacts): Values {
-  const day = dayOfYear(middleOf(input.startDate, input.endDate));
+  const middle = middleOf(input.startDate, input.endDate);
+  const day = dayOfYear(middle);
+  const inMonth = (months?: (number[] | null)[]) => Float64Array.from(cities, (_, i) => months?.[i]?.[monthOf(middle) - 1] ?? NaN);
   return {
     total: est.point,
     day: est.day,
+    warm: inMonth(facts.climate?.high),
+    wet: inMonth(facts.climate?.wet),
     light: Float64Array.from(cities, (c) => daylightHours(c.lat, day)),
     sites: Float64Array.from(facts.near, (n) => (n ? n.length : NaN)),
     km: est.distanceKm,

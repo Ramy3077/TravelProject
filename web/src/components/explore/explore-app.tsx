@@ -11,7 +11,7 @@ import { verdictFor } from '@/lib/engine/afford';
 import { MONTHS, inMonth, valueText } from '@/lib/explore/cityView';
 import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
 import {
-  METRICS, RAMP_STEPS, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
+  METRICS, metricsOf, RAMP_STEPS, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
 } from '@/lib/explore/metrics';
 import { QUESTIONS } from '@/lib/explore/questions';
 import { DOT_COLOURS, dotColour, type Scene } from '@/lib/explore/renderer';
@@ -56,7 +56,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const [pickedOnMap, setPickedOnMap] = useState(true);
   const [flight, setFlight] = useState<{ city: number; n: number } | null>(null);
   const [comparing, setComparing] = useState(false);
-  const { trip, filters, sort, layer, ranges } = state;
+  const { trip, filters } = state;
 
   const patch = useCallback((p: Partial<ExploreState>) => setState((s) => ({ ...s, ...p })), []);
   const patchTrip = useCallback((p: Partial<TripParams>) => setState((s) => ({ ...s, trip: { ...s.trip, ...p } })), []);
@@ -84,13 +84,23 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const codes = useMemo(() => (estimates ? verdictCodes(estimates.point, budgetUsd) : EMPTY), [estimates, budgetUsd]);
   const { region, minPopulation, data, search, verdicts } = filters;
   const facts = dataset?.facts;
+  const shownMetrics = useMemo(() => (facts ? metricsOf(facts) : METRICS.filter((m) => m.id !== 'warm' && m.id !== 'wet')), [facts]);
+  // A link may name a measure we hold no data for. Following it would hide every city.
+  const { sort, layer, ranges } = useMemo(() => {
+    const known = (id: string) => shownMetrics.some((m) => m.id === id);
+    return {
+      sort: state.sort === 'fit' || state.sort === 'overlooked' || known(state.sort) ? state.sort : 'fit',
+      layer: state.layer && known(state.layer) ? state.layer : null,
+      ranges: Object.fromEntries(Object.entries(state.ranges).filter(([id]) => known(id))) as ExploreState['ranges'],
+    };
+  }, [shownMetrics, state.sort, state.layer, state.ranges]);
 
   // Per trip: every measure for every city, its axis, and the bin each city falls in.
   const measured = useMemo(() => {
     if (!computed || !cities || !facts) return null;
     const values = metricValues(computed.input, computed.estimates, cities, facts);
     const everyone = new Uint16Array(cities.length);
-    const by = METRICS.map((m) => {
+    const by = metricsOf(facts).map((m) => {
       const axis = axisFor(m, values[m.id]);
       const bins = binsOf(values[m.id], axis);
       return { m, axis, bins, steps: binsOf(values[m.id], axis, RAMP_STEPS), all: spread(m.id, bins, axis.bins, everyone).counts };
@@ -180,7 +190,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const fact = metric(layer && layer !== 'total' ? layer : 'day');
   const factFor = useCallback((i: number) => {
     const text = calm ? valueText(fact, calm.measured.values[fact.id][i], trip.cur) : '';
-    return `${text}${{ total: '', day: ' a day', light: ' of light', sites: ' heritage sites', km: '' }[fact.id]}`;
+    return `${text}${{ total: '', day: ' a day', warm: '', wet: ' wet days', light: ' of light', sites: ' heritage sites', km: '' }[fact.id]}`;
   }, [calm, fact, trip.cur]);
   const pickOnMap = useCallback((i: number) => { setPickedOnMap(true); pick(i); }, [pick]);
   const pickInList = useCallback((i: number) => {
@@ -241,7 +251,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
         </div>
 
         <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap gap-2 overflow-x-auto" role="group" aria-label="Try a question">
-          {QUESTIONS.map((q) => (
+          {QUESTIONS.filter((q) => !q.weather || facts?.climate).map((q) => (
             <button key={q.ask} type="button" className={chip} onClick={() => { setLimit(PAGE); patch({ ...q.answer(state, today), city: null, view: state.view }); }}>{q.ask}</button>
           ))}
           <button type="button" className={`${chip} order-first sm:order-none flex items-center gap-2 font-semibold!`} onClick={surprise} disabled={!measured}><Dices className="size-4" /> Surprise me</button>
@@ -254,7 +264,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                 <span className="text-muted-foreground font-normal whitespace-nowrap">Colour by</span>
                 <select className="h-11 px-2 text-sm font-medium bg-input-background border border-border rounded-lg" value={layer ?? ''} onChange={(e) => patch({ layer: (e.target.value || null) as MetricId | null })}>
                   <option value="">How well the budget covers it</option>
-                  {METRICS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  {shownMetrics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                 </select>
               </label>
               <div role="group" aria-label="Month of travel" className="grid grid-cols-12 w-full sm:w-auto rounded-lg bg-muted p-1">
@@ -289,7 +299,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
             {card && pickedOnMap && <div className="lg:hidden rise-in border border-border rounded-lg overflow-hidden">{card}</div>}
             <Legend counts={counts} verdicts={verdicts} coloured={!layer} onChange={(v) => patchFilters({ verdicts: v })} />
             {measured && spreads && (
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-x-5 gap-y-4 pt-1" role="group" aria-label="How the cities spread. Drag across a chart to keep a stretch.">
+              <div className={`grid grid-cols-2 ${measured.by.length > 5 ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-x-5 gap-y-4 pt-1`} role="group" aria-label="How the cities spread. Drag across a chart to keep a stretch.">
                 {measured.by.map(({ m, axis, all }, k) => (
                   <Spread
                     key={m.id} metric={m} axis={axis} all={all} kept={spreads[k].counts} unknown={spreads[k].unknown} range={ranges[m.id]}
@@ -347,7 +357,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                   >
                     <option value="fit">Best fit, then biggest</option>
                     <option value="overlooked">Overlooked and cheap for the distance</option>
-                    {METRICS.map((m) => <option key={m.id} value={m.id}>{m.rankLabel}</option>)}
+                    {shownMetrics.map((m) => <option key={m.id} value={m.id}>{m.rankLabel}</option>)}
                   </select>
                 </div>
                 <div className="flex justify-between items-center gap-3 text-xs text-muted-foreground">
@@ -398,7 +408,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
         </p>
-        {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.</p>}
+        {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.{facts.climate && ` Weather: ${facts.climate.source}, ${facts.climate.period} averages (${facts.climate.licence}).`}</p>}
         <p>Map: Natural Earth coasts, relief from open Terrain Tiles (Mapzen, AWS; ETOPO1 and GMTED2010), Equal Earth projection.</p>
       </footer>
       <p className="sr-only" role="status">

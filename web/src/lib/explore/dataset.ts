@@ -1,4 +1,5 @@
 import metaJson from '@/lib/data/generated/meta.json';
+import factsVersion from '@/lib/data/generated/factsVersion.json';
 import type { CityFacts } from './facts';
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
 
@@ -28,7 +29,7 @@ export interface PackedDataset {
 
 /** Raise when PackedDataset changes shape: browsers cache the download for good. */
 const PACK_VERSION = 2;
-export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}`;
+export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}-${factsVersion.version}`;
 
 const pack = (c: CostRecord): PackedCost => [c.foodDaily, c.transitDaily, c.accLow, c.accMid];
 const unpack = ([foodDaily, transitDaily, accLow, accMid]: PackedCost): CostRecord => ({

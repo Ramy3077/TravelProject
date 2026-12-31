@@ -10,7 +10,7 @@ import type { CityRecord } from '@/lib/engine/types';
 import { valueText } from '@/lib/explore/cityView';
 import type { Estimates, TripInput } from '@/lib/explore/compute';
 import type { ExploreDataset } from '@/lib/explore/dataset';
-import { METRICS, type Values } from '@/lib/explore/metrics';
+import { metricsOf, type Values } from '@/lib/explore/metrics';
 import { Mark } from './mark';
 
 /** The cities set aside: always to hand at the foot of the page, side by side when opened, and one step from a Grand Tour. */
@@ -31,7 +31,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
   onDrop: (i: number) => void;
 }) {
   const { cities, facts, ctx } = dataset;
-  const rows = METRICS.map((m) => {
+  const rows = metricsOf(facts).map((m) => {
     const v = picks.map((i) => values[m.id][i]);
     const known = v.filter((x) => !Number.isNaN(x));
     return { m, v, top: Math.max(...known, 1e-9), best: known.length > 1 ? (m.best === 'low' ? Math.min(...known) : Math.max(...known)) : NaN };
@@ -63,7 +63,7 @@ export function Compare({ picks, dataset, values, codes, estimates, input, budge
                       <span className={x === best ? 'font-semibold' : ''}>{valueText(m, x, currency)}</span>
                       {m.id === 'total' && <span className="block text-xs text-muted-foreground">{formatUsd(estimates.min[picks[k]], currency)} to {formatUsd(estimates.max[picks[k]], currency)}</span>}
                       <span aria-hidden="true" className="block h-1 mt-1 rounded-full bg-muted">
-                        {!Number.isNaN(x) && <span className="grow-in block h-full rounded-full" style={{ width: `${(100 * x) / top}%`, background: x === best ? 'var(--route)' : 'var(--sea)' }} />}
+                        {!Number.isNaN(x) && <span className="grow-in block h-full rounded-full" style={{ width: `${Math.max(0, (100 * x) / top)}%`, background: x === best ? 'var(--route)' : 'var(--sea)' }} />}
                       </span>
                     </td>
                   ))}

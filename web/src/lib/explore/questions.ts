@@ -11,6 +11,8 @@ const WITHIN: Filters['verdicts'] = [true, true, false, false];
 
 export interface Question {
   ask: string;
+  /** Needs weather data, so it is only asked once we have some. */
+  weather?: true;
   answer: (s: ExploreState, today: string) => Partial<ExploreState>;
 }
 
@@ -22,6 +24,17 @@ export const QUESTIONS: readonly Question[] = [
       return {
         trip: { ...s.trip, start, end: addDays(start, 4), people: 1, style: 'budget', budget: convert(400, 'GBP', s.trip.cur) },
         filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: {}, sort: 'fit', onePer: true, layer: 'light',
+      };
+    },
+  },
+  {
+    ask: 'Ten warm, dry days in May for two',
+    weather: true,
+    answer: (s, today) => {
+      const start = inMonth('2000-01-10', 5, today);
+      return {
+        trip: { ...s.trip, start, end: addDays(start, 10), people: 2 },
+        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: { warm: [22, 31], wet: [null, 8] }, sort: 'total', onePer: true, layer: 'warm',
       };
     },
   },

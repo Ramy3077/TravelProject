@@ -28,6 +28,7 @@ export function valueText(m: Metric, v: number, cur: DisplayCurrency): string {
   if (Number.isNaN(v)) return 'not known';
   if (m.unit === 'money') return formatUsd(v, cur);
   if (m.unit === 'hours') return hoursText(v);
+  if (m.unit === 'celsius') return `${Math.round(v)}°C`;
   if (m.unit === 'km') return `${Math.round(v).toLocaleString('en-GB')} km`;
   return String(Math.round(v));
 }
@@ -69,10 +70,13 @@ export interface MonthView {
   month: number;
   total: number;
   light: number;
+  /** Average daily high and wet days. Null when not known. */
+  warm: number | null;
+  wet: number | null;
   current: boolean;
 }
 /** The same trip in each month of the year. */
-export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today: string): MonthView[] {
+export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today: string, weather?: { high: number[] | null; wet: number[] | null }): MonthView[] {
   const nights = nightsBetween(input.startDate, input.endDate);
   const lat = ctx.getCity(cityId)!.lat;
   return MONTHS.map((_, k) => {
@@ -83,6 +87,8 @@ export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today
       month: k + 1,
       total: estimateTrip({ ...input, startDate, endDate, destinationCityId: cityId }, ctx).breakdown.total.point,
       light: daylightHours(lat, dayOfYear(middleOf(startDate, endDate))),
+      warm: weather?.high?.[k] ?? null,
+      wet: weather?.wet?.[k] ?? null,
       current,
     };
   });

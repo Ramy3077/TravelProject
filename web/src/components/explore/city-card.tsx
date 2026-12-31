@@ -47,7 +47,8 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
   const headroom = Math.round(budgetUsd - b.total.point);
   const end = Math.max(b.total.max, Math.min(budgetUsd, b.total.max * 2)) * 1.04;
   const at = (n: number) => `${(100 * n) / end}%`;
-  const year = yearOf(input, city.id, dataset.ctx, today);
+  const { climate } = dataset.facts;
+  const year = yearOf(input, city.id, dataset.ctx, today, climate ? { high: climate.high[index], wet: climate.wet[index] } : undefined);
   const dearest = Math.max(...year.map((m) => m.total));
   const now = year.find((m) => m.current)!;
 
@@ -122,24 +123,25 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
       <section>
         <h4 className="text-sm! font-semibold!">Through the year</h4>
         <p className="text-muted-foreground">
-          {MONTHS[now.month - 1]}: about {fmt(now.total)}, {hoursText(now.light)}{now.light > 0 && now.light < 24 ? ' of daylight' : ''}. Pick a month to move the trip.
+          {MONTHS[now.month - 1]}: about {fmt(now.total)}, {hoursText(now.light)}{now.light > 0 && now.light < 24 ? ' of daylight' : ''}{now.warm !== null && `, highs near ${now.warm}°C, ${now.wet} wet days`}. Pick a month to move the trip.
         </p>
         <div className="grid grid-cols-12 gap-0.5 mt-2">
           {year.map((m) => (
             <button
               key={m.month} type="button" aria-pressed={m.current} onClick={() => onMonth(m.month)}
-              aria-label={`${MONTHS[m.month - 1]}: about ${fmt(m.total)}, daylight ${hoursText(m.light)}`}
+              aria-label={`${MONTHS[m.month - 1]}: about ${fmt(m.total)}, daylight ${hoursText(m.light)}${m.warm === null ? '' : `, highs near ${m.warm} degrees, ${m.wet} wet days`}`}
               className="flex flex-col items-center gap-1 pt-1 rounded hover:bg-accent text-xs!"
             >
               <span aria-hidden="true" className="flex items-end h-12 w-full px-0.5">
                 <span className="w-full rounded-t-[2px]" style={{ height: `${(100 * m.total) / dearest}%`, background: m.current ? 'var(--ink)' : '#a9bcb8' }} />
               </span>
               <span aria-hidden="true" className={m.current ? 'font-semibold' : 'font-normal'}>{MONTHS[m.month - 1][0]}</span>
+              {m.warm !== null && <span aria-hidden="true" className="tabular-nums font-normal text-muted-foreground">{m.warm}°</span>}
               <span aria-hidden="true" className="h-1 rounded-full bg-[#e0a21b] mb-1" style={{ width: `${(100 * m.light) / 24}%` }} />
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">Bars: trip cost. Yellow lines: hours of daylight.</p>
+        <p className="text-xs text-muted-foreground mt-1">Bars: trip cost. Yellow lines: hours of daylight.{now.warm !== null && climate && ` Highs: ${climate.period} average for the 50 km square, so hills and coasts can differ.`}</p>
       </section>
 
       <p>{heritageText(dataset.facts, index)}</p>

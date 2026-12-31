@@ -44,14 +44,14 @@ export interface Route {
   cost: number;
 }
 
-export const DEFAULT_WIDTH = 5;
+export const DEFAULT_WIDTH = 12;
 const PIN_WORTH = 1000;
 /** Breaks ties towards the cheaper trip, too small to outweigh anything real. */
 const THRIFT = 1e-7;
 const SCREEN_ABOVE = 160;
 const RUNNERS_UP = 3;
 /** For trips so constrained that the best one found scores below zero. */
-const WIDE = 24;
+const WIDE = 40;
 
 /** Fewest nights per stop: the pace's own, unless the must-see cities leave no room. */
 export function leastNights(p: Problem, pinCount: number): number {
@@ -126,19 +126,20 @@ function optimism(p: Problem, pool: readonly number[], least: number, worth: Flo
   return out;
 }
 
+/** Long trips with flights allowed have far more ways to go, so fewer labels are kept. */
+const crowded = (p: Problem): boolean => p.settings.fly && p.nights > 14;
+
 export function optimise(p: Problem, rules: Rules): Route | null {
   const found = climb(p, rules);
   // A trip worse than none at all usually means a tight budget, where the few
   // labels kept per city are the dear ones and the affordable trip was dropped.
   if (!found || found.score >= 0 || rules.width || rules.order || rules.goal === 'cheapest') return found;
-  const wider = climb(p, { ...rules, width: WIDE });
+  const wider = climb(p, { ...rules, width: crowded(p) ? DEFAULT_WIDTH : WIDE });
   return wider && wider.score > found.score ? wider : found;
 }
 
 function climb(p: Problem, rules: Rules): Route | null {
-  // Long trips with flights allowed have far more ways to go, so fewer labels are kept.
-  const crowded = p.settings.fly && p.nights > 14;
-  const width = rules.width ?? (crowded ? 2 : DEFAULT_WIDTH);
+  const width = rules.width ?? (crowded(p) ? 2 : DEFAULT_WIDTH);
   // A narrow first pass finds a good trip to prune against.
   const first = width > 1 ? search(p, rules, 1, -Infinity) : null;
   const second = search(p, rules, width, first ? first.internal : -Infinity);

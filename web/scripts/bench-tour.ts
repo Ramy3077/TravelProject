@@ -77,7 +77,7 @@ if (which !== 'full') {
   console.log(`  (${infeasible} more where brute force and the optimiser agree nothing fits)`);
 }
 if (which !== 'small') {
-  for (const width of [3, 5, 10]) {
+  for (const width of [undefined, 5]) {
     const gaps: number[] = [];
     const ms: number[] = [];
     for (const [s, wide] of wideRuns()) {
@@ -88,7 +88,7 @@ if (which !== 'small') {
       ms.push(performance.now() - t);
       gaps.push(ours ? (wide - ours.score) / Math.max(0.1, wide) : 1); // negative: ours was better
     }
-    report(`Full size, width ${width}, against a wide search`, gaps, ms);
+    report(`Full size, ${width ? `width ${width}` : 'as the app runs it'}, against a wide search`, gaps, ms);
   }
 }
 

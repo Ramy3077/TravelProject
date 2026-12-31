@@ -1,6 +1,5 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import advice from '../../../data/raw/travel-advice.json';
-import airfields from '../../../data/raw/airports.json';
 import factsJson from '@/lib/data/generated/facts.json';
 import { allCities, repository } from '@/lib/data/repository';
 import { assessAffordability } from '@/lib/engine/afford';
@@ -16,12 +15,17 @@ import { parseExplore } from '@/lib/explore/urlState';
 import { toUsd } from '@/lib/currency';
 import { adviceName } from '../../scripts/facts';
 
+// Read, not imported: the Docker build type-checks the tests but only holds web/.
+const raw = <T>(file: string) => JSON.parse(readFileSync(new URL(`../../../data/raw/${file}`, import.meta.url), 'utf8')) as T;
+const advice = raw<{ countries: { name: string; alertStatus: string[] }[] }>('travel-advice.json');
+const airfields = raw<{ airports: [string, string, number, number][] }>('airports.json');
+
 const facts = factsJson as unknown as BakedFacts;
 const all: CityFacts = { ...facts, climate: null };
 const at = (name: string, iso2: string) => allCities.findIndex((c) => c.name === name && c.iso2 === iso2);
 const level = (name: string, iso2: string) => adviceFor(facts.advice, allCities[at(name, iso2)]).level;
 // Straight from the source file, so the baked copy cannot vouch for itself.
-const row = new Map(advice.countries.map((c) => [c.name, c.alertStatus as string[]]));
+const row = new Map(advice.countries.map((c) => [c.name, c.alertStatus]));
 const warned = (i: number) => (row.get(adviceName(allCities[i].country)) ?? ['no row']).length > 0;
 
 describe('travel advice', () => {
@@ -51,7 +55,7 @@ describe('airports', () => {
   it('finds the nearest in the source file', () => {
     for (const [name, iso2] of [['Bitola', 'MK'], ['Setif', 'DZ'], ['Vlore', 'AL'], ['Suva', 'FJ']]) {
       const i = at(name, iso2);
-      const km = Math.min(...airfields.airports.map((a) => haversineKm(allCities[i].lat, allCities[i].lon, a[2] as number, a[3] as number)));
+      const km = Math.min(...airfields.airports.map((a) => haversineKm(allCities[i].lat, allCities[i].lon, a[2], a[3])));
       expect(facts.air[i][1], name).toBe(Math.round(km));
     }
   });

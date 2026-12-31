@@ -8,6 +8,7 @@ import type { City } from '@/lib/api/tripApi';
 import { formatUsd, fromUsd, symbolOf, toUsd } from '@/lib/currency';
 import { addDays } from '@/lib/engine/date';
 import { TIER_LABELS } from '@/lib/engine/tiers';
+import { MAX_PICKS } from '@/lib/explore/urlState';
 import { explain, type Change } from '@/lib/tour/explain';
 import { variantName, type Variant } from '@/lib/tour/plan';
 import { isBent, type Candidate, type TourRequest } from '@/lib/tour/planner';
@@ -171,7 +172,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
         subtitle="The best trip through Europe your money can buy"
         current="tour"
         tripHref={`/?${tripQuery(tripParams)}`}
-        exploreHref={`/explore?${tripQuery(tripParams)}`}
+        exploreHref={`/explore?${tripQuery(tripParams)}${bends.pins.length ? `&with=${bends.pins.slice(0, MAX_PICKS).join('.')}` : ''}`}
       />
       <main className="t-layout">
         <aside className="t-ask" aria-label="Your trip">

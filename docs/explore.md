@@ -6,33 +6,47 @@ We asked the old page three real questions (from London, December 2026).
 
 | Question | What it said | Now |
 |---|---|---|
-| £400, one student, February (4 nights, budget style) | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | 15 countries fit. None is both warm and dry, and the page says so. Warmest: Agadir 21°C £294, then Durres 13°C £299. Biggest: Tangier 17°C £278, Sarajevo £311 |
-| Two people, ten warm days in May (£1,500, balanced) | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | Eight cities, all in Morocco: Tetouan 22°C £788, Oujda 24°C £853, Agadir 24°C £1,009, Tangier 23°C £1,078, up to Casablanca £1,266. Just over budget: Burgas £1,617, Cartagena £1,682 |
-| Somewhere cheap I would never have thought of (£400, February) | No way to ask | "Overlooked", 14 countries: Tetouan £239, Tuzla £281, Bitola £282, Liepāja £307, Jena £383, Kragujevac £293 |
+| £400, one student, February (4 nights, budget style) | Vatican City at £161, then ten towns in Algeria and Tunisia, from thinly reported prices tagged "High" confidence | 15 countries, none both warm and dry. **Fits:** Tangier £215 to £378 (17°C), Tuzla £217 to £380, Bitola £221 to £375, Kragujevac £229 to £394. **Might fit:** 11 more, such as Tirana £266 to £477 |
+| Two people, ten warm days in May (£1,500, balanced) | Cairo, Karachi, Istanbul, Tehran, Khartoum: biggest first, nothing about weather | Six cities, all in Morocco. **Fits:** Tetouan £611 to £1,061 (22°C), Oujda £666 to £1,142 (24°C). **Might fit:** Tangier £811 to £1,502, Kenitra, Rabat, Casablanca £951 to £1,769 |
+| Somewhere cheap I would never have thought of (£400, February) | No way to ask | "Overlooked", 14 countries. **Fits:** Tetouan £187 to £320, Tuzla, Bitola, Kragujevac. **Might fit:** Liepāja £235 to £419, Jena £283 to £543 and eight more |
 
 Degrees are average daily highs for the month. Well-reported prices only, one city per country for the first and third.
 
-Check the bed before believing May. In our samples Tetouan was about right, but typical rooms in Agadir cost three times our figure and in Marrakech two and a half times. Burgas in May was eleven times.
+**Withdrawn.** Two earlier sets of answers. The first named Cairo, Baghdad, Tripoli, Sfax, Setif (£616), Monastir (£706), Canakkale, Vlorë and others: some had UK travel warnings, beds were at about half the real cost, and Vlorë has no airport near it. The second gave one figure a city and included Agadir (£1,009), where real beds cost about three times ours.
 
-**Withdrawn.** An earlier version of this page answered with Cairo, Baghdad, Tripoli, Sfax, Setif (£616), Monastir (£706), Canakkale, Vlorë and others. Those answers are withdrawn: some places had UK travel warnings, beds were priced at about half the real cost, and Vlorë has no airport near it.
+## When a trip fits
+
+Every trip total is a range, and the verdict compares that range with the budget (`verdictFor` in `web/src/lib/engine/afford.ts`).
+
+| Verdict | Means |
+|---|---|
+| Fits | Even the top of the range is within the budget |
+| Might fit | The typical cost is, the top is not |
+| Unlikely | Only the bottom is |
+| Over budget | Not even the bottom |
+
+Parts of a trip and costs a day are still shown as "about" in a few places, such as the city view's day figure, the charts and Grand Tour's day-by-day picture. The range is itself an estimate: it held 42 of the 52 bed prices we checked, so "fits" is not a promise.
 
 ## What the page will put forward
 
-Every city stays on the map. The ranked list, the ready-made questions, "Surprise me", "Overlooked", "Warm and dry" and the "cheaper destination" idea on the single-trip page hold only places with no UK travel warning and an airport within 60 km.
+Every city stays on the map. The ranked list, the ready-made questions, "Surprise me", "Overlooked", "Warm and dry" and the "cheaper destination" idea on the single-trip page hold only places with no UK travel warning, an airport within 60 km, at least 150 km from home, and beds we have no reason to think far dearer.
 
 - **Warnings** come from the UK government's own status for each country (`data/raw/travel-advice.json`). The status does not say which regions a partial warning covers, so Egypt and Libya look alike, and we do not guess. A box lets people add countries where the warning covers only some regions. A warning for a whole country never gets into an idea.
 - **No row is not "safe".** Puerto Rico, Guam, Jersey, the Isle of Man, Greenland, the Faroe Islands, American Samoa, Vatican City and the UK itself have none, so they are left out too. The single-trip page and Grand Tour still offer UK cities.
 - **Country names** that differ from GOV.UK's are matched by a written list (`adviceName` in `web/scripts/facts.ts`), never by likeness.
-- **Typing a name** finds any city, with its warning beside it. So does "List everywhere" under Filters.
-- **Every label is dated**, and links to the country's official page. After 30 days the page says the table is old. To refresh: `python3 scripts/fetch_travel_advice.py`, then `npm run build:facts` in `web/`.
+- **Typing a name** finds any city, with its warning beside it, from three letters. One or two are ignored, as "a" alone would list thousands of warned places. So does "List everywhere" under Filters.
+- **Every label is dated**, and links to the country's official page. **After 30 days it no longer counts as safe:** all three pages stop suggesting anywhere until the reader chooses to go on with the old advice, and the "cheaper destination" idea disappears. So this table must be refreshed every month: `python3 scripts/fetch_travel_advice.py`, then `npm run build:facts` in `web/`.
 - **Airports** (`data/raw/airports.json`) are medium and large ones marked as having scheduled flights in April 2023. 60 km in a straight line is our choice. 5,989 of 8,271 cities pass. It says nothing about routes, so the city view says a direct flight is unknown.
-- **Grand Tour** never suggests a country with a warning, which today removes only Chișinău. Its stops are reached overland, so they need no airport.
+- **Next door:** nobody flies to Manhattan from New York. 150 km is our choice, and the fare model means nothing below it.
+- **Beds far dearer than we say:** where the rooms we looked up cost more than the top of our range, the city is never suggested and never better than "might fit", and its page says why. Today: Agadir (3.2 times ours), Marrakech (2.6), Burgas (11.3) and Sétif (2.5). `npm run build:facts` works the list out from `bed-prices.json`. We checked only 23 cities, so others like them are surely still listed.
+- **"Check one trip" and Grand Tour** show the same warning, date and link. Under a warning the verdict reads "On money alone".
+- **Grand Tour** follows the same rules, which today removes Chișinău and Burgas, and only flies to stops with an airport near. Its own limit for "too close to home" stays 50 km, as it travels overland.
 
 ## Beds
 
 The source has no nightly prices, only 2019 monthly rent. Until 31 December 2026 a night cost 2.5 times a day's rent, about half the real price. It is now `8 × (rent a day)^0.8` US dollars, at least $30 a room before season (`web/src/lib/engine/accommodation.ts`). A power below 1 because cleaning, fees and empty nights cost much the same everywhere.
 
-We looked up the first ten Booking.com results in 19 cities on 31 December 2026, and compared the middle price with "balanced" and the second cheapest with "budget". Only those summary figures are kept, in `web/scripts/bed-prices.json`, and the app never reads them.
+We looked up the first ten Booking.com results in 19 cities on 31 December 2026, and compared the middle price with "balanced" and the second cheapest with "budget". Only those summary figures are kept, in `web/scripts/bed-prices.json`, and the app reads only the list of cities that were far off.
 
 | Cities | Used for | Half the estimates are within: middle | Cheap end |
 |---|---|---|---|
@@ -62,7 +76,7 @@ The first and last columns are the reviewer's. "Now" uses £0.79 to the dollar, 
 | Trip and day costs | The existing engine and dataset | As before | 2019 prices, adjusted to 2024 | Estimates. "A day there" is the engine's bed, food and getting around for one person |
 | Travel warnings | [GOV.UK foreign travel advice](https://www.gov.uk/foreign-travel-advice) | Open Government Licence v3.0 | Fetched 2026-12-31 | One status per country. See above |
 | Airports | OurAirports, from the npm package `airports-json` 1.0.0 | Public domain | 2023-04-29 | Nearest one with scheduled flights. Not routes |
-| Bed check | Booking.com search results, summary figures only | Not open: nothing is republished or used by the app | 2026-12-31 | Calibrates one formula |
+| Bed check | Booking.com search results, summary figures only | Not open: no listing is republished; four ratios are in `facts.json` | 2026-12-31 | Calibrates one formula, and names four cities it fails for |
 | Few price reports | `dataQuality` in the same cost dataset | As before | 2019 | We read 0 as "the source wants more contributors". 3,621 of 4,527 cities with their own prices are 0. That reading is from memory of the dataset's description, not checked again here |
 | Daylight | Calculated from latitude and date (Spencer's series, sunrise at −0.833°) | None needed | | Within five minutes of almanac figures in the tests |
 | World Heritage nearby | Wikidata, `web/scripts/heritage-sites.json` | CC0 1.0 | 2026-12-31 | Cultural sites within 50 km, straight line. The snapshot covers Europe and its edges: 2,093 cities. The other 6,178 say "not known", never 0 |
@@ -98,4 +112,4 @@ To refresh: `python3 scripts/fetch_open_data.py`, then `npm run build:climate` i
 
 ## Pictures
 
-Before: `explore/before-*.webp`. After: `explore/after-*.webp`, retaken on 31 December 2026 with the new prices. Earlier versions in the history are withdrawn.
+Before: `explore/before-*.webp`. After: `explore/after-*.webp`, retaken on 31 December 2026 with ranges. Earlier versions in the history are withdrawn.

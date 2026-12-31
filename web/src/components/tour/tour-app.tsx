@@ -1,6 +1,9 @@
 'use client';
 
-import { NOT_INCLUDED } from '@/lib/verdictStyle';
+import { AdviceNote } from '@/components/advice-note';
+import { verdictFor } from '@/lib/engine/afford';
+import { dateText as longDate, staleDays } from '@/lib/explore/advice';
+import { NOT_INCLUDED, VERDICT_LABELS, rangeText, verdictReason } from '@/lib/verdictStyle';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Check, ChevronDown, ImageDown, Link2, Printer, RotateCcw, X } from 'lucide-react';
@@ -50,10 +53,14 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
   }, [query]);
 
   const request = useMemo<TourRequest>(() => ({ settings: toSettings(state), variant: state.variant, bends: state.bends }), [state]);
-  const { cities: known, answered, failed, retry } = usePlanner(request);
+  /** The reader has said to plan with travel advice that is over 30 days old. */
+  const [oldAdvice, setOldAdvice] = useState(false);
+  const { cities: known, advice, answered, failed, retry } = usePlanner(request, oldAdvice);
+  const stale = advice ? staleDays(advice.fetched, today) : null;
+  const blocked = stale !== null && !oldAdvice;
   // Home cannot be a stop, so it is not offered as one.
   const cities = useMemo(() => known.filter((c) => c.id !== state.from), [known, state.from]);
-  const outcome = answered?.answer.active ?? null;
+  const outcome = blocked ? null : answered?.answer.active ?? null;
   const plan = outcome?.ok ? outcome.plan : null;
   const busy = !answered || answered.request !== request;
 
@@ -102,6 +109,10 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
     bend({ kind: 'nights', name, from, to }, (b) => ({ nights: { ...b.nights, [id]: to } }));
   const setOrder = (ids: string[]) => bend({ kind: 'order' }, () => ({ order: ids }));
 
+  const budgetUsd = toSettings(state).budget;
+  const verdict = plan && verdictFor(plan.total, budgetUsd, plan.stops.some((s) => s.city.bedCheck !== undefined));
+  const foreign = plan?.stops.filter((s) => s.city.iso2 !== 'GB') ?? [];
+  const warned = advice ? foreign.filter((s) => advice.of[s.city.id].level !== 'none').filter((s, i, a) => a.findIndex((x) => x.city.country === s.city.country) === i) : [];
   const nameOf = useMemo(() => new Map(cities.map((c) => [c.id, c.name])), [cities]);
   const inTrip = useMemo(() => new Set(plan?.stops.map((s) => s.city.id)), [plan]);
   const bends = state.bends;
@@ -120,7 +131,6 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
 
   // The cap for this trip, which is lower for "Money left over".
   const cap = state.variant === 2 ? toSettings(state).budget * 0.66 : toSettings(state).budget;
-  const budgetUsd = toSettings(state).budget;
   const share = async () => {
     const url = `${window.location.origin}/tour?${query}`;
     const title = plan ? titleOf(plan) : 'Grand Tour';
@@ -142,7 +152,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
     if (!plan) return;
     setDrawing('busy');
     try {
-      const blob = await posterOf(plan, { people: state.people, money, link: window.location.host });
+      const blob = await posterOf(plan, { warned: warned.map((s) => s.city.country), checked: advice ? longDate(advice.fetched) : '', people: state.people, money, link: window.location.host });
       const file = new File([blob], `${titleOf(plan).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`, { type: 'image/png' });
       if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: titleOf(plan) }).catch(() => {});
@@ -197,7 +207,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
         </aside>
 
         <div className="t-main" aria-busy={busy}>
-          <TripTabs offers={answered?.answer.offers ?? []} weakThird={answered?.answer.weakThird ?? false} variant={state.variant} pace={state.pace} bent={bent} money={money} onPick={(variant: Variant) => {
+          <TripTabs offers={blocked ? [] : answered?.answer.offers ?? []} weakThird={answered?.answer.weakThird ?? false} variant={state.variant} pace={state.pace} bent={bent} money={money} onPick={(variant: Variant) => {
             setTold(null);
             setPicked(null);
             setState((s) => ({ ...s, variant, bends: NO_BENDS }));
@@ -214,9 +224,21 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
                 </div>
                 <p>
                   {placeCount(plan)}, {dateText(state.start)} to {dateText(addDays(state.start, state.days - 1))}.{' '}
-                  <b>About {money(plan.total.point)}</b> for {state.people}, {plan.total.point <= budgetUsd ? `${money(budgetUsd - plan.total.point)} under budget` : 'over this budget, so re-planning'}. Could run from {money(plan.total.min)} to {money(plan.total.max)}. {NOT_INCLUDED}
+                  <b>{rangeText(plan.total, money)}</b> for {state.people}. <b>{VERDICT_LABELS[verdict!]}.</b> {verdictReason(verdict!, plan.total, budgetUsd, money)} {NOT_INCLUDED}
                 </p>
+                {!plan.origin.airport && <p>{plan.origin.name} has no airport within 60 km that we know of. Getting to one is not in the cost.</p>}
+                {warned.map((s) => <AdviceNote key={s.city.id} advice={advice!.of[s.city.id]} fetched={advice!.fetched} today={today} />)}
+                {advice && warned.length === 0 && (
+                  <p className="t-hint">
+                    No UK government warning against travel to {foreign.length ? 'these countries' : 'this country'} as fetched on {longDate(advice.fetched)}{stale !== null && <strong>, {stale} days ago, so it may have changed</strong>}. <a className="t-link" href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noreferrer">Read the official advice</a>
+                  </p>
+                )}
                 <p className="t-gist">{character(plan, money)}</p>
+              </>
+            ) : blocked ? (
+              <>
+                <h2>Check the travel advice first</h2>
+                <p role="status">The travel advice we hold is {stale} days old, too old to call anywhere safe, so no trip is suggested. <button type="button" className="t-link" onClick={() => setOldAdvice(true)}>Plan anyway, and I will check the advice</button></p>
               </>
             ) : failed ? (
               <><h2>The planner did not start</h2><p>The city data could not be loaded. <button type="button" className="t-link" onClick={retry}>Try again</button></p></>
@@ -224,9 +246,9 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
               <>
                 <h2>{outcome.reason === 'budget' ? 'Not on this budget' : outcome.reason === 'nights' ? 'Not enough nights' : 'No way through'}</h2>
                 <p role="status">
-                  {outcome.reason === 'budget' && <>The cheapest {state.days}-day trip{bent ? ' with your changes' : ''} comes to about {money(outcome.needed)}. <button type="button" className="t-link" onClick={() => raise(outcome.needed)}>Raise the budget to fit</button>{state.days > 8 && <> or <button type="button" className="t-link" onClick={() => onBrief({ days: 7 })}>make it a week</button></>}</>}
+                  {outcome.reason === 'budget' && <>The cheapest {state.days}-day trip{bent ? ' with your changes' : ''} needs a budget of about {money(outcome.needed)}. <button type="button" className="t-link" onClick={() => raise(outcome.needed)}>Raise the budget to fit</button>{state.days > 8 && <> or <button type="button" className="t-link" onClick={() => onBrief({ days: 7 })}>make it a week</button></>}</>}
                   {outcome.reason === 'nights' && <>Your must-see cities and fixed nights do not add up to {plural(state.days - 1, 'night')}. </>}
-                  {outcome.reason === 'unreachable' && <>These cities cannot be joined over land in journeys of 9 hours or less. {!state.fly && <button type="button" className="t-link" onClick={() => onBrief({ fly: true })}>Allow flights between them</button>} </>}
+                  {outcome.reason === 'unreachable' && <>These cities cannot be joined over land in journeys of 9 hours or less, or the first or last has no airport within 60 km to fly to. {!state.fly && <button type="button" className="t-link" onClick={() => onBrief({ fly: true })}>Allow flights between them</button>} </>}
                   {bent && <> <button type="button" className="t-link" onClick={() => bend({ kind: 'other' }, () => NO_BENDS)}>Undo all my changes</button></>}
                 </p>
               </>
@@ -239,7 +261,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
             <RouteMap plan={plan} cities={cities} active={active} bans={bends.bans} onActive={setActive} onPick={setPicked} onArrive={setArrived} money={money} budget={budgetUsd} />
             {picked && (
               <div className="t-pop" role="dialog" aria-label={picked.name}>
-                <p><b>{picked.name}</b>, {picked.country}{!picked.priced && <small>No local prices: it would use a world average.</small>}</p>
+                <p><b>{picked.name}</b>, {picked.country}{!picked.priced && <small>No local prices: it would use a world average.</small>}{advice?.of[picked.id].short && picked.country !== 'United Kingdom' && <small>{advice.of[picked.id].text}</small>}</p>
                 <div>
                   {bends.bans.includes(picked.id) ? (
                     <button type="button" onClick={() => allow(picked.id)}>Allow it again</button>
@@ -264,7 +286,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
           )}
           <div className="t-aside">
           <h3>Add a city</h3>
-          <CityAdder cities={cities} inTrip={inTrip} onAdd={(c) => keep(c.id, c.name, true)} />
+          <CityAdder cities={cities} advice={advice} inTrip={inTrip} onAdd={(c) => keep(c.id, c.name, true)} />
           <p className="t-hint">Or pick any dot on the map.</p>
           {chips.length > 0 && (
             <div className="t-chips">
@@ -292,6 +314,7 @@ export function TourApp({ today, initialOrigin }: { today: string; initialOrigin
           style={TIER_LABELS[state.style]}
           budget={`${symbolOf(state.cur)}${state.budget.toLocaleString('en-GB')}`}
           money={money}
+          advice={advice ? `${warned.length ? `The UK government advises against some or all travel to ${warned.map((s) => s.city.country).join(', ')}` : 'No UK government warning for these countries'} as of ${longDate(advice.fetched)}: check gov.uk/foreign-travel-advice.` : ''}
         />
       )}
     </div>

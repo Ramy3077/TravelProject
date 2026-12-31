@@ -10,15 +10,21 @@
  *           null where the snapshot does not reach, which is not the same as none
  *   advice  the UK government's warnings by country (data/raw/travel-advice.json). No row is not the same as no warning
  *   air     the nearest airport with scheduled flights and how far off it is (data/raw/airports.json)
+ *   beds    cities where the rooms we looked up (bed-prices.json) cost more than the top of the model's range
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { BED, estimateAccommodation } from '../src/lib/engine/accommodation';
+import { monthOf } from '../src/lib/engine/date';
+import { seasonality } from '../src/lib/engine/seasonality';
 import { haversineKm } from '../src/lib/engine/distance';
+import { toUsd } from '../src/lib/currency';
 import type { BakedFacts } from '../src/lib/explore/facts';
-import type { CityRecord, CostRecord } from '../src/lib/engine/types';
+import type { CityRecord, CostRecord, Tier } from '../src/lib/engine/types';
 import { advicePlace } from '../src/lib/explore/advice';
 import { NEAR_KM, adviceName, inSnapshot } from './facts';
+import samples from './bed-prices.json';
 import heritage from './heritage-sites.json';
 
 const GEN = path.join(process.cwd(), 'src/lib/data/generated');
@@ -53,6 +59,18 @@ const air = cities.map((c) => {
   return [used.get(best)!, Math.round(km)] as [number, number];
 });
 
+// The middle of ten results against "balanced", or, for the reviewer's samples, the cheapest room found.
+const dearer: Record<string, number> = {};
+const looked = [
+  ...samples.rows.map((r) => ({ ...r, tier: 'balanced' as Tier, usd: r.typical })),
+  ...samples.review.map((r) => ({ ...r, tier: r.tier as Tier, usd: toUsd(r.cheapestGbp, 'GBP') / r.nights })),
+];
+for (const r of looked) {
+  const season = seasonality(monthOf(r.start), cities.find((c) => c.id === r.id)!.lat).multiplier;
+  const ours = estimateAccommodation(costs[r.id], 100, r.adults, r.tier, season, 'medium').point / 100;
+  if (r.usd > ours * BED.high) dearer[r.id] = Math.max(dearer[r.id] ?? 0, Math.round((10 * r.usd) / ours) / 10);
+}
+
 const sites = heritage.sites.map((s) => ({ ...s, points: s.points as [number, number][] }));
 const near = cities.map((c) => {
   if (!inSnapshot(c.lat, c.lon)) return null;
@@ -74,9 +92,11 @@ const facts = JSON.stringify({
   advice: { source: gov.source, licence: gov.licence, fetched: gov.fetched, by },
   airports: { source: airfields.source, licence: airfields.licence, date: airfields.date, names: [...used.keys()].map((i) => airfields.airports[i].slice(0, 2) as string[]) },
   air,
+  beds: { read: samples.read, dearer },
 } satisfies BakedFacts);
 writeFileSync(path.join(GEN, 'facts.json'), facts);
 // Browsers keep the packed download for good, so its address must change with the facts.
 writeFileSync(path.join(GEN, 'factsVersion.json'), JSON.stringify({ version: createHash('sha256').update(facts).digest('hex').slice(0, 8) }));
 console.log(`${cities.length} cities, ${near.filter(Boolean).length} in reach of the heritage snapshot, ${near.filter((n) => n?.length).length} with a site within ${NEAR_KM} km`);
+console.log('beds far dearer than ours:', Object.entries(dearer).map(([id, x]) => `${cities.find((c) => c.id === id)!.name} ${x}x`).join(', '));
 console.log(`no travel advice row: ${[...noRow].join(', ')}`);

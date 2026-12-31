@@ -48,9 +48,8 @@ export function TripCostBreakdown({ estimate, destination, currency }: {
               <span className="font-medium">
                 {label} <span className={`ml-1 text-xs font-normal px-1.5 py-0.5 rounded border whitespace-nowrap ${conf.color}`}>{conf.label}<span> confidence</span></span>
               </span>
-              <span className="display text-xl tabular-nums text-right">{fmt(cost.point)}</span>
+              <span className="display text-lg tabular-nums text-right whitespace-nowrap">{fmt(cost.min)} to {fmt(cost.max)}</span>
               <span className="col-start-2 h-1.5 rounded-full transition-all duration-700" style={{ width: `${(100 * cost.point) / most}%`, background: colour }} aria-hidden />
-              <span className="text-sm text-muted-foreground tabular-nums text-right">{fmt(cost.min)} to {fmt(cost.max)}</span>
             </li>
           );
         })}

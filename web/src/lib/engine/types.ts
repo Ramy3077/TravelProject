@@ -76,6 +76,8 @@ export interface EstimateResult {
     dataCoverage: DataCoverage;
     /** Lines priced from a world average because the source has no local figure at this tier. */
     worldAverageLines: LivingCostLine[];
+    /** Set where our own check found rooms far dearer than this model says: how many times dearer. */
+    bedCheck?: number;
   };
   metadata: {
     dataSource: string;
@@ -87,7 +89,11 @@ export interface EstimateResult {
 
 // ---- Affordability ("Can I afford this?") ----
 
-export type Verdict = 'comfortable' | 'feasible' | 'tight' | 'over';
+/**
+ * How the range compares with the budget. 'fits': even its top does. 'might': the typical cost does, the top
+ * does not. 'unlikely': only the low end does. 'over': not even that.
+ */
+export type Verdict = 'fits' | 'might' | 'unlikely' | 'over';
 
 export type LeverKind =
   | 'shorten_trip'
@@ -104,25 +110,24 @@ export type LeverKind =
 export interface Lever {
   kind: LeverKind;
   label: string;
+  /** Between the typical costs. Used for ranking: the range is what to show. */
   estimatedSaving: number;
+  resultingTotal: CostRange;
   resultingVerdict: Verdict;
   params?: Record<string, unknown>;
 }
 
-export type VerdictCaveat = 'little_margin_at_high_end' | 'may_exceed_at_high_end';
-
 export interface AffordResult {
   verdict: Verdict;
-  /** Set when the typical figure fits but the high end of the range leaves little or no margin. */
-  caveat?: VerdictCaveat;
   budget: number;
   currency: Currency;
   /** The full transparent breakdown behind the verdict (the "show your work"). */
   estimate: EstimateResult;
-  /** budget − point estimate. Negative means over budget. */
+  /** Budget minus the top of the range: what is left if everything costs the most. Negative when that is over. */
   headroom: number;
-  /** Most days you could afford at this destination/tier on the given budget. */
+  /** Most days the budget covers here at the top of the range, and at typical costs. */
   maxAffordableDays?: number;
+  typicalAffordableDays?: number;
   /** Ranked best-saving-first. */
   levers: Lever[];
 }
@@ -163,10 +168,12 @@ export interface DataContext {
   /** All cities that have city-level cost data — used to find cheaper nearby
    *  destinations for the affordability levers. */
   costCities(): CityRecord[];
-  /** False when the UK government warns against travel to any part of the city's country, or we hold no advice for it. */
+  /** False when the UK government warns against travel to any part of the city's country, or we hold no recent advice for it. */
   adviceClear?(city: Pick<CityRecord, 'iso2' | 'country' | 'lat'>): boolean;
   /** Whether an airport with scheduled flights is near enough to suggest flying there. */
   airportNear?(cityId: string): boolean;
+  /** How many times dearer real rooms were than this model says, where our own check found them far dearer. */
+  bedCheck?(cityId: string): number | undefined;
   meta(): DatasetMeta;
 }
 

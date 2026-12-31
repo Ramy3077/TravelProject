@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Candidate, TourAnswer, TourRequest } from '@/lib/tour/planner';
-import type { WorkerMessage, WorkerRequest } from '@/lib/tour/worker';
+import type { TourAdvice, WorkerMessage, WorkerRequest } from '@/lib/tour/worker';
 
 export interface Answered {
   id: number;
@@ -28,8 +28,9 @@ export function merge(before: Answered | null, now: Answered): Answered {
  * Sends the newest request to the worker, one at a time. While one is running,
  * later requests replace each other, so dragging the budget never builds a queue.
  */
-export function usePlanner(request: TourRequest) {
+export function usePlanner(request: TourRequest, oldAdvice: boolean) {
   const [cities, setCities] = useState<Candidate[]>([]);
+  const [advice, setAdvice] = useState<TourAdvice | null>(null);
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -37,6 +38,7 @@ export function usePlanner(request: TourRequest) {
   const running = useRef<{ id: number; request: TourRequest; early?: boolean } | null>(null);
   const waiting = useRef<TourRequest | null>(null);
   const nextId = useRef(0);
+  const old = useRef(oldAdvice);
 
   const send = useCallback((r: TourRequest) => {
     // Once the chosen trip is out, a newer request may cut in.
@@ -45,7 +47,7 @@ export function usePlanner(request: TourRequest) {
       return;
     }
     running.current = { id: ++nextId.current, request: r };
-    worker.current.postMessage({ id: running.current.id, request: r } satisfies WorkerRequest);
+    worker.current.postMessage({ id: running.current.id, request: r, oldAdvice: old.current } satisfies WorkerRequest);
   }, []);
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export function usePlanner(request: TourRequest) {
       const m = e.data;
       if (m.type === 'ready') {
         setCities(m.candidates);
+        setAdvice(m.advice);
       } else if (m.type === 'failed') {
         running.current = null;
         setFailed(true);
@@ -88,7 +91,10 @@ export function usePlanner(request: TourRequest) {
     };
   }, [attempt, send]);
 
-  useEffect(() => send(request), [request, send]);
+  useEffect(() => {
+    old.current = oldAdvice;
+    send(request);
+  }, [request, oldAdvice, send]);
 
   const retry = useCallback(() => {
     waiting.current = request;
@@ -96,5 +102,5 @@ export function usePlanner(request: TourRequest) {
     setAttempt((n) => n + 1);
   }, [request]);
 
-  return { cities, answered, failed, retry };
+  return { cities, advice, answered, failed, retry };
 }

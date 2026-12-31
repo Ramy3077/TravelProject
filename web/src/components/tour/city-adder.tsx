@@ -2,12 +2,13 @@
 
 import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
+import type { TourAdvice } from '@/lib/tour/worker';
 import type { Candidate } from '@/lib/tour/planner';
 
 const fold = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Search the cities the planner knows and add one to the trip. */
-export function CityAdder({ cities, inTrip, onAdd }: { cities: Candidate[]; inTrip: ReadonlySet<string>; onAdd: (c: Candidate) => void }) {
+export function CityAdder({ cities, advice, inTrip, onAdd }: { cities: Candidate[]; advice: TourAdvice | null; inTrip: ReadonlySet<string>; onAdd: (c: Candidate) => void }) {
   const listId = useId();
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
@@ -61,7 +62,7 @@ export function CityAdder({ cities, inTrip, onAdd }: { cities: Candidate[]; inTr
       <ul id={listId} role="listbox" aria-label="Cities" hidden={!options.length} onMouseDown={(e) => e.preventDefault()}>
         {options.map((c, i) => (
           <li key={c.id} id={`${listId}-${i}`} role="option" aria-selected={i === active} onClick={() => add(c)} onMouseMove={() => setActive(i)}>
-            {c.name}, {c.country}{!c.priced && <small>No local prices</small>}
+            {c.name}, {c.country}{!c.priced && <small>No local prices</small>}{c.country !== 'United Kingdom' && advice?.of[c.id].short && <small>{advice.of[c.id].short}</small>}
           </li>
         ))}
       </ul>

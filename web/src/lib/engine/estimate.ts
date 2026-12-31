@@ -54,6 +54,7 @@ export function estimateTrip(input: EstimateInput, ctx: DataContext): EstimateRe
   const localTransport = estimateLocalTransport(cost, days, travellers, tier, confidence('localTransport'));
   const total = sumRanges([transport, accommodation, food, localTransport]);
 
+  const bedCheck = ctx.bedCheck?.(dest.id);
   const meta = ctx.meta();
 
   return {
@@ -67,6 +68,7 @@ export function estimateTrip(input: EstimateInput, ctx: DataContext): EstimateRe
       tier,
       dataCoverage: coverage,
       worldAverageLines: (Object.keys(fieldOf) as LivingCostLine[]).filter((line) => isWorldAverage(fieldOf[line])),
+      ...(bedCheck !== undefined && { bedCheck }),
     },
     metadata: {
       dataSource: meta.inflationAdjusted

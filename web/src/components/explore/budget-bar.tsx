@@ -8,15 +8,15 @@ import { SLIDER_STEPS, budgetAt, positionOf } from '@/lib/explore/budgetScale';
 export const BudgetBar = memo(function BudgetBar({ budget, currency, affordable, onBudget, onCurrency }: {
   budget: number;
   currency: DisplayCurrency;
-  /** Cities within budget, or null while loading. */
-  affordable: number | null;
+  /** Cities that fit and that might, or null while loading. */
+  affordable: readonly [fits: number, might: number] | null;
   onBudget: (v: number) => void;
   onCurrency: (c: DisplayCurrency) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const problem = draft === null ? null : amountProblem(draft, currency);
   const amount = `${symbolOf(currency)}${budget.toLocaleString('en-GB')}`;
-  const count = affordable === null ? '' : `${affordable.toLocaleString('en-GB')} ${affordable === 1 ? 'city' : 'cities'} within budget`;
+  const count = affordable === null ? '' : `${affordable[0].toLocaleString('en-GB')} ${affordable[0] === 1 ? 'city fits' : 'cities fit'}, ${affordable[1].toLocaleString('en-GB')} might`;
   return (
     <section aria-label="Budget" className="flex flex-wrap items-center gap-x-3 sm:gap-x-6">
       <label htmlFor="budget-slider" className="sr-only">Total budget</label>

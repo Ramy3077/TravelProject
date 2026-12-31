@@ -2,7 +2,7 @@
  "source": "Booking.com search, first ten results, no filters, 1 room",
  "read": "2026-12-31",
  "unit": "USD per room per night",
- "about": "Only for checking the bed model (test/engine/accommodation.test.ts). typical: the middle of the ten. low: the second cheapest. The app never reads this file.",
+ "about": "Only for checking the bed model (test/engine/accommodation.test.ts). typical: the middle of the ten. low: the second cheapest. The app never reads this file; build:facts takes from it which cities were far dearer than the model.",
  "rows":[
   {"set": "fit", "city": "Zhengzhou", "id": "1156183137", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 70.8, "low": 36.6, "cheapest": 23.0},
   {"set": "fit", "city": "Marrakech", "id": "1504172585", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 177.0, "low": 56.7, "cheapest": 54.5},

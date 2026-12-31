@@ -29,7 +29,7 @@ export interface PackedDataset {
 }
 
 /** Raise when PackedDataset changes shape: browsers cache the download for good. */
-const PACK_VERSION = 3;
+const PACK_VERSION = 4;
 export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}-${factsVersion.version}`;
 
 const pack = (c: CostRecord): PackedCost => [c.foodDaily, c.transitDaily, c.accLow, c.accMid];

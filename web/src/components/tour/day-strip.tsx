@@ -29,7 +29,7 @@ export function DayStrip({ plan, budget, active, arrived, onActive, money }: {
   const at = picked !== null && picked < count ? picked : null;
   const day = at === null ? null : plan.days[at];
   const spent = at === null ? 0 : plan.days.slice(0, at + 1).reduce((s, d) => s + d.total, 0);
-  const left = budget - plan.total.point;
+  const left = budget - plan.total.point; // at typical prices, like every step here
   const top = Math.max(...plan.days.map((d) => d.total));
   const dearest = plan.days.findIndex((d) => d.total === top);
 
@@ -103,13 +103,13 @@ export function DayStrip({ plan, budget, active, arrived, onActive, money }: {
     <section className="t-money" aria-labelledby="t-money-h">
       <div className="t-money-head">
         <h2 id="t-money-h">{day ? <>Day {day.day}, {plan.stops[day.stop].city.name}</> : 'Day by day'}</h2>
-        <p>{day ? <>{dateText(day.date, true)}. About <b>{money(day.total)}</b>, {money(spent)} so far</> : <>One step a day, as high as it costs</>}</p>
+        <p>{day ? <>{dateText(day.date, true)}. About <b>{money(day.total)}</b>, {money(spent)} so far</> : <>One step a day, as high as it costs at typical prices</>}</p>
       </div>
       <ul className="t-legend">
         {[...SERIES].map((s) => (
           <li key={s.key} data-none={day ? day[s.key] === 0 : undefined}><i style={{ background: s.colour }} /><span>{s.key === 'travel' && day?.legs.length ? day.legs.map((l) => MODE_LABEL[plan.legs[l].mode]).join(', ') : s.label}</span> <b>{money(day ? day[s.key] : sums[s.key])}</b></li>
         ))}
-        {!day && left > 0 && <li className="left"><i /><span>Left over</span> <b>{money(left)}</b></li>}
+        {!day && left > 0 && <li className="left"><i /><span>Left, at typical prices</span> <b>{money(left)}</b></li>}
       </ul>
       <div
         className="t-profile"

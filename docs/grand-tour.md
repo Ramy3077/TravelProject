@@ -12,7 +12,7 @@ Each city gets a match from 0 to 1: the average of the things the traveller tick
 | Cheap days | the engine's cost per person per day |
 | New countries | each country on the route, counted once |
 
-The match is then weighed by how well known the place is, on a scale we call renown: half is Natural Earth's map rank for the city (how early an atlas names it), half is the number of cultural UNESCO World Heritage sites within 12 km. An unknown city keeps 5% of its match. Renown is not a rating: it says a place is famous, not that a visit is good. The best city then counts as 1.
+The match is then weighed by how well known the place is, on a scale we call renown: half is Natural Earth's map rank for the city (how early an atlas names it), half is the number of cultural UNESCO World Heritage sites in the city's own country that are within 12 km, or that name the city and are within 60 km (the point given for Prague's is 14 km out). An unknown city keeps 5% of its match. Renown is not a rating: it says a place is famous, not that a visit is good. The best city then counts as 1.
 
 A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus up to 0.2 for each new country if ticked, and loses:
 
@@ -42,9 +42,9 @@ The first planner's default trip was Barcelona, Marseille, Genoa, Antwerp, Kiel,
 | Best match passes all five | Before | After |
 |---|---|---|
 | The 36 used while adjusting | 3 | 32 |
-| The held-out requests (35 have a trip in budget) | 2 | 27 |
+| The held-out requests (35 have a trip in budget) | 2 | 29 |
 
-Counting all three offers, 16 of 108 became 90, and on the held-out set 9 of 104 became 86. No trip in either set went over its budget or days. The default is now Barcelona, Nice, Rome, Naples.
+Counting all three offers, 16 of 108 became 87, and on the held-out set 9 of 104 became 88. No trip in either set went over its budget or days. The default is now Barcelona, Nice, Rome, Naples.
 
 Read those numbers with care:
 
@@ -61,12 +61,12 @@ The search is fast, not a proof. Results from `npm run bench:tour`:
 
 | Compared with | Cases | Best found | Mean loss | Worst loss |
 |---|---|---|---|---|
-| Brute force, small cases (seeds 1, 2) | 481 | 473 (98%) | 0.6% | 120% |
-| A much wider search, all cities (seeds 1 to 3) | 118 | 102 (86%) | 0.6% | 29% |
+| Brute force, small cases (seeds 1, 2) | 383 | 380 (99%) | 0.1% | 19% |
+| A much wider search, all cities (seeds 1 to 3) | 76 | 69 (91%) | 1.4% | 70% |
 
-A loss over 100% means the trip found scored below zero while a better one existed. It happened in one case for each seed. In 87 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
+The worst small case used to lose 108%: on a tight budget the labels kept per city were the dear ones, and the affordable trip was dropped. When the best trip scores below zero the search now runs again, wider. The 70% is a trip of more than 14 nights with flights, where only two labels are kept to save time; eight roughly halved the average loss there but more than doubled the search time. In 67 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
 
-One full-size search typically takes about 30 ms, and took 0.5 s at worst. A page load needs up to three plus the bends. The default three trips took about 0.36 s in Node, up from 0.25 s before the new scoring.
+One full-size search typically takes about 60 ms, and took 1.4 s at worst with three benchmarks running at once. A page load needs up to three plus the bends. The default three trips take about 0.4 s in Node, and the longest trips with flights about 2.5 s.
 
 ## How close the ground times are
 

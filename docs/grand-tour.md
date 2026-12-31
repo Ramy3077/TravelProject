@@ -93,12 +93,12 @@ The search is fast, not a proof. Results from `npm run bench:tour`:
 
 | Compared with | Cases | Best found | Mean loss | Worst loss |
 |---|---|---|---|---|
-| Brute force, small cases (seeds 1, 2) | 600 | 596 (99%) | 0.3% | 121% |
-| A much wider search, all cities (seeds 1 to 3) | 120 | 112 (93%) | 0.7% | 63% |
+| Brute force, small cases (seeds 1, 2) | 600 | 599 (99.8%) | 0.03% | 19% |
+| A much wider search, all cities (seeds 1 to 3) | 120 | 113 (94%) | 0.2% | 13% |
 
-The loss is a share of the best score, or of 0.1 when that is smaller, so a poor trip can lose more than 100%. The version without heritage counts, run on the same machine, lost 0.2% and 0.5% on average, and 71% and 32% at worst. An earlier worst small case lost 108%: on a tight budget the labels kept per city were the dear ones, and the affordable trip was dropped. When the best trip scores below zero the search now runs again, wider. On trips of more than 14 nights with flights only two labels are kept to save time, and an earlier version lost 70% on one of them; eight labels roughly halved the average loss there but more than doubled the search time. In 100 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
+The loss is a share of the best score, or of 0.1 when that is smaller, so a poor trip can lose more than 100%. Two faults caused the worst losses. On a tight budget the labels kept per city were the dear ones, and the affordable trip was dropped (108%). And a partial trip was dropped for a better one at the same city and night, even when that one had already used up a city the first still needed (121%, the same with the search as it was before the first fix). When the best trip scores below 0.4 the search now runs again, wider, and drops a partial trip only for one that has been nowhere extra. Good trips score 1 or more and are not slowed. On trips of more than 14 nights with flights only two labels are kept to save time, and an earlier version lost 70% on one of them; eight labels roughly halved the average loss there but more than doubled the search time. In 100 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
 
-One full-size search typically takes about 35 ms, and took 0.7 s at worst with five benchmarks running at once.
+One full-size search typically takes about 50 to 80 ms, and took 1.3 s at worst with other work running beside it.
 
 The page does not wait for all three trips. The worker sends the chosen one as soon as it has it, then the others, and drops the rest if a newer request comes in. Until then the page says which step it is on. The search also skips moves that cannot win before trying them (checked to give the same trips on 72 requests, with changes made to each), and moving the budget reuses the table of journeys. With the whole browser on one shared core, about a quarter of its speed:
 

@@ -30,7 +30,7 @@ export function TripTabs({ offers, weakThird, variant, pace, bent, onPick, money
 }) {
   return (
     <fieldset className="t-tabs">
-      <legend>Three different trips</legend>
+      <legend>{weakThird && variant !== 2 ? 'Two' : 'Three'} different trips</legend>
       <div>
         {VARIANTS.map((v, i) => {
           const o = offers[i];

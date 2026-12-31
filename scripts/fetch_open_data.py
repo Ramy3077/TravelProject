@@ -15,10 +15,9 @@ What it fetches
     Version 4.08, or 4.07 if that is gone. Three files of ten years for each: six downloads.
 
 Licence
-    Believed to be the Open Government Licence v3.0, which asks for credit. This was NOT checked when
-    the script was written, because the site could not be reached from there. So the script saves what
-    CRU's own page says about licensing to data/raw/sources.json. READ IT BEFORE USING THE DATA. If it
-    is not an open licence, do not commit the output.
+    Open Database License (ODbL) 1.0, read on CRU's own page on 2026-12-31: credit is required, and a
+    database made from it, such as climate-normals.csv.gz, is shared under the same licence. The script
+    saves what the page says to data/raw/sources.json, in case it changes.
     Credit: Harris, Osborn, Jones and Lister (2020), Scientific Data 7:109, doi 10.1038/s41597-020-0453-3
 
 What it writes
@@ -144,12 +143,13 @@ def cell(lat, lon):
 def check(tmx, wet):
     """Facts anyone can look up, so an upside-down or shifted grid cannot pass."""
     def at(grid, lat, lon, month):
-        return grid[(month - 1) * CELLS + cell(lat, lon)]
+        value = grid[(month - 1) * CELLS + cell(lat, lon)]
+        return float("nan") if value is None else value  # fails every comparison; a true 0 does not
     tests = [
-        ("Cairo's July highs are 32 to 39 C", 32 < (at(tmx, 30.1, 31.4, 7) or 0) < 39),
-        ("Moscow's January highs are below 0 C", (at(tmx, 55.7, 37.6, 1) or 0) < 0),
-        ("Alice Springs is hotter in January than in July", (at(tmx, -23.7, 133.9, 1) or 0) > (at(tmx, -23.7, 133.9, 7) or 99)),
-        ("Mumbai has over 15 wet days in July and under 3 in January", (at(wet, 19.2, 73.1, 7) or 0) > 15 and (at(wet, 19.2, 73.1, 1) or 99) < 3),
+        ("Cairo's July highs are 32 to 39 C", 32 < at(tmx, 30.1, 31.4, 7) < 39),
+        ("Moscow's January highs are below 0 C", at(tmx, 55.7, 37.6, 1) < 0),
+        ("Alice Springs is hotter in January than in July", at(tmx, -23.7, 133.9, 1) > at(tmx, -23.7, 133.9, 7)),
+        ("Mumbai has over 15 wet days in July and under 3 in January", at(wet, 19.2, 73.1, 7) > 15 and at(wet, 19.2, 73.1, 1) < 3),
     ]
     failed = [name for name, ok in tests if not ok]
     if failed:

@@ -49,6 +49,9 @@ const PIN_WORTH = 1000;
 /** Breaks ties towards the cheaper trip, too small to outweigh anything real. */
 const THRIFT = 1e-7;
 const SCREEN_ABOVE = 160;
+const RUNNERS_UP = 3;
+/** For trips so constrained that the best one found scores below zero. */
+const WIDE = 24;
 
 /** Fewest nights per stop: the pace's own, unless the must-see cities leave no room. */
 export function leastNights(p: Problem, pinCount: number): number {
@@ -124,6 +127,15 @@ function optimism(p: Problem, pool: readonly number[], least: number, worth: Flo
 }
 
 export function optimise(p: Problem, rules: Rules): Route | null {
+  const found = climb(p, rules);
+  // A trip worse than none at all usually means a tight budget, where the few
+  // labels kept per city are the dear ones and the affordable trip was dropped.
+  if (!found || found.score >= 0 || rules.width || rules.order || rules.goal === 'cheapest') return found;
+  const wider = climb(p, { ...rules, width: WIDE });
+  return wider && wider.score > found.score ? wider : found;
+}
+
+function climb(p: Problem, rules: Rules): Route | null {
   // Long trips with flights allowed have far more ways to go, so fewer labels are kept.
   const crowded = p.settings.fly && p.nights > 14;
   const width = rules.width ?? (crowded ? 2 : DEFAULT_WIDTH);
@@ -132,7 +144,15 @@ export function optimise(p: Problem, rules: Rules): Route | null {
   const second = search(p, rules, width, first ? first.internal : -Infinity);
   const found = second ?? first;
   if (!found) return null;
-  return rules.order || rules.goal === 'cheapest' ? found.route : polish(p, rules, found.route);
+  if (rules.order || rules.goal === 'cheapest') return found.route;
+  // Climbing from the runners-up too gets past trips no single change improves.
+  const starts = [...(second?.runnersUp ?? []), ...(first ? [first.route] : [])];
+  let best = polish(p, rules, found.route);
+  for (const start of starts) {
+    const other = polish(p, rules, start);
+    if (other.score > best.score + 1e-9) best = other;
+  }
+  return best;
 }
 
 /** Hill-climbs over single changes. Every step is checked against all the rules. */
@@ -142,7 +162,9 @@ function polish(p: Problem, rules: Rules, start: Route): Route {
   const pins = new Set(rules.pins ?? []);
   const fixed = rules.fixedNights;
   const least = Math.min(rules.least ?? Infinity, leastNights(p, pins.size));
-  const longest = PACES[p.settings.pace].maxNights;
+  // The score already charges for overlong stays. A hard limit here would leave a
+  // trip that must have one stuck with it in the wrong city.
+  const longest = p.nights;
   // On a long route every city has many places to go, so only the shortlist is tried.
   const pool = start.stops.length > 8 && rules.allowed.length > SCREEN_ABOVE ? screen(p, rules.allowed, [...pins], budget) : rules.allowed;
   let best = start;
@@ -235,7 +257,7 @@ function grow(): void {
   lPins = up(lPins, new Uint8Array(LABELS));
 }
 
-function search(p: Problem, rules: Rules, width: number, floor: number): { route: Route; internal: number } | null {
+function search(p: Problem, rules: Rules, width: number, floor: number): { route: Route; internal: number; runnersUp: Route[] } | null {
   const N = p.nights;
   const size = p.cities.length;
   const cheapest = rules.goal === 'cheapest';
@@ -287,7 +309,8 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
   const binSize = new Uint8Array((N + 1) * pool.length);
   const slot = new Int32Array(size).fill(-1);
   pool.forEach((c, i) => (slot[c] = i));
-  let best = -1;
+  /** Every trip that was the best so far, in order. */
+  const leaders: number[] = [];
   let bestScore = floor;
 
   const extend = (from: number, used: number, c: number, moveCost: number, gainAtArrival: number): void => {
@@ -320,7 +343,7 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
         score = cheapest ? pinsNow * 1e7 - cost : baseScore + p.match[c] * worth[n] - over[n] - HOUR_PENALTY * p.homeHours[c] - THRIFT * cost;
         if (score <= bestScore) return;
         bestScore = score;
-        best = count;
+        leaders.push(count);
       } else {
         cost = baseCost + p.stay[row + n];
         if (cost + left * cheapestNight + cheapestHome > budget) return;
@@ -395,15 +418,17 @@ function search(p: Problem, rules: Rules, width: number, floor: number): { route
       }
     }
   }
-  if (best < 0) return null;
-
-  const stops: number[] = [];
-  const nights: number[] = [];
-  for (let l = best; l !== -1; l = lPrev[l]) {
-    stops.unshift(lCity[l]);
-    nights.unshift(lStay[l]);
-  }
-  return { route: { stops, nights, score: scoreOf(p, stops, nights), cost: costOf(p, stops, nights) }, internal: bestScore };
+  if (leaders.length === 0) return null;
+  const trace = (last: number): Route => {
+    const stops: number[] = [];
+    const nights: number[] = [];
+    for (let l = last; l !== -1; l = lPrev[l]) {
+      stops.unshift(lCity[l]);
+      nights.unshift(lStay[l]);
+    }
+    return { stops, nights, score: scoreOf(p, stops, nights), cost: costOf(p, stops, nights) };
+  };
+  return { route: trace(leaders[leaders.length - 1]), internal: bestScore, runnersUp: leaders.slice(-1 - RUNNERS_UP, -1).map(trace) };
 }
 
 /** The stated objective for a finished route, computed on its own. */

@@ -3,7 +3,8 @@ import { repository } from '@/lib/data/repository';
 import { explain } from '@/lib/tour/explain';
 import { flightHop } from '@/lib/tour/ground';
 import { haversineKm } from '@/lib/engine/distance';
-import { costOf } from '@/lib/tour/optimise';
+import { bruteForce } from '@/lib/tour/exact';
+import { costOf, optimise } from '@/lib/tour/optimise';
 import { planTrip, variantName } from '@/lib/tour/plan';
 import { Planner } from '@/lib/tour/planner';
 import { buildProblem, stopHop } from '@/lib/tour/problem';
@@ -131,5 +132,18 @@ describe('bending', () => {
       const out = planTrip(p, repository, { ...NO_BENDS, ...b });
       expect(planOf(out).stops.map((x) => x.city.id)).not.toContain(LONDON);
     }
+  });
+});
+
+describe('search', () => {
+  it('finds the best trip when the budget only just allows one', () => {
+    // Scored -0.424 for Valladolid, Braga, Aveiro: the affordable trip had been dropped.
+    const p = buildProblem({ ...base, originId: find('Berlin', 'DE'), days: 10, travellers: 1, tier: 'budget', budget: 1046, cares: ['small', 'north', 'borders'], pace: 'quick', fly: true }, repository);
+    const allowed = [['Bilbao', 'ES'], ['Nantes', 'FR'], ['Leiria', 'PT'], ['Braga', 'PT'], ['Aveiro', 'PT'], ['Lyon', 'FR'], ['Valladolid', 'ES'], ['Tours', 'FR']]
+      .map(([name, iso2]) => p.cities.findIndex((c) => c.id === find(name, iso2)));
+    const exact = bruteForce(p, allowed, [])!;
+    const ours = optimise(p, { allowed })!;
+    expect(ours.score).toBeCloseTo(exact.score, 6);
+    expect(ours.cost).toBeLessThanOrEqual(1046);
   });
 });

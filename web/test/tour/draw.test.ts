@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PAD, frame } from '@/lib/tour/draw';
+import { PAD, drawPlate, frame, reliefSides } from '@/lib/tour/draw';
+import { repository } from '@/lib/data/repository';
+import { Planner } from '@/lib/tour/planner';
+import { NO_BENDS } from '@/lib/tour/types';
+import { REQUESTS } from './requests';
 import { LAYERS, outline } from '@/lib/tour/profile';
 import { MAP_HEIGHT, MAP_WIDTH, toMap } from '@/lib/tour/projection';
 
@@ -29,6 +33,40 @@ describe('the camera', () => {
       expect(v.x + w / v.k).toBeLessThanOrEqual(MAP_WIDTH + PAD + 1e-6);
       expect(v.y + h / v.k).toBeLessThanOrEqual(MAP_HEIGHT + PAD + 1e-6);
     }
+  });
+});
+
+describe('a wide printed map', () => {
+  /** Notes every gradient painted; everything else on the canvas is ignored. */
+  const paint = (width: number, height: number) => {
+    const fades: { from: number; to: number; colours: string[] }[] = [];
+    const known: Record<string, unknown> = {
+      measureText: (t: string) => ({ width: t.length * 7 }),
+      createLinearGradient: (from: number, _: number, to: number) => {
+        const f = { from, to, colours: [] as string[] };
+        fades.push(f);
+        return { addColorStop: (_at: number, c: string) => f.colours.push(c) };
+      },
+    };
+    const ctx = new Proxy(known, { get: (o, k: string) => o[k] ?? (() => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+    const { offers } = new Planner(repository).answer({ settings: REQUESTS[0], variant: 0, bends: NO_BENDS });
+    if (!offers[0].ok) throw new Error('no trip');
+    drawPlate(ctx, { naturalWidth: 3660 } as HTMLImageElement, offers[0].plan, width, height, { serif: 'serif', sans: 'sans-serif' });
+    return fades;
+  };
+  it('melts the relief into the surroundings on both sides, starting exactly at its edges', () => {
+    const fades = paint(6000, 330);
+    expect(fades).toHaveLength(2);
+    const [left, right] = fades;
+    expect(left.from).toBeGreaterThan(0);
+    expect(left.to).toBeGreaterThan(left.from);
+    expect(right.from).toBeLessThan(6000);
+    expect(right.to).toBeLessThan(right.from);
+    for (const f of fades) expect(f.colours[1]).toBe(`${f.colours[0]}00`);
+  });
+  it('leaves an ordinary map alone', () => expect(paint(900, 560)).toHaveLength(0));
+  it('knows where the relief ends', () => {
+    expect(reliefSides({ x: -PAD, y: 0, k: 2 })).toEqual([0, (MAP_WIDTH + 2 * PAD) * 2]);
   });
 });
 

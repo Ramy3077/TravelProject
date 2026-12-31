@@ -364,6 +364,19 @@ export function drawStop(ctx: CanvasRenderingContext2D, scene: RouteScene, i: nu
   ctx.restore();
 }
 
+/** Where the relief starts and ends across the window, in pixels. */
+export const reliefSides = (v: View): [number, number] => [(-PAD - v.x) * v.k, (MAP_WIDTH + PAD - v.x) * v.k];
+
+/** Solid at the relief's edge, clear a little way in. */
+function fade(ctx: CanvasRenderingContext2D, edge: number, inside: number, height: number, colour: string): void {
+  const g = ctx.createLinearGradient(edge, 0, inside, 0);
+  g.addColorStop(0, colour);
+  g.addColorStop(1, `${colour}00`);
+  ctx.fillStyle = g;
+  // A pixel past the edge, so no seam shows where the picture is resampled.
+  ctx.fillRect(Math.min(edge, inside) - (inside > edge ? 1 : 0), 0, Math.abs(inside - edge) + 1, height);
+}
+
 /** A finished map on any canvas: the printed sheet and the shared picture. */
 export function drawPlate(ctx: CanvasRenderingContext2D, relief: HTMLImageElement, plan: Plan, width: number, height: number, type: Pick<Look, 'serif' | 'sans'>): void {
   const scene = sceneOf(plan);
@@ -381,6 +394,11 @@ export function drawPlate(ctx: CanvasRenderingContext2D, relief: HTMLImageElemen
   });
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(relief, (view.x + PAD) * perUnit, (view.y + PAD) * perUnit, (width / view.k) * perUnit, (height / view.k) * perUnit, 0, 0, width, height);
+  // Where the window is wider than the relief, its sides melt into what lies beyond, as on the live map.
+  const [left, right] = reliefSides(view);
+  const melt = (right - left) * 0.04;
+  if (left > 0) fade(ctx, left, left + melt, height, BEYOND[0]);
+  if (right < width) fade(ctx, right, right - melt, height, BEYOND[1]);
   const names = placeNames(ctx, scene, view, look);
   drawLettering(ctx, view, look, placeLettering(ctx, scene, names, view, look));
   scene.tracks.forEach((t, i) => drawTrack(ctx, t, view, 1, i === 0 || i === scene.tracks.length - 1));

@@ -44,6 +44,11 @@ describe('renown', () => {
     expect(renownOf(find('Rome', 'IT'))).toBeGreaterThan(renownOf(find('Latina', 'IT')));
     expect(renownOf(find('Florence', 'IT'))).toBeGreaterThan(renownOf(find('Duisburg', 'DE')));
   });
+  it('counts a city’s own World Heritage sites, not a neighbouring country’s', () => {
+    // The published points for Prague and Palermo are far out; Gibraltar and Kronborg are across a border.
+    for (const [name, iso2] of [['Prague', 'CZ'], ['Palermo', 'IT'], ['Rome', 'IT']]) expect(heritageSites(find(name, iso2))).toBeGreaterThan(0);
+    for (const [name, iso2] of [['Algeciras', 'ES'], ['Helsingborg', 'SE']]) expect(heritageSites(find(name, iso2))).toBe(0);
+  });
   it('raises a match but never past the best, and makes long hops dearer than two short ones', () => {
     const c = { population: 900_000, coastKm: 5, lat: 45, costRank: 0.5 };
     expect(matchOf(['big'], { ...c, renown: 0.9 })).toBeGreaterThan(matchOf(['big'], { ...c, renown: 0.1 }));

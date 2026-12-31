@@ -10,9 +10,9 @@ export interface Sprite {
 /** Dot radii are rounded to this, so a few dozen sprites cover every city. */
 export const RADIUS_STEP = 0.25;
 
-/** Cache key for a dot. A clash would paint a city in another verdict's colour. */
-export const spriteKey = (code: number, basis: number, r: number): number =>
-  Math.round(r / RADIUS_STEP) * 16 + code * 4 + basis; // code 0–3, basis 0–2
+/** Cache key for a dot. A clash would paint a city in another colour. */
+export const spriteKey = (colour: number, basis: number, r: number): number =>
+  Math.round(r / RADIUS_STEP) * 128 + colour * 4 + basis; // colour 0–31, basis 0–2
 
 /** Prepares a square sprite for a buffer of the given width. */
 export function makeSprite(pixels: Uint32Array, width: number, bufferWidth: number): Sprite {

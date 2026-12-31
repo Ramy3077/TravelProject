@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CityAutocomplete } from '@/components/city-autocomplete';
 import { addDays, nightsBetween } from '@/lib/engine/date';
@@ -46,7 +46,7 @@ function DateField({ id, label, value, min, max, onCommit }: {
   );
 }
 
-export function TripFields({ trip, origin, onChange }: {
+export const TripFields = memo(function TripFields({ trip, origin, onChange }: {
   trip: TripParams;
   origin: City | null;
   onChange: (patch: Partial<TripParams>) => void;
@@ -120,4 +120,4 @@ export function TripFields({ trip, origin, onChange }: {
       </div>
     </section>
   );
-}
+});

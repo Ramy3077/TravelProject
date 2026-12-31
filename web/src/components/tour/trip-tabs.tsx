@@ -1,4 +1,5 @@
 import { VARIANTS, variantName, type Variant } from '@/lib/tour/plan';
+import { rangeText } from '@/lib/verdictStyle';
 import { toMap } from '@/lib/tour/projection';
 import type { Outcome, Pace, Plan } from '@/lib/tour/types';
 
@@ -44,7 +45,8 @@ export function TripTabs({ offers, weakThird, variant, pace, bent, onPick, money
               <span className="t-tab">
                 {o?.ok ? <Sketch plan={o.plan} /> : <svg viewBox="0 0 48 48" aria-hidden />}
                 <span>
-                  <b><span>{variantName(i as Variant, pace)}</span>{o?.ok && <em>{money(o.plan.total.point)}</em>}</b>
+                  <b><span>{variantName(i as Variant, pace)}</span></b>
+                  {o?.ok && <em>{rangeText(o.plan.total, money)}</em>}
                   <small>{o?.ok ? `${bent && variant === i ? 'First offered as ' : ''}${o.plan.stops.map((s) => s.city.name).join(', ')}` : o ? 'Nothing else fits this budget' : i > 0 && offers.length ? 'Looking for this one…' : v.what}</small>
                 </span>
               </span>

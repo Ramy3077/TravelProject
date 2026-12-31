@@ -10,7 +10,7 @@ interface BudgetPreferenceProps {
 }
 
 const options: { value: Tier; label: string; icon: React.ElementType; description: string }[] = [
-  { value: 'budget', label: 'Budget', icon: Wallet, description: 'Hostels & cheap eats' },
+  { value: 'budget', label: 'Budget', icon: Wallet, description: 'Cheap rooms & cheap eats' },
   { value: 'balanced', label: 'Balanced', icon: Scale, description: '3-star, good value' },
   { value: 'comfort', label: 'Comfort', icon: Sparkles, description: 'Nicer stays, eat out' },
 ];

@@ -3,6 +3,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { Lever } from '@/lib/api/tripApi';
+import { VERDICT_SHORT, rangeText } from '@/lib/verdictStyle';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
 
 
@@ -30,7 +31,10 @@ export function WhatToCut({ levers, onApply, currency }: WhatToCutProps) {
               <div className="flex-1 min-w-0">
                 <div className="text-foreground">{lever.label}</div>
               </div>
-              <span className="text-sm text-muted-foreground whitespace-nowrap">save about <span className="display text-xl text-foreground">{fmt(lever.estimatedSaving)}</span></span>
+              <span className="text-right shrink-0">
+                <span className="display block text-lg text-foreground whitespace-nowrap">{rangeText(lever.resultingTotal, fmt)}</span>
+                <span className="block text-xs text-muted-foreground">{VERDICT_SHORT[lever.resultingVerdict]}</span>
+              </span>
               <ChevronRight className="size-4 text-muted-foreground shrink-0" />
             </button>
           </li>

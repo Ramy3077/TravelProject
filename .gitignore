@@ -25,3 +25,4 @@ infra/deployment_documentation.md
 # Stray junk from accidental writes
 *.log
 worker/<style>*
+__pycache__/

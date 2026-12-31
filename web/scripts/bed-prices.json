@@ -1,0 +1,50 @@
+{
+ "source": "Booking.com search, first ten results, no filters, 1 room",
+ "read": "2026-12-31",
+ "unit": "USD per room per night",
+ "about": "Only for checking the bed model (test/engine/accommodation.test.ts). typical: the middle of the ten. low: the second cheapest. The app never reads this file; later: looked up after the model was set, in pounds for the whole stay, and not in its accuracy figures. build:facts takes from all of it which cities were far dearer than the model.",
+ "rows":[
+  {"set": "fit", "city": "Zhengzhou", "id": "1156183137", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 70.8, "low": 36.6, "cheapest": 23.0},
+  {"set": "fit", "city": "Marrakech", "id": "1504172585", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 177.0, "low": 56.7, "cheapest": 54.5},
+  {"set": "fit", "city": "Ancona", "id": "1380597324", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 105.0, "low": 75.1, "cheapest": 50.4},
+  {"set": "fit", "city": "Graz", "id": "1040184559", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 109.0, "low": 58.1, "cheapest": 53.9},
+  {"set": "fit", "city": "Faro", "id": "1620330407", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 109.3, "low": 69.9, "cheapest": 42.7},
+  {"set": "fit", "city": "Bern", "id": "1756374318", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 212.8, "low": 159.9, "cheapest": 154.3},
+  {"set": "fit", "city": "Utrecht", "id": "1528871692", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 210.7, "low": 168.3, "cheapest": 139.2},
+  {"set": "fit", "city": "Bitola", "id": "1807488567", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 40.2, "low": 30.8, "cheapest": 29.2},
+  {"set": "fit", "city": "Liepaja", "id": "1428511842", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 52.1, "low": 34.0, "cheapest": 31.9},
+  {"set": "fit", "city": "Tetouan", "id": "1504709141", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 39.4, "low": 33.8, "cheapest": 31.6},
+  {"set": "fit", "city": "Craiova", "id": "1642859458", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 53.6, "low": 41.2, "cheapest": 30.4},
+  {"set": "second", "city": "New York", "id": "1840034016", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 442.5, "low": 359.8, "cheapest": 348.0},
+  {"set": "second", "city": "London", "id": "1826645935", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 276.9, "low": 180.5, "cheapest": 97.7},
+  {"set": "second", "city": "Dublin", "id": "1372595407", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 235.2, "low": 182.1, "cheapest": 175.6},
+  {"set": "second", "city": "Singapore", "id": "1702341327", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 199.3, "low": 156.6, "cheapest": 129.3},
+  {"set": "second", "city": "Agadir", "id": "1504116858", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 121.8, "low": 46.9, "cheapest": 31.5},
+  {"set": "second", "city": "Burgas", "id": "1100365645", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 784.7, "low": 424.8, "cheapest": 407.4},
+  {"set": "second", "city": "Kranj", "id": "1705842003", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 112.3, "low": 85.5, "cheapest": 53.3},
+  {"set": "second", "city": "Tuzla", "id": "1070117835", "start": "2027-05-10", "nights": 10, "adults": 2, "typical": 51.9, "low": 32.5, "cheapest": 31.6},
+  {"set": "winter", "city": "Craiova", "id": "1642859458", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 51.4, "low": 26.8, "cheapest": 25.8},
+  {"set": "winter", "city": "Marrakech", "id": "1504172585", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 100.3, "low": 62.5, "cheapest": 53.3},
+  {"set": "winter", "city": "Ancona", "id": "1380597324", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 86.2, "low": 54.6, "cheapest": 43.5},
+  {"set": "winter", "city": "Graz", "id": "1040184559", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 72.2, "low": 58.5, "cheapest": 50.2},
+  {"set": "winter", "city": "Liepaja", "id": "1428511842", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 55.1, "low": 34.4, "cheapest": 28.7},
+  {"set": "winter", "city": "Bitola", "id": "1807488567", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 37.2, "low": 26.0, "cheapest": 20.6},
+  {"set": "winter", "city": "Burgas", "id": "1100365645", "start": "2027-02-12", "nights": 4, "adults": 1, "typical": 67.6, "low": 58.4, "cheapest": 28.7}
+ ],
+ "review": [
+  {"city": "Setif", "id": "1012981116", "start": "2027-05-10", "nights": 10, "adults": 2, "tier": "balanced", "cheapestGbp": 560},
+  {"city": "Monastir", "id": "1788553334", "start": "2027-05-10", "nights": 10, "adults": 2, "tier": "balanced", "cheapestGbp": 264},
+  {"city": "Sfax", "id": "1788741658", "start": "2027-02-12", "nights": 4, "adults": 1, "tier": "budget", "cheapestGbp": 113},
+  {"city": "Sevilla", "id": "1724991838", "start": "2027-02-12", "nights": 4, "adults": 1, "tier": "budget", "cheapestGbp": 58, "note": "a hostel bed"}
+ ],
+ "later": [
+  {"city": "Oujda-Angad", "id": "1504891036", "start": "2027-05-10", "nights": 10, "adults": 2, "typicalGbp": 469, "lowGbp": 300},
+  {"city": "Tangier", "id": "1504861504", "start": "2027-05-10", "nights": 10, "adults": 2, "typicalGbp": 500, "lowGbp": 302},
+  {"city": "Tangier", "id": "1504861504", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 190, "lowGbp": 52},
+  {"city": "Tuzla", "id": "1070117835", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 148, "lowGbp": 70},
+  {"city": "Bitola", "id": "1807488567", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 105, "lowGbp": 82},
+  {"city": "Kragujevac", "id": "1688832387", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 150, "lowGbp": 68},
+  {"city": "Sarajevo", "id": "1070966777", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 126, "lowGbp": 51},
+  {"city": "Durres", "id": "1008173690", "start": "2027-02-12", "nights": 4, "adults": 1, "typicalGbp": 204, "lowGbp": 92}
+ ]
+}

@@ -5,7 +5,11 @@ import { POST as affordPOST } from '@/app/api/trips/afford/route';
 import { POST as estimatePOST } from '@/app/api/trips/estimate/route';
 import { GET as healthGET } from '@/app/api/health/route';
 import { RATE_LIMITS } from '@/lib/http/rateLimit';
-import type { AffordResult } from '@/lib/engine/types';
+import factsJson from '@/lib/data/generated/facts.json';
+import { adviceFor } from '@/lib/explore/advice';
+import type { BakedFacts } from '@/lib/explore/facts';
+import { repository } from '@/lib/data/repository';
+import type { AffordResult } from '@/lib/api/tripApi';
 
 // Integration tests: call the real Next.js route handlers with real requests,
 // over the real baked dataset. Nothing is mocked. Each test sends its own
@@ -45,6 +49,8 @@ async function trip() {
   };
 }
 
+const facts = factsJson as unknown as BakedFacts;
+
 describe('GET /api/locations/cities', () => {
   it('returns at most 10 matches with id, name and country only', async () => {
     const res = citiesGET(get('/api/locations/cities?q=lon'));
@@ -80,9 +86,10 @@ describe('POST /api/trips/afford', () => {
     const res = await affordPOST(post('/api/trips/afford', { ...(await trip()), budget: 2500 }));
     expect(res.status).toBe(200);
     const body = (await res.json()) as AffordResult;
-    expect(['comfortable', 'feasible', 'tight', 'over']).toContain(body.verdict);
+    expect(['fits', 'might', 'unlikely', 'over']).toContain(body.verdict);
     expect(body.budget).toBe(2500);
-    expect(body.headroom).toBe(2500 - body.estimate.breakdown.total.point);
+    expect(body.headroom).toBe(2500 - body.estimate.breakdown.total.max);
+    expect(body.place.advice.level).toBe('none');
     expect(body.estimate.breakdown.total.point).toBeGreaterThan(0);
     expect(body.levers.length).toBeGreaterThan(0);
     const savings = body.levers.map((l) => l.estimatedSaving);
@@ -90,13 +97,21 @@ describe('POST /api/trips/afford', () => {
   });
 
   it('a smaller budget gives a worse or equal verdict for the same trip', async () => {
-    const order = ['comfortable', 'feasible', 'tight', 'over'];
+    const order = ['fits', 'might', 'unlikely', 'over'];
     const t = await trip();
     const rich = (await (await affordPOST(post('/api/trips/afford', { ...t, budget: 20_000 }))).json()) as AffordResult;
     const poor = (await (await affordPOST(post('/api/trips/afford', { ...t, budget: 100 }))).json()) as AffordResult;
-    expect(rich.verdict).toBe('comfortable');
+    expect(rich.verdict).toBe('fits');
     expect(poor.verdict).toBe('over');
     expect(order.indexOf(poor.verdict)).toBeGreaterThan(order.indexOf(rich.verdict));
+  });
+
+  it('gives the official warning with the verdict, however cheap the trip', async () => {
+    const khartoum = repository.searchCities('Khartoum')[0];
+    const body = (await (await affordPOST(post('/api/trips/afford', { ...(await trip()), destinationCityId: khartoum.id, budget: 3000 }))).json()) as AffordResult;
+    expect(body.place.advice).toEqual(adviceFor(facts.advice, khartoum));
+    expect(body.place.advice.url).toBe('https://www.gov.uk/foreign-travel-advice/sudan');
+    expect(body.place.fetched).toBe(facts.advice.fetched);
   });
 
   it('returns 400 with field messages when the end date is before the start date', async () => {

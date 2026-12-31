@@ -42,11 +42,13 @@ The first planner's default trip was Barcelona, Marseille, Genoa, Antwerp, Kiel,
 | Pass all five | First planner | Now |
 |---|---|---|
 | Best match, the 36 used while adjusting | 3 | 32 |
-| Best match, held out (35 have a trip in budget) | 2 | 29 |
-| All three offers, the 36 used while adjusting | 16 of 108 | 88 of 108 |
-| All three offers, held out | 9 of 104 | 88 of 104 |
+| Best match, held out | 2 of 35 | 30 of 36 |
+| All three offers, the 36 used while adjusting | 16 of 108 | 90 of 108 |
+| All three offers, held out | 9 of 104 | 86 of 106 |
 
-No trip in either set went over its budget or days. The default is now Barcelona, Nice, Rome, Naples.
+The "Now" column was taken again on 31 December 2026, after beds were repriced (`docs/explore.md`) and flights to cities with no airport near were stopped. The same trips cost 19% more in the middle case, so every test budget was raised by 19%. At the budgets first given, 26 of the first 36 pass, and a test now holds that number (`-- old-budgets` prints them). The other tables below were made at the old prices.
+
+No trip in either set went over its budget or days. The default is now Genoa, Nice, Barcelona: shorter than before, because beds cost more.
 
 Read those numbers with care:
 
@@ -146,9 +148,11 @@ Routes, quoted times and links are in `web/scripts/journey-times.json`.
 - **Distances follow land.** They come from the shortest path over a 6 km land grid, with the Channel Tunnel, the Danish and Swedish bridges and the Messina train ferry added by hand. Other ferries are missing, so islands are reached by air.
 - **Flights use the engine's fare,** half the return each way.
 - **Bending keeps the trip recognisable.** Cities already on the route get a head start of 0.35 in match. Without it, skipping one city replaced the whole trip.
-- **A hand-made order wins.** All its cities stay if the budget allows, and a leg with no ground route is flown.
+- **A hand-made order wins.** All its cities stay if the budget allows, and a leg with no ground route is flown if both ends have an airport within 60 km.
 - **Links hold the choices, not the result.** A link gives the same trip until the data or the model changes.
-- **Left out:** Russia, Belarus, Ukraine and Transnistria, because of the war and official warnings. Two bad rows in the source data (Aves and Vila Nova de Gaia) are dropped and one population (Tilburg) corrected in `build-tour.ts`.
+- **Flights need an airport.** Home, the first and last stops, and both ends of any flight between cities. A city without one, such as Vlorë or Córdoba, can only be a middle stop reached over land. Home itself is exempt, and the page says when it has none near.
+- **Fits or might fit.** The plan fits typical prices to the budget. The page shows the range, and says "fits" only if its top is within the budget too.
+- **Left out:** Russia, Belarus, Ukraine and Transnistria, because of the war and official warnings. Any other country with a UK travel warning is never suggested, though you can add it: today that is Moldova, and the trip then shows the warning. Burgas is not suggested either, because beds there cost far more than we say. Once the advice is over 30 days old nothing is planned until the reader says to go on. Two bad rows in the source data (Aves and Vila Nova de Gaia) are dropped and one population (Tilburg) corrected in `build-tour.ts`.
 - **Czechia has no cost data,** so Prague is never suggested. It can be added at a world-average price, and the page says so.
 - **The engine is unchanged.**
 

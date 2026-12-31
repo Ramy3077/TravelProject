@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { assessAffordability, caveatFor, verdictFor } from '@/lib/engine/afford';
+import { assessAffordability, verdictFor } from '@/lib/engine/afford';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { EstimateInput } from '@/lib/engine/types';
+import { daysText, verdictReason } from '@/lib/verdictStyle';
 import { LONDON, PARIS, makeContext } from '../fixtures';
 
 const input: EstimateInput = {
@@ -14,26 +15,35 @@ const input: EstimateInput = {
 };
 
 describe('verdictFor', () => {
-  it('classifies the budget ratio into bands', () => {
-    expect(verdictFor(80, 100)).toBe('comfortable');
-    expect(verdictFor(95, 100)).toBe('feasible');
-    expect(verdictFor(105, 100)).toBe('tight');
-    expect(verdictFor(200, 100)).toBe('over');
+  const range = { min: 80, point: 100, max: 140 };
+  it('fits only when the top of the range does', () => {
+    expect([140, 139, 100, 99, 80, 79, 0].map((b) => verdictFor(range, b))).toEqual(['fits', 'might', 'might', 'unlikely', 'unlikely', 'over', 'over']);
+  });
+  it('never says more than might where our own check found beds far dearer', () => {
+    expect([1000, 100, 80, 10].map((b) => verdictFor(range, b, true))).toEqual(['might', 'might', 'unlikely', 'over']);
+  });
+  it('says why, from the same figures', () => {
+    const money = (n: number) => `$${n}`;
+    expect(verdictReason('fits', range, 150, money)).toContain('leaves $10');
+    expect(verdictReason('might', range, 120, money)).toContain('$20 over');
+    expect(verdictReason('might', range, 150, money)).toContain('beds here cost far more');
+    expect(verdictReason('unlikely', range, 90, money)).toContain('$10 over');
+    expect(verdictReason('over', range, 50, money)).toContain('$30 over');
   });
 });
 
 describe('assessAffordability', () => {
   const ctx = makeContext();
-  const point = estimateTrip(input, ctx).breakdown.total.point;
+  const { min, point, max } = estimateTrip(input, ctx).breakdown.total;
 
-  it('says comfortable with positive headroom for a generous budget', () => {
-    const r = assessAffordability({ budget: Math.round(point * 1.5), input, ctx });
-    expect(r.verdict).toBe('comfortable');
+  it('says it fits, with something left over, when the budget covers the top of the range', () => {
+    const r = assessAffordability({ budget: max + 10, input, ctx });
+    expect(r.verdict).toBe('fits');
     expect(r.headroom).toBeGreaterThan(0);
   });
 
   it('says over with negative headroom for a small budget', () => {
-    const r = assessAffordability({ budget: Math.round(point * 0.8), input, ctx });
+    const r = assessAffordability({ budget: min - 10, input, ctx });
     expect(r.verdict).toBe('over');
     expect(r.headroom).toBeLessThan(0);
   });
@@ -42,6 +52,12 @@ describe('assessAffordability', () => {
     const small = assessAffordability({ budget: point, input, ctx }).maxAffordableDays ?? 0;
     const large = assessAffordability({ budget: Math.round(point * 2), input, ctx }).maxAffordableDays ?? 0;
     expect(large).toBeGreaterThanOrEqual(small);
+  });
+
+  it('gives days at the dearest and at typical prices', () => {
+    const r = assessAffordability({ budget: Math.round(point * 2), input, ctx });
+    expect(r.typicalAffordableDays!).toBeGreaterThan(r.maxAffordableDays!);
+    expect([daysText(undefined, undefined), daysText(undefined, 1), daysText(4, 4), daysText(4, 90)]).toEqual([null, 'up to 1 day', 'about 4 days', '4 to 60 or more days']);
   });
 
   it('offers ranked, real-saving levers when over budget', () => {
@@ -86,20 +102,5 @@ describe('assessAffordability', () => {
     };
     const r = assessAffordability({ budget: Math.round(point * 0.7), input, ctx: ctxWithNeighbour });
     expect(r.levers.some((l) => l.kind === 'cheaper_destination')).toBe(true);
-  });
-});
-
-describe('caveatFor', () => {
-  it('flags a comfortable verdict whose high end uses over 95% of budget', () => {
-    expect(caveatFor('comfortable', 1475, 1500)).toBe('little_margin_at_high_end');
-    expect(caveatFor('comfortable', 1200, 1500)).toBeUndefined();
-  });
-  it('flags a within-budget verdict whose high end exceeds budget', () => {
-    expect(caveatFor('feasible', 1600, 1500)).toBe('may_exceed_at_high_end');
-    expect(caveatFor('feasible', 1500, 1500)).toBeUndefined();
-  });
-  it('adds nothing for tight or over verdicts', () => {
-    expect(caveatFor('tight', 2000, 1500)).toBeUndefined();
-    expect(caveatFor('over', 2000, 1500)).toBeUndefined();
   });
 });

@@ -2,23 +2,23 @@
  * Would a person take these trips? Plans 36 varied requests and marks each route
  * against the five checks in src/lib/tour/natural.ts.
  *
- *   npm run audit:tour            (-- all prints every route; -- held-out uses the other 36)
+ *   npm run audit:tour            (-- all prints every route; -- held-out uses the other 36; -- old-budgets the first budgets)
  */
-import { repository } from '../src/lib/data/repository';
+import { repositoryAnyDay as repository } from '../src/lib/data/repository';
 import { CHECKS, isNatural, naturalness } from '../src/lib/tour/natural';
 import { variantSettings, type Variant } from '../src/lib/tour/plan';
 import { Planner } from '../src/lib/tour/planner';
 import { TOUR_GEO } from '../src/lib/tour/problem';
 import { renownOf } from '../src/lib/tour/renown';
 import { NO_BENDS } from '../src/lib/tour/types';
-import { HELD_OUT, REQUESTS } from '../test/tour/requests';
+import { HELD_OUT, OLD_BUDGETS, REQUESTS } from '../test/tour/requests';
 
 const renown = (id: string) => renownOf(TOUR_GEO.id.indexOf(id));
 const all = process.argv.includes('all');
 const tally = { offers: 0, natural: 0, hops: 0, backtracking: 0, shape: 0, known: 0, moves: 0 };
 const first = { ...tally };
 let over = 0;
-(process.argv.includes('held-out') ? HELD_OUT : REQUESTS).forEach((s, k) => {
+(process.argv.includes('held-out') ? HELD_OUT : process.argv.includes('old-budgets') ? OLD_BUDGETS : REQUESTS).forEach((s, k) => {
   const t = performance.now();
   const { offers } = new Planner(repository).answer({ settings: s, variant: 0, bends: NO_BENDS });
   const ms = performance.now() - t;

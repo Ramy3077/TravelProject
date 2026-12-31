@@ -1,0 +1,52 @@
+{
+  "climate-normals.csv.gz": {
+    "source": "CRU TS 4.08, Climatic Research Unit, University of East Anglia",
+    "period": "1991-2020",
+    "fetched": "2026-12-31",
+    "credit": "Harris et al. (2020), doi 10.1038/s41597-020-0453-3",
+    "licence": "Open Database License (ODbL) 1.0; contents under the Database Contents License",
+    "licenceTextFound": {
+      "https://crudata.uea.ac.uk/cru/data/hrg/": [
+        "License These datasets are made available under the Open&nbsp;Database&nbsp;License .",
+        "Any rights in individual contents of the datasets are licensed under the Database&nbsp;Contents&nbsp;License under the conditions of Attribution&nbsp;and&nbsp;Share-Alike .",
+        "http://opendatacommons.org/licenses/odbl/1.0/",
+        "http://opendatacommons.org/licenses/dbcl/1.0/",
+        "http://opendatacommons.org/licenses/odbl/summary/"
+      ],
+      "https://crudata.uea.ac.uk/cru/data/availability/": []
+    },
+    "files": [
+      {
+        "url": "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.08/cruts.2406270035.v4.08/tmx/cru_ts4.08.1991.2000.tmx.dat.gz",
+        "bytes": 13336673,
+        "sha256": "c00cc24fb9aafc72b6767e32f3d07c4bafeda1d9ee9652994a5417481ec73808"
+      },
+      {
+        "url": "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.08/cruts.2406270035.v4.08/tmx/cru_ts4.08.2001.2010.tmx.dat.gz",
+        "bytes": 13344696,
+        "sha256": "cd9266a47f0302b506da0ff93e41f33c7b5c32c9fc1e805f4a117d563ca74294"
+      },
+      {
+        "url": "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.08/cruts.2406270035.v4.08/tmx/cru_ts4.08.2011.2020.tmx.dat.gz",
+        "bytes": 13372376,
+        "sha256": "51b553375b9cc556a8438eda652f73897da2c3d1e5c85ea35d8a302036d2b0e3"
+      },
+      {
+        "url": "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.08/cruts.2406270035.v4.08/wet/cru_ts4.08.1991.2000.wet.dat.gz",
+        "bytes": 18692356,
+        "sha256": "07e57482afdadf4fb67d49d4a1e6a9fb2b81a4469d9279989175002063ac7b93"
+      },
+      {
+        "url": "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.08/cruts.2406270035.v4.08/wet/cru_ts4.08.2001.2010.wet.dat.gz",
+        "bytes": 18685878,
+        "sha256": "9f3e899f1f4be46cb5ea45e4efa894acd42fda82107710e19bf6f78e3b89e7c3"
+      },
+      {
+        "url": "https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.08/cruts.2406270035.v4.08/wet/cru_ts4.08.2011.2020.wet.dat.gz",
+        "bytes": 18684828,
+        "sha256": "cba4722b55c7747cc8c274cd604a8e994daa951bb763b5d488504463afe80da8"
+      }
+    ],
+    "licenceNote": "Read on CRU's page on 2026-12-31. The derived climate-normals.csv.gz is shared under the ODbL too. Credit: Climatic Research Unit, University of East Anglia."
+  }
+}

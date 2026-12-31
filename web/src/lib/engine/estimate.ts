@@ -13,7 +13,8 @@ import type { DataContext, EstimateInput, EstimateResult, LivingCostLine } from 
 
 // 1.1.0: distance-band (non-linear) transport model + CPI-adjusted cost data.
 // 1.2.0: a line priced from a world average is always low confidence. Amounts unchanged.
-export const MODEL_VERSION = '1.2.0';
+// 1.3.0: a bed is priced from rent by a curve with a floor, not 2.5 × rent, and is never high confidence.
+export const MODEL_VERSION = '1.3.0';
 
 /**
  * The heart of the app: build a transparent, uncertainty-aware cost breakdown.
@@ -53,6 +54,7 @@ export function estimateTrip(input: EstimateInput, ctx: DataContext): EstimateRe
   const localTransport = estimateLocalTransport(cost, days, travellers, tier, confidence('localTransport'));
   const total = sumRanges([transport, accommodation, food, localTransport]);
 
+  const bedCheck = ctx.bedCheck?.(dest.id);
   const meta = ctx.meta();
 
   return {
@@ -66,6 +68,7 @@ export function estimateTrip(input: EstimateInput, ctx: DataContext): EstimateRe
       tier,
       dataCoverage: coverage,
       worldAverageLines: (Object.keys(fieldOf) as LivingCostLine[]).filter((line) => isWorldAverage(fieldOf[line])),
+      ...(bedCheck !== undefined && { bedCheck }),
     },
     metadata: {
       dataSource: meta.inflationAdjusted

@@ -1,0 +1,120 @@
+# Fetches the UK government's travel advice again and proposes it as a pull request.
+#
+# The site stops suggesting places once the advice is over 30 days old, so this runs twice a month:
+# a proposal then has at least 13 days to be read and merged. It never merges, and pushes only to
+# the branch travel-advice-refresh, which it owns and overwrites.
+#
+# Needs one setting: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: Refresh travel advice
+
+on:
+  schedule:
+    - cron: '23 5 1,15 * *'
+  workflow_dispatch:
+
+# Nothing by default: each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: travel-advice
+
+jobs:
+  # Runs the npm packages and the tests, so it can only read.
+  fetch:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the table and list what changed
+        run: |
+          cp data/raw/travel-advice.json "$RUNNER_TEMP/old.json"
+          python3 scripts/fetch_travel_advice.py
+          cd web
+          npm ci
+          mkdir "$RUNNER_TEMP/out"
+          npx tsx scripts/advice-changes.ts "$RUNNER_TEMP/old.json" ../data/raw/travel-advice.json > "$RUNNER_TEMP/out/body.md"
+          npm run build:facts
+      # A new warning matters more than a green tick, so a failure is reported, not hidden, and does not stop the proposal.
+      - name: Check it
+        id: check
+        continue-on-error: true
+        working-directory: web
+        run: |
+          npm run lint
+          npx tsc --noEmit -p tsconfig.json
+          npm test
+          npm run build
+      - name: Pack the three files and the text
+        env:
+          CHECK: ${{ steps.check.outcome }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo
+            echo '## Checks'
+            echo
+            if [ "$CHECK" = success ]; then
+              echo "Lint, types, tests and the production build passed in [this run]($RUN)."
+            else
+              echo "**Something failed. Read [this run]($RUN) before merging.**"
+            fi
+            echo
+            echo 'GitHub may not start the usual checks on a pull request opened this way. Merging to the default branch deploys the live site.'
+            echo
+            echo 'Opened by `.github/workflows/travel-advice.yml`. Contains public sector information licensed under the Open Government Licence v3.0.'
+          } >> "$RUNNER_TEMP/out/body.md"
+          tar -cf "$RUNNER_TEMP/out/files.tar" data/raw/travel-advice.json web/src/lib/data/generated/facts.json web/src/lib/data/generated/factsVersion.json
+          cat "$RUNNER_TEMP/out/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: travel-advice
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  # Can write, so it runs nothing from npm or from the repository.
+  propose:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the branch
+      pull-requests: write # open or update the pull request
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: travel-advice
+          path: ${{ runner.temp }}/out
+      - name: Push the branch and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BASE: ${{ github.event.repository.default_branch }}
+          BRANCH: travel-advice-refresh
+        run: |
+          TITLE="Refresh the UK travel advice ($(date -u +%F))"
+          tar -xf "$RUNNER_TEMP/out/files.tar" data/raw/travel-advice.json web/src/lib/data/generated/facts.json web/src/lib/data/generated/factsVersion.json
+          if git diff --quiet; then echo 'Nothing new since the last table.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -am "$TITLE"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          OPEN="$(gh api "repos/$REPO/pulls?state=open&base=$BASE&head=$OWNER:$BRANCH" --jq '.[0].number // empty')"
+          if [ -n "$OPEN" ]; then
+            gh api -X PATCH "repos/$REPO/pulls/$OPEN" -f title="$TITLE" -F body=@"$RUNNER_TEMP/out/body.md" --jq .html_url
+          else
+            gh api "repos/$REPO/pulls" -f title="$TITLE" -f head="$BRANCH" -f base="$BASE" -F body=@"$RUNNER_TEMP/out/body.md" --jq .html_url
+          fi

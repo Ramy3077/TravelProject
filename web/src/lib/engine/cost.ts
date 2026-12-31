@@ -12,8 +12,8 @@ export type CostField = Exclude<keyof CostRecord, 'dataQuality'>;
 export const GLOBAL_DEFAULT_COST: Required<Omit<CostRecord, 'dataQuality'>> & { dataQuality: null } = {
   foodDaily: 48,
   transitDaily: 15,
-  accLow: 60,
-  accMid: 120,
+  accLow: 15.2, // rent / 30, like the rows it stands in for: the median city
+  accMid: 21.7,
   dataQuality: null,
 };
 

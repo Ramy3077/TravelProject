@@ -42,7 +42,7 @@ function bentProblem(p: Problem, insisted: readonly number[], among: readonly nu
   const tolls = insisted.length ? p.hopToll.slice() : p.hopToll;
   for (const i of insisted) {
     for (const j of among) {
-      if (i === j || hopCost[i * n + j] < Infinity) continue;
+      if (i === j || hopCost[i * n + j] < Infinity || !p.cities[i].airport || !p.cities[j].airport) continue;
       const hop = flyBetween(p, i, j);
       hopCost[i * n + j] = hopCost[j * n + i] = hop.cost.point;
       hopHours[i * n + j] = hopHours[j * n + i] = hop.hours;
@@ -67,7 +67,7 @@ export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {
     const from = route.stops[i - 1];
     const to = route.stops[i];
     const home = i === 0 || i === count;
-    const hop = home ? homeHop(p, i === 0 ? to : from, near) : (stopHop(p, from, to) ?? flyBetween(p, from, to));
+    const hop = home ? homeHop(p, i === 0 ? to : from, near)! : (stopHop(p, from, to) ?? flyBetween(p, from, to));
     const a = i === 0 ? near.node : from;
     const b = i === count ? near.node : to;
     legs.push({
@@ -101,7 +101,7 @@ export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {
   });
 
   return {
-    origin: { id: origin.id, name: origin.name, country: origin.country, lat: origin.lat, lon: origin.lon },
+    origin: { id: origin.id, name: origin.name, country: origin.country, lat: origin.lat, lon: origin.lon, airport: ctx.airportNear?.(origin.id) ?? true },
     stops,
     legs,
     days,
@@ -132,8 +132,9 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
     .filter((i) => {
       if (bans.has(i)) return false;
       if (pins.includes(i)) return true;
-      // Never suggest a city priced from a world average, or the traveller's own.
-      return !avoid.has(i) && p.cities[i].coverage !== 'global-fallback' && !isHome(p.origin, p.cities[i]);
+      // Never suggest a city priced from a world average, one in a country with a travel warning, one whose beds
+      // our own check found far dearer, or the traveller's own.
+      return (ctx.adviceClear?.(p.cities[i]) ?? true) && !avoid.has(i) && p.cities[i].coverage !== 'global-fallback' && p.cities[i].bedCheck === undefined && !isHome(p.origin, p.cities[i]);
     });
 
   const rules: Rules = {
@@ -184,7 +185,8 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
   // The search is not exhaustive: the cheapest trip may fit after all.
   if (least && least.cost <= rules.budget!) return { ok: true, plan: toPlan(p, least, ctx) };
   if (least) return { ok: false, reason: 'budget', needed: Math.ceil(least.cost) };
-  return { ok: false, reason: fixedNights.size || order ? 'nights' : 'unreachable' };
+  const cutOff = ordered?.length && [ordered[0], ordered[ordered.length - 1]].some((i) => p.homeCost[i] === Infinity);
+  return { ok: false, reason: !cutOff && (fixedNights.size || order) ? 'nights' : 'unreachable' };
 }
 
 // ---- three different trips --------------------------------------------------

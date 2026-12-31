@@ -1,0 +1,9 @@
+{
+ "note": "MADE-UP NUMBERS, FOR TESTS ONLY. Shaped like data/raw/climate-normals.csv.gz. Never build climate-by-city.json from this file.",
+ "csv": [
+  "lat,lon,tmx1,tmx2,tmx3,tmx4,tmx5,tmx6,tmx7,tmx8,tmx9,tmx10,tmx11,tmx12,wet1,wet2,wet3,wet4,wet5,wet6,wet7,wet8,wet9,wet10,wet11,wet12",
+  "41.75,12.25,11,11,11,11,23.4,30,30,30,30,30,30,30,8,8,8,8,5.6,2,2,2,2,2,2,2",
+  "51.25,-0.25,7,7,7,7,17,22,22,22,22,22,22,22,12,12,12,12,12,12,12,12,12,12,12,12",
+  "-16.75,-179.75,30,30,30,30,30,30,30,30,30,30,30,30,15,15,15,15,15,15,15,15,15,15,15,15"
+ ]
+}

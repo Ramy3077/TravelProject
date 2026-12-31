@@ -1,8 +1,11 @@
 import metaJson from '@/lib/data/generated/meta.json';
+import factsVersion from '@/lib/data/generated/factsVersion.json';
+import { adviceRules } from './advice';
+import type { BakedFacts, CityFacts } from './facts';
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
 
 // The whole dataset in a compact, column-wise shape the browser can download
-// once (~210 KB gzipped) and then run the real engine over. Every number is sent
+// once (~230 KB gzipped) and then run the real engine over. Every number is sent
 // exactly as stored: rounding here would let a map verdict drift from the
 // single-trip verdict.
 
@@ -22,11 +25,12 @@ export interface PackedDataset {
   population: number[];
   /** 0 when the city has no cost row of its own. */
   cost: (PackedCost | 0)[];
+  facts: BakedFacts;
 }
 
 /** Raise when PackedDataset changes shape: browsers cache the download for good. */
-const PACK_VERSION = 1;
-export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}`;
+const PACK_VERSION = 4;
+export const DATASET_URL = `/api/explore/dataset?v=${PACK_VERSION}-${encodeURIComponent(metaJson.builtAt)}-${factsVersion.version}`;
 
 const pack = (c: CostRecord): PackedCost => [c.foodDaily, c.transitDaily, c.accLow, c.accMid];
 const unpack = ([foodDaily, transitDaily, accLow, accMid]: PackedCost): CostRecord => ({
@@ -37,10 +41,10 @@ const unpack = ([foodDaily, transitDaily, accLow, accMid]: PackedCost): CostReco
   dataQuality: null, // not used by the engine
 });
 
-export function packDataset(cities: readonly CityRecord[], ctx: DataContext): PackedDataset {
+export function packDataset(cities: readonly CityRecord[], ctx: DataContext, facts: BakedFacts): PackedDataset {
   const countryIndex = new Map<string, number>();
   const out: PackedDataset = {
-    meta: ctx.meta(), countries: [], id: [], name: [], country: [], lat: [], lon: [], population: [], cost: [],
+    meta: ctx.meta(), countries: [], id: [], name: [], country: [], lat: [], lon: [], population: [], cost: [], facts,
   };
   for (const c of cities) {
     // Keyed by code and name: the source has a few territories sharing a code.
@@ -70,6 +74,7 @@ export interface ExploreDataset {
   indexById: Map<string, number>;
   /** The same interface the server repository implements, so the engine cannot tell them apart. */
   ctx: DataContext;
+  facts: CityFacts;
 }
 
 export function unpackDataset(p: PackedDataset): ExploreDataset {
@@ -90,12 +95,14 @@ export function unpackDataset(p: PackedDataset): ExploreDataset {
   return {
     cities,
     indexById,
+    facts: { ...p.facts, climate: null },
     ctx: {
       getCity: (id) => cities[indexById.get(id) ?? -1],
       getCost: (id) => costs.get(id),
       getCountryMedian: (iso2) => medians.get(iso2),
       searchCities: () => [], // autocomplete stays on the server
       costCities: () => costCities,
+      ...adviceRules(p.facts, (id) => indexById.get(id)),
       meta: () => p.meta,
     },
   };

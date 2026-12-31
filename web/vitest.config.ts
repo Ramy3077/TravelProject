@@ -12,6 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    setupFiles: ['test/clock.ts'],
     include: ['test/**/*.test.ts'],
   },
 });

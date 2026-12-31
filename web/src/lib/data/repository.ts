@@ -1,8 +1,11 @@
 import 'server-only';
 
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
+import { adviceRules, placeCheck as check, type PlaceCheck } from '@/lib/explore/advice';
+import type { BakedFacts } from '@/lib/explore/facts';
 import citiesJson from './generated/cities.json';
 import costsJson from './generated/costs.json';
+import factsJson from './generated/facts.json';
 import countryMediansJson from './generated/countryMedians.json';
 import metaJson from './generated/meta.json';
 
@@ -44,11 +47,24 @@ function searchCities(query: string, limit = 10): CityRecord[] {
   return [...startsWith, ...contains].slice(0, limit);
 }
 
+const facts = factsJson as unknown as BakedFacts;
+const indexById = new Map(cities.map((c, i) => [c.id, i]));
+
 export const repository: DataContext = {
   getCity: (id) => cityById.get(id),
   getCost: (cityId) => costs[cityId],
   getCountryMedian: (iso2) => countryMedians[iso2],
   searchCities,
   costCities: () => cityCostList,
+  ...adviceRules(facts, (id) => indexById.get(id)),
   meta: () => meta,
 };
+
+/** The same without the 30-day limit on travel advice, for scripts that must give the same answer on any day. */
+export const repositoryAnyDay: DataContext = { ...repository, ...adviceRules(facts, (id) => indexById.get(id), true) };
+
+/** Travel advice, airport and bed warning for a destination, so the single-trip page says what the map does. */
+export function placeCheck(cityId: string, originId: string): PlaceCheck {
+  const i = indexById.get(cityId)!;
+  return check(facts, i, cities[i], cityById.get(originId)!.name);
+}

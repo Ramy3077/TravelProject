@@ -23,7 +23,7 @@ describe('map verdict equals single-trip verdict', () => {
   it('holds for every city through assessAffordability, the function behind POST /api/trips/afford', { timeout: 60_000 }, () => {
     const budget = toUsd(1500, 'GBP');
     const est = estimateAll(base, client.cities, client.ctx);
-    const codes = verdictCodes(est.point, budget);
+    const codes = verdictCodes(est, budget);
     const wrong: string[] = [];
     let checked = 0;
     for (let i = 0; i < allCities.length; i++) {
@@ -54,12 +54,12 @@ describe('map verdict equals single-trip verdict', () => {
     expect(repository.getCity(input.originCityId)).toBeDefined();
     const est = estimateAll(input, client.cities, client.ctx);
     const wrong: string[] = [];
-    const codes = budgets.map((b) => verdictCodes(est.point, b));
+    const codes = budgets.map((b) => verdictCodes(est, b));
     allCities.forEach((city, i) => {
       if (city.id === input.originCityId) return;
       const { total } = estimateTrip({ ...input, destinationCityId: city.id }, repository).breakdown;
       budgets.forEach((b, k) => {
-        if (VERDICTS[codes[k][i]] !== verdictFor(total.point, b)) wrong.push(`${city.name} @ ${b}`);
+        if (VERDICTS[codes[k][i]] !== verdictFor(total, b, repository.bedCheck!(city.id) !== undefined)) wrong.push(`${city.name} @ ${b}`);
       });
     });
     expect(wrong).toEqual([]);
@@ -94,7 +94,7 @@ describe('confidence and data basis', () => {
       ] as const;
       const gaps = figures.filter(([, figure]) => figure == null).length;
       const expected = own ? 'high' : 'medium';
-      if (figures.some(([line, figure]) => line.confidence !== (figure == null ? 'low' : expected))) wrong.push(city.name);
+      if (figures.some(([line, figure]) => line.confidence !== (figure == null ? 'low' : line === b.accommodation ? 'medium' : expected))) wrong.push(city.name);
       if (b.total.confidence !== (gaps ? 'low' : 'medium')) wrong.push(`${city.name} total`);
       // The map's mark and the single-trip page read the same field.
       const basis = gaps ? 'rough' : own ? 'city' : 'country';

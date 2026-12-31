@@ -4,7 +4,7 @@ import React from 'react';
 import { Plane, Hotel, Utensils, Bus } from 'lucide-react';
 import type { EstimateResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
-import { CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
+import { BED_ERROR, CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -48,9 +48,8 @@ export function TripCostBreakdown({ estimate, destination, currency }: {
               <span className="font-medium">
                 {label} <span className={`ml-1 text-xs font-normal px-1.5 py-0.5 rounded border whitespace-nowrap ${conf.color}`}>{conf.label}<span> confidence</span></span>
               </span>
-              <span className="display text-xl tabular-nums text-right">{fmt(cost.point)}</span>
+              <span className="display text-lg tabular-nums text-right whitespace-nowrap">{fmt(cost.min)} to {fmt(cost.max)}</span>
               <span className="col-start-2 h-1.5 rounded-full transition-all duration-700" style={{ width: `${(100 * cost.point) / most}%`, background: colour }} aria-hidden />
-              <span className="text-sm text-muted-foreground tabular-nums text-right">{fmt(cost.min)} to {fmt(cost.max)}</span>
             </li>
           );
         })}
@@ -58,6 +57,7 @@ export function TripCostBreakdown({ estimate, destination, currency }: {
 
       <div className="pt-4 border-t border-border space-y-1.5 text-xs text-muted-foreground">
         <p>{livingCostNote(destination, factors)}</p>
+        <p>The bed is worked out from local rents, so it is the figure to check first: {BED_ERROR}</p>
         <p>
           {seasonNote} · transport is modelled, not a live quote.
         </p>

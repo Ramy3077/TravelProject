@@ -1,37 +1,27 @@
 import { addDays, monthOf, nightsBetween } from './date';
-import { isPlausibleSubstitute } from './substitutes';
+import { isNextDoor, isPlausibleSubstitute } from './substitutes';
 import { estimateTrip } from './estimate';
 import { round } from './money';
 import { ALL_TIERS, TIER_LABELS } from './tiers';
-import type { AffordResult, DataContext, EstimateInput, EstimateResult, Lever, Verdict, VerdictCaveat } from './types';
+import type { AffordResult, CostRange, DataContext, EstimateInput, EstimateResult, Lever, Verdict } from './types';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-// Verdict thresholds: how the point estimate compares to the budget.
-export function verdictFor(point: number, budget: number): Verdict {
+/**
+ * A trip fits only when the top of its range does. The estimate is too rough for one figure to decide.
+ * `doubtful` is for places where our own check found real beds far dearer: those never better than might.
+ */
+export function verdictFor({ min, point, max }: Pick<CostRange, 'min' | 'point' | 'max'>, budget: number, doubtful = false): Verdict {
   if (budget <= 0) return 'over';
-  const ratio = point / budget;
-  if (ratio <= 0.8) return 'comfortable';
-  if (ratio <= 1.0) return 'feasible';
-  if (ratio <= 1.1) return 'tight';
-  return 'over';
+  if (max <= budget) return doubtful ? 'might' : 'fits';
+  if (point <= budget) return 'might';
+  return min <= budget ? 'unlikely' : 'over';
 }
 
-/**
- * The verdict judges the typical figure. This flags when the high end of the
- * range undercuts it: a "comfortable" trip whose high end uses over 95% of the
- * budget, or a "within budget" trip whose high end exceeds the budget.
- */
-export function caveatFor(verdict: Verdict, high: number, budget: number): VerdictCaveat | undefined {
-  if (budget <= 0) return undefined;
-  const ratio = high / budget;
-  if (verdict === 'comfortable' && ratio > 0.95) return 'little_margin_at_high_end';
-  if (verdict === 'feasible' && ratio > 1) return 'may_exceed_at_high_end';
-  return undefined;
-}
+const judge = (e: EstimateResult, budget: number): Verdict => verdictFor(e.breakdown.total, budget, e.factors.bedCheck !== undefined);
 
 export interface AffordParams {
   budget: number;
@@ -49,29 +39,29 @@ export function assessAffordability({ budget, input, ctx }: AffordParams): Affor
   const base = estimateTrip(input, ctx);
   const total = base.breakdown.total;
 
-  const verdict = verdictFor(total.point, budget);
   return {
-    verdict,
-    caveat: caveatFor(verdict, total.max, budget),
+    verdict: judge(base, budget),
     budget,
     currency: base.currency,
     estimate: base,
-    headroom: round(budget - total.point),
-    maxAffordableDays: computeMaxDays(base, budget),
+    headroom: round(budget - total.max),
+    maxAffordableDays: computeMaxDays(base, budget, 'max'),
+    typicalAffordableDays: computeMaxDays(base, budget, 'point'),
     levers: generateLevers({ budget, input, ctx, base }),
   };
 }
 
 /**
  * Most days on the ground the budget covers, holding destination + tier fixed.
+ * `at` says which end of each range to pay.
  * Closed-form: total(days) = (transport − accomPerNight) + perDay × days.
  */
-function computeMaxDays(base: EstimateResult, budget: number): number | undefined {
+export function computeMaxDays(base: EstimateResult, budget: number, at: 'point' | 'max'): number | undefined {
   const b = base.breakdown;
-  const transport = b.transport.point; // independent of trip length
-  const accomPerNight = base.nights > 0 ? b.accommodation.point / base.nights : 0;
-  const foodPerDay = base.days > 0 ? b.food.point / base.days : 0;
-  const localPerDay = base.days > 0 ? b.localTransport.point / base.days : 0;
+  const transport = b.transport[at]; // independent of trip length
+  const accomPerNight = base.nights > 0 ? b.accommodation[at] / base.nights : 0;
+  const foodPerDay = base.days > 0 ? b.food[at] / base.days : 0;
+  const localPerDay = base.days > 0 ? b.localTransport[at] / base.days : 0;
 
   const perDay = accomPerNight + foodPerDay + localPerDay;
   if (perDay <= 0) return undefined;
@@ -106,7 +96,8 @@ function generateLevers({ budget, input, ctx, base }: LeverContext): Lever[] {
       kind,
       label,
       estimatedSaving: saving,
-      resultingVerdict: verdictFor(est.breakdown.total.point, budget),
+      resultingTotal: est.breakdown.total,
+      resultingVerdict: judge(est, budget),
       params,
     });
   };
@@ -154,7 +145,8 @@ function generateLevers({ budget, input, ctx, base }: LeverContext): Lever[] {
         kind: 'shift_dates',
         label: `Travel in ${MONTH_NAMES[monthOf(best.start) - 1]} instead (cheaper season)`,
         estimatedSaving: round(basePoint - best.est.breakdown.total.point),
-        resultingVerdict: verdictFor(best.est.breakdown.total.point, budget),
+        resultingTotal: best.est.breakdown.total,
+        resultingVerdict: judge(best.est, budget),
         params: { startDate: best.start, endDate: best.end },
       });
     }
@@ -163,10 +155,13 @@ function generateLevers({ budget, input, ctx, base }: LeverContext): Lever[] {
   // 4. A cheaper, plausible substitute destination: same country, or a
   //    neighbour in the same region, of similar city size (see substitutes.ts).
   const dest = ctx.getCity(input.destinationCityId);
-  if (dest) {
+  const home = ctx.getCity(input.originCityId);
+  if (dest && home) {
     const nearby = ctx
       .costCities()
       .filter((c) => c.id !== input.originCityId && isPlausibleSubstitute(dest, c))
+      // Never put forward a place with a travel warning, one you could not fly to, one next door, or one whose beds we know we misprice.
+      .filter((c) => (ctx.adviceClear?.(c) ?? true) && (ctx.airportNear?.(c.id) ?? true) && ctx.bedCheck?.(c.id) === undefined && !isNextDoor(home, c))
       .map((c) => ({ c }))
       .sort((a, b) => (ctx.getCost(a.c.id)?.accMid ?? Infinity) - (ctx.getCost(b.c.id)?.accMid ?? Infinity))
       .slice(0, 6);
@@ -188,7 +183,8 @@ function generateLevers({ budget, input, ctx, base }: LeverContext): Lever[] {
         kind: 'cheaper_destination',
         label: `Try ${best.name}, ${best.country} instead`,
         estimatedSaving: round(basePoint - best.est.breakdown.total.point),
-        resultingVerdict: verdictFor(best.est.breakdown.total.point, budget),
+        resultingTotal: best.est.breakdown.total,
+        resultingVerdict: judge(best.est, budget),
         params: { destinationCityId: best.id, name: best.name, country: best.country },
       });
     }

@@ -1,6 +1,7 @@
 import { addDays } from '@/lib/engine/date';
 import { drawPlate } from '@/lib/tour/draw';
 import { LAYERS, outline, shapeOf } from '@/lib/tour/profile';
+import { rangeText } from '@/lib/verdictStyle';
 import type { Plan } from '@/lib/tour/types';
 import { MODE_LABEL, SERIES, dateText, hoursText, placeCount, plural, priceWarning, titleOf } from './copy';
 import { typeOf } from './type';
@@ -18,7 +19,7 @@ const loaded = async (src: string): Promise<HTMLImageElement> => {
 };
 
 /** The whole trip as one picture, for people to send. The estimates' small print goes with it. */
-export async function posterOf(plan: Plan, facts: { people: number; money: (usd: number) => string; link: string }): Promise<Blob> {
+export async function posterOf(plan: Plan, facts: { people: number; money: (usd: number) => string; link: string; warned: string[]; checked: string }): Promise<Blob> {
   const { money } = facts;
   const type = typeOf(document.querySelector('.tour')!);
   const relief = await loaded('/tour/relief.webp');
@@ -85,11 +86,11 @@ export async function posterOf(plan: Plan, facts: { people: number; money: (usd:
     ctx.fill(area);
   });
   ctx.restore();
-  put(`About ${money(plan.total.point)} for ${plural(facts.people, 'traveller')}`, M, 1574, `600 36px ${type.serif}`);
-  put(`Could run from ${money(plan.total.min)} to ${money(plan.total.max)}`, W - M, 1574, `400 23px ${type.sans}`, SOFT, 'right');
+  put(`${rangeText(plan.total, money)} for ${plural(facts.people, 'traveller')}`, M, 1574, `600 36px ${type.serif}`);
   const weak = plan.stops.filter(priceWarning).map((s) => s.city.name);
   put('Estimates, not quotes. No timetable, operator or live fare was checked, and a direct service may not exist.', M, 1614, `400 19px ${type.sans}`, SOFT, 'left', W - 2 * M);
-  put(`${weak.length ? `Rougher costs, no full local prices: ${weak.join(', ')}. ` : ''}${facts.link}`, M, 1642, `400 19px ${type.sans}`, SOFT, 'left', W - 2 * M);
+  put(facts.warned.length ? `The UK government advises against some or all travel to ${facts.warned.join(', ')} (${facts.checked}).` : facts.checked && `No UK government travel warning for these countries as of ${facts.checked}. Check again before you go.`, M, 1666, `400 19px ${type.sans}`, SOFT, 'left', W - 2 * M);
+  put(`${weak.length ? `Rougher costs: ${weak.join(', ')}. ` : ''}${facts.link}`, M, 1642, `400 19px ${type.sans}`, SOFT, 'left', W - 2 * M);
   return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('No picture'))), 'image/png'));
 }
 

@@ -12,9 +12,78 @@ Each city gets a match from 0 to 1: the average of the things the traveller tick
 | Cheap days | the engine's cost per person per day |
 | New countries | each country on the route, counted once |
 
-A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus 0.2 for each new country if ticked, minus 0.03 for each hour of travel. τ is 1.6, 2.6 or 4.5 for a quick, steady or slow pace, with at least 1, 2 or 3 nights a stop. A fixed stay or a hand-made order may shorten the others below that. Stops are at least 90 km apart. The total must fit the budget and the days.
+The match is then weighed by how well known the place is, on a scale we call renown. Half is Natural Earth's map rank, from 0 (London) to 10 (a town only a local map names): `(9 − rank) / 7`, at most 1. Half is the number of cultural UNESCO World Heritage sites that are the city's own: 0.7 for one, 0.9 for two, 1 for three or more. An unknown city keeps 5% of its match. Renown is not a rating: it says a place is famous, not that a visit is good. The best city then counts as 1.
+
+A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus up to 0.2 for each new country if ticked, and loses:
+
+- 0.02 for each hour of travel and 0.05 for each move
+- 0.1 for each hour of a journey past 4 hours, and 0.25 more once it passes 6.5, because the day is gone
+- 0.0005 for each kilometre of backtracking
+- 0.5 for each night in one city past 4, 5 or 8 (quick, steady, slow)
+
+A flight under 400 km is never offered where a ground route exists. τ is 1.6, 2.6 or 4.5 for a quick, steady or slow pace, with at least 1, 2 or 3 nights a stop. A fixed stay or a hand-made order may shorten the others below that. Stops are at least 90 km apart. The total must fit the budget and the days.
 
 These weights are judgement, not data. They live in `web/src/lib/tour/objective.ts`.
+
+## Trips people would take
+
+The first planner's default trip was Barcelona, Marseille, Genoa, Antwerp, Kiel, Copenhagen: a fine score and a strange holiday. We wrote down what makes a route feel natural and turned it into five checks (`web/src/lib/tour/natural.ts`):
+
+| Check | Passes when |
+|---|---|
+| No wasteful hops | no journey over 6.5 hours, at most 2 hours in transit per night (3 if quick), no flight under 400 km |
+| Little backtracking | the way round is at most 1.1 times the shortest loop through the same cities |
+| A region or a line | all stops within 900 km, or the route at most 1.6 times its end-to-end distance |
+| Known places | at least 60% of nights in well-known cities and at most one obscure stop (50% and two if "Smaller cities" is ticked) |
+| Moves on | no stay over 4, 5 or 8 nights (quick, steady, slow) |
+
+`npm run audit:tour` runs them over 36 varied requests; `-- held-out` runs 36 more that were not looked at until the weights were final.
+
+| Pass all five | First planner | Now |
+|---|---|---|
+| Best match, the 36 used while adjusting | 3 | 32 |
+| Best match, held out (35 have a trip in budget) | 2 | 29 |
+| All three offers, the 36 used while adjusting | 16 of 108 | 88 of 108 |
+| All three offers, held out | 9 of 104 | 88 of 104 |
+
+No trip in either set went over its budget or days. The default is now Barcelona, Nice, Rome, Naples.
+
+Read those numbers with care:
+
+- The planner is rewarded for much of what the checks measure, so a high score is partly by design. The held-out set is the fairer figure.
+- The fifth check was added late, after "Athens for 13 nights" passed the first four. The first planner was marked again with it.
+- "Known places" is judged by the same renown the planner uses.
+
+### Where the World Heritage counts come from
+
+Until 31 December 2026 the counts came from an npm package whose licence was contradictory (Elastic License 2.0 in one file, ISC in another). They were removed, trips got worse, and they are now counted afresh from Wikidata, which is CC0. Nothing from the package is used.
+
+`npm run fetch:heritage` asks Wikidata and writes `web/scripts/heritage-sites.json`: 493 cultural sites with the date, the licence and the exact query. `npm run build:renown` turns it into a count per city. The rules are in `web/scripts/heritage.ts`:
+
+- **One site, one count.** UNESCO's number identifies a site. "616" and "616bis" are the same one, however many items and rows it has.
+- **Cultural only.** At least one of criteria (i) to (vi). Wikidata's items for the criteria are not numbered in order, so each was looked up.
+- **Parts do not count.** Dozens of Belgian and French towns share one listing for belfries, and a share does not make a town known. Parts stand in only when the site has no point of its own and they all lie within 25 km, as in Mostar.
+- **Own country only.** A site across a border does not count for the city next to it. A site in several countries counts only for a city it names. The Vatican counts as Rome's.
+- **Far points.** A site within 12 km counts, and up to 60 km if it names the city, such as Potsdam and Berlin's palaces. Wikidata has two points for Prague, one 14 km out; the nearest is used.
+- **Struck off.** Dresden and Liverpool lost their listing and do not count. An end date on a site's *number* only means that a newer number replaced it, as for Cologne.
+- **The Netherlands** has no country code on its Wikidata item, so it is added by hand. Without that, Amsterdam has none.
+
+97 of the 392 cities have at least one. All weights are the ones used with the first counts; nothing was tuned again.
+
+| Pass all five | First counts | Without | Wikidata |
+|---|---|---|---|
+| First, second, third offer: the 36 used while adjusting | 32, 33, 22 | 30, 32, 24 | 32, 33, 23 |
+| First, second, third offer: held out (35, 35, 34) | 29, 31, 28 | 24, 28, 23 | 29, 31, 28 |
+
+"Without" and "Wikidata" are marked on the scale with Wikidata's counts. "First counts" was marked on its own, nearly the same scale, so compare it loosely. "Without" passed 34 of 36 on its own scale, which knew only map rank: a kinder exam, not better trips.
+
+The head start for a changed trip is back at 0.35. Skipping one city of the 36 first trips replaced all the others in 4 of 145 cases, against 5 of 143 without the counts.
+
+What remains weak: Wikidata is edited by volunteers and we checked the result for well-known cities, not all 493 sites. Paris has one site and so has Nîmes. Dublin, Munich and Copenhagen have none within 12 km.
+
+### Two offers when the third is weak
+
+The third trip must avoid every city in the first two, so it is often the poorest. When it fails any of the five checks, the page says there are only two. That happens for 13 of the 36 requests, and 6 of the 34 held-out ones with a third trip. A link to a third trip still opens it.
 
 ## How it searches
 
@@ -24,12 +93,23 @@ The search is fast, not a proof. Results from `npm run bench:tour`:
 
 | Compared with | Cases | Best found | Mean loss | Worst loss |
 |---|---|---|---|---|
-| Brute force, small cases (seeds 1, 2) | 585 | 573 (98%) | 0.1% | 25% |
-| A much wider search, all cities (seeds 1 to 3) | 118 | 95 (81%) | 1.0% | 31% |
+| Brute force, small cases (seeds 1, 2) | 600 | 599 (99.8%) | 0.03% | 19% |
+| A much wider search, all cities (seeds 1 to 3) | 120 | 113 (94%) | 0.2% | 13% |
 
-In 98 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed. The 31% loss was a trip where "Big cities" and "The north" were ticked: it went to Finland instead of staying around Germany and Poland.
+The loss is a share of the best score, or of 0.1 when that is smaller, so a poor trip can lose more than 100%. Two faults caused the worst losses. On a tight budget the labels kept per city were the dear ones, and the affordable trip was dropped (108%). And a partial trip was dropped for a better one at the same city and night, even when that one had already used up a city the first still needed (121%, the same with the search as it was before the first fix). When the best trip scores below 0.4 the search now runs again, wider, and drops a partial trip only for one that has been nowhere extra. Good trips score 1 or more and are not slowed. On trips of more than 14 nights with flights only two labels are kept to save time, and an earlier version lost 70% on one of them; eight labels roughly halved the average loss there but more than doubled the search time. In 100 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
 
-One full-size search typically takes about 30 ms, and took 0.5 s at worst. A page load needs up to three plus the bends. In headless Chromium the default three trips took about 0.25 s in the worker. 31 days at a quick pace with flights allowed took about 1.2 s, which misses the one-second target.
+One full-size search typically takes about 50 to 80 ms, and took 1.3 s at worst with other work running beside it.
+
+The page does not wait for all three trips. The worker sends the chosen one as soon as it has it, then the others, and drops the rest if a newer request comes in. Until then the page says which step it is on. The search also skips moves that cannot win before trying them (checked to give the same trips on 72 requests, with changes made to each), and moving the budget reuses the table of journeys. With the whole browser on one shared core, about a quarter of its speed:
+
+| Two runs each | Before | Now |
+|---|---|---|
+| Default trip: planning until it shows | 1.4 to 1.7 s | 0.9 s |
+| Default trip: from opening the page | 2.6 to 3.0 s | 2.7 s |
+| 31 days with flights: planning until it shows | 4.3 to 5.0 s | 2.6 s |
+| 31 days with flights: from opening the page | 5.7 to 6.3 s | 4.2 to 4.4 s |
+
+On the default trip most of the wait is now loading the page and the city data. All three offers of the 31-day trip take longer than before in this test (8.8 s against about 6), because the map is already moving on the same core.
 
 ## How close the ground times are
 
@@ -77,3 +157,24 @@ Routes, quoted times and links are in `web/scripts/journey-times.json`.
 1. The rough version overflowed on phones, drew stiff straight routes and had no character. Fixed with a new layout, overland paths and its own typeface.
 2. The map and the money could not be seen together, the sentence explaining a change appeared off screen, and the animation told no story. Fixed with one panel for map and days, a message that follows you, and a day and spend counter that moves with the route.
 3. Long trips broke the layout and printed on two pages, city names collided, and the counter covered the starting city. All fixed.
+
+## The look
+
+Ranked by how much each kept the pages from feeling finished, from screenshots at 390 and 1440 pixels:
+
+1. The map was flat and pale, with 392 equal dots and white boxes over the names.
+2. Three pages, three styles: black and grey, plain blue, and teal.
+3. The day strip was a bar chart in loud colours, unrelated to the map.
+4. A new plan replaced everything at once.
+5. Panels, borders and shadows around every group of controls.
+6. Paper was the screen squeezed onto A4, and there was nothing to send but a link.
+
+What replaced them:
+
+- **Relief maps of our own.** `npm run build:relief` paints Europe and the world from open height data: light from the north-west, sea depth, rivers, and excluded countries in quiet grey. They are committed WebP files, smaller ones for phones. `lib/tour/draw.ts` draws the route on top, for the screen, the printed sheet and the shared picture alike.
+- **A camera.** On first load the journey is drawn city by city and the view follows (`lib/tour/stage.ts`). A tap on the map skips it. A re-plan keeps the shared start, fades the old end and draws the new one.
+- **The stage profile.** Each day is a step as high as its cost (`lib/tour/profile.ts`). The flat part is the day's figure; only the slopes between days are decoration. It reshapes when the plan changes, and rows in the list slide to their new places.
+- **One language.** Inks, type (Source Serif 4 for titles, places and money; Geist for controls), slider and header live in `globals.css` and are shared by all three pages.
+- **Something to send.** "Picture" makes a PNG in the browser. "Print" gives a sheet of its own. Both carry the range and the warning that these are estimates.
+
+With reduced motion the finished route appears at once and nothing slides.

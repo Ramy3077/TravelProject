@@ -6,6 +6,7 @@ import type { DataContext } from '@/lib/engine/types';
 
 import { leastNights, optimise, type Route, type Rules } from './optimise';
 import { flightHop } from './ground';
+import { hopToll } from './objective';
 import { TOUR_GEO, homeHop, isHome, originNode, pairIndex, stayCost, stopHop, type Problem } from './problem';
 import type { Bends, DayCost, Leg, Outcome, Pace, Plan, Stop, TourSettings } from './types';
 
@@ -38,20 +39,22 @@ function bentProblem(p: Problem, insisted: readonly number[], among: readonly nu
   const n = p.cities.length;
   const hopCost = insisted.length ? p.hopCost.slice() : p.hopCost;
   const hopHours = insisted.length ? p.hopHours.slice() : p.hopHours;
+  const tolls = insisted.length ? p.hopToll.slice() : p.hopToll;
   for (const i of insisted) {
     for (const j of among) {
       if (i === j || hopCost[i * n + j] < Infinity) continue;
       const hop = flyBetween(p, i, j);
       hopCost[i * n + j] = hopCost[j * n + i] = hop.cost.point;
       hopHours[i * n + j] = hopHours[j * n + i] = hop.hours;
+      tolls[i * n + j] = tolls[j * n + i] = hopToll(hop.hours);
     }
   }
   const match = p.match.slice();
   for (const i of original) match[i] += HEAD_START;
-  return { ...p, hopCost, hopHours, match };
+  return { ...p, hopCost, hopHours, hopToll: tolls, match };
 }
 /** On the 0 to 1 match scale. Large enough to hold a trip together, small enough to let a poor fit go. */
-const HEAD_START = 0.35;
+export const HEAD_START = 0.35;
 const FEW_NEIGHBOURS = 12;
 
 export function toPlan(p: Problem, route: Route, ctx: DataContext): Plan {

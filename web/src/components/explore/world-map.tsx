@@ -172,7 +172,7 @@ export function WorldMap({ scene, initialView, onView, onSelect, onOpen, childre
         onPointerCancel={onPointerUp}
         onPointerLeave={() => rendererRef.current?.setHover(-1)}
         style={{ touchAction: grabsTouch ? 'none' : 'pan-y' }}
-        className="absolute inset-0 overflow-hidden rounded-xl select-none outline-none focus-visible:ring-3 focus-visible:ring-blue-600"
+        className="absolute inset-0 overflow-hidden rounded-lg select-none outline-none focus-visible:ring-3 focus-visible:ring-[var(--route)] focus-visible:ring-inset"
       >
         <canvas ref={landRef} aria-hidden="true" className="absolute inset-0 size-full" />
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />

@@ -45,13 +45,13 @@ export const ResultList = memo(function ResultList({
                   type="button"
                   aria-pressed={i === selected}
                   onClick={() => onSelect(i === selected ? -1 : i)}
-                  className="flex-1 min-w-0 flex items-center gap-3 pl-4 py-2.5 text-left font-normal hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
+                  className="flex-1 min-w-0 flex items-center gap-3 pl-4 py-2.5 text-left font-normal hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sea)]"
                 >
                   <span className="w-7 text-xs text-muted-foreground tabular-nums text-right" aria-hidden="true">{rank + 1}</span>
                   <Mark code={codes[i]} basis={estimates.basis[i]} />
                   <span className="flex-1 min-w-0">
                     <span className="block truncate">
-                      <span className="font-medium">{city.name}</span>{' '}
+                      <span className="display text-lg tracking-normal">{city.name}</span>{' '}
                       <span className="text-sm text-muted-foreground">{city.country}</span>
                     </span>
                     <span className="block text-xs text-muted-foreground truncate">
@@ -60,7 +60,7 @@ export const ResultList = memo(function ResultList({
                     </span>
                   </span>
                   <span className="text-right tabular-nums shrink-0">
-                    <span className="block font-medium">
+                    <span className="display block text-lg leading-6">
                       {basis === 'city' ? '' : '~'}{formatUsd(estimates.point[i], currency)}
                     </span>
                     <span className="block text-xs text-muted-foreground">{pct > 999 ? '999+' : pct}% of budget</span>
@@ -70,7 +70,7 @@ export const ResultList = memo(function ResultList({
                   href={hrefFor(city.id)}
                   prefetch={false}
                   aria-label={`Full trip verdict for ${city.name}, ${city.country}`}
-                  className="w-11 grid place-items-center text-muted-foreground hover:text-foreground hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
+                  className="w-11 grid place-items-center text-muted-foreground hover:text-foreground hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sea)]"
                 >
                   <ChevronRight className="size-5" />
                 </Link>

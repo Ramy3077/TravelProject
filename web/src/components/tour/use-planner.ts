@@ -5,9 +5,23 @@ import type { Candidate, TourAnswer, TourRequest } from '@/lib/tour/planner';
 import type { WorkerMessage, WorkerRequest } from '@/lib/tour/worker';
 
 export interface Answered {
+  id: number;
   request: TourRequest;
   answer: TourAnswer;
   ms: number;
+}
+
+const OFFERS = 3;
+
+/**
+ * Adds what the worker just sent to what is on screen. The chosen trip comes
+ * first; until the other offers follow, the earlier ones stay, so nothing blinks.
+ */
+export function merge(before: Answered | null, now: Answered): Answered {
+  if (before?.id === now.id) return { ...now, answer: { ...now.answer, active: before.answer.active } }; // same trip: keep the object, so nothing redraws
+  const { offers } = now.answer;
+  if (!before || offers.length >= OFFERS) return now;
+  return { ...now, answer: { ...now.answer, offers: [...offers, ...before.answer.offers.slice(offers.length)], weakThird: before.answer.weakThird } };
 }
 
 /**
@@ -20,12 +34,13 @@ export function usePlanner(request: TourRequest) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const worker = useRef<Worker | null>(null);
-  const running = useRef<{ id: number; request: TourRequest } | null>(null);
+  const running = useRef<{ id: number; request: TourRequest; early?: boolean } | null>(null);
   const waiting = useRef<TourRequest | null>(null);
   const nextId = useRef(0);
 
   const send = useCallback((r: TourRequest) => {
-    if (!worker.current || running.current) {
+    // Once the chosen trip is out, a newer request may cut in.
+    if (!worker.current || (running.current && !running.current.early)) {
       waiting.current = r;
       return;
     }
@@ -51,8 +66,10 @@ export function usePlanner(request: TourRequest) {
         setFailed(true);
       } else if (running.current?.id === m.id) {
         performance.measure('tour:plan', { start: performance.now() - m.ms, duration: m.ms });
-        setAnswered({ request: running.current.request, answer: m.answer, ms: m.ms });
-        running.current = null;
+        const now: Answered = { id: m.id, request: running.current.request, answer: m.answer, ms: m.ms };
+        setAnswered((before) => merge(before, now));
+        if (m.answer.offers.length < OFFERS) running.current.early = true;
+        else running.current = null;
         const next = waiting.current;
         waiting.current = null;
         if (next) send(next);

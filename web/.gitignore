@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Figma design
 Trip Cost Estimator UI
+
+# terrain tiles downloaded by build:relief
+/.cache/

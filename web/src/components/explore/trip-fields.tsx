@@ -54,13 +54,13 @@ export function TripFields({ trip, origin, onChange }: {
   const [open, setOpen] = useState(false);
   const nights = nightsBetween(trip.start, trip.end);
   return (
-    <section aria-label="Your trip" className="bg-card border border-border rounded-xl shadow-sm">
+    <section aria-label="Your trip" className="border-b border-border lg:border-0">
       <button
         type="button"
         aria-expanded={open}
         aria-controls="trip-fields"
         onClick={() => setOpen((o) => !o)}
-        className="lg:hidden w-full flex items-center gap-3 p-4 text-left"
+        className="lg:hidden w-full flex items-center gap-3 pb-3 text-left"
       >
         <span className="flex-1 min-w-0">
           <span className="block font-medium truncate">From {origin?.name ?? '…'}</span>
@@ -74,7 +74,7 @@ export function TripFields({ trip, origin, onChange }: {
       </button>
       <div
         id="trip-fields"
-        className={`${open ? 'grid' : 'hidden'} lg:grid grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_0.8fr_1.6fr] gap-4 p-4 pt-0 lg:pt-4`}
+        className={`${open ? 'grid' : 'hidden'} lg:grid grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_0.8fr_1.6fr] gap-4 pb-4 lg:pb-0`}
       >
         <div className="col-span-2 lg:col-span-1">
           <CityAutocomplete
@@ -105,11 +105,11 @@ export function TripFields({ trip, origin, onChange }: {
         </div>
         <fieldset className="space-y-2 col-span-2 lg:col-span-1">
           <legend className="font-medium">Travel style</legend>
-          <div className="grid grid-cols-3 gap-1 h-12 p-1 bg-input-background border border-border rounded-lg">
+          <div className="grid grid-cols-3 gap-1 h-12 p-1 bg-muted rounded-lg">
             {STYLES.map(([value, name]) => (
               <label
                 key={value}
-                className="grid place-items-center rounded-md text-sm cursor-pointer has-checked:bg-card has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-blue-600"
+                className="grid place-items-center rounded-md text-sm cursor-pointer has-checked:bg-card has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-[var(--sea)]"
               >
                 <input type="radio" name="style" className="sr-only" checked={trip.style === value} onChange={() => onChange({ style: value })} />
                 {name}

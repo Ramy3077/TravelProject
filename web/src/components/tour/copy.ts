@@ -1,13 +1,14 @@
 import { haversineKm } from '@/lib/engine/distance';
+import { LINE_NAMES } from '@/lib/verdictStyle';
 import type { Care, Leg, Plan, Stop } from '@/lib/tour/types';
 
 export const MODE_LABEL = { train: 'Train', coach: 'Coach', flight: 'Flight' } as const;
 
 export const SERIES = [
-  { key: 'travel', label: 'Travel', colour: 'var(--c-travel)' },
-  { key: 'bed', label: 'Beds', colour: 'var(--c-bed)' },
-  { key: 'food', label: 'Food', colour: 'var(--c-food)' },
-  { key: 'around', label: 'Getting around', colour: 'var(--c-around)' },
+  { key: 'travel', label: 'Travel', colour: '#d63f23' },
+  { key: 'bed', label: 'Beds', colour: '#2f6277' },
+  { key: 'food', label: 'Food', colour: '#dba53f' },
+  { key: 'around', label: 'Getting around', colour: '#8fb3a4' },
 ] as const;
 
 export const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -76,3 +77,22 @@ export function character(plan: Plan, money: (usd: number) => string): string {
   return `${loop ? 'A loop' : `Heading ${way}`} by ${how}, about ${hours} hours in all${sea ? `, ${sea}` : ''}.${spread}`;
 }
 
+
+export const placeCount = (plan: Plan): string =>
+  `${plan.stops.length} ${plan.stops.length === 1 ? 'city' : 'cities'}, ${plan.countries.length} ${plan.countries.length === 1 ? 'country' : 'countries'}`;
+
+export const titleOf = (plan: Plan): string => {
+  const names = plan.stops.map((s) => s.city.name);
+  return names.length > 1 ? `${names[0]} to ${names[names.length - 1]}` : `${plural(plan.stops[0].nights, 'night')} in ${names[0]}`;
+};
+
+/** Stops whose costs lean on something wider than the city's own prices, in words for the reader. */
+export function priceWarning(stop: Stop): string | null {
+  const { country, coverage, guessed } = stop.city;
+  if (coverage === 'country-fallback' && guessed.length === 0) return `No prices of its own: uses the average for ${country}.`;
+  if (coverage === 'global-fallback') return 'No local prices at all: uses a world average, so treat the cost as a guess.';
+  if (guessed.length > 0) return `${coverage === 'country-fallback' ? `No prices of its own: uses the average for ${country}. ` : ''}No local price for ${guessed.map((l) => LINE_NAMES[l]).join(' or ')}: uses a world average, so treat it as a guess.`;
+  return null;
+}
+
+export const SMALL_PRINT = 'Every figure is a model estimate, not a quote. No timetable, operator or live fare was checked, and a direct service may not exist. Check before you book.';

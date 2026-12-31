@@ -19,12 +19,19 @@ const planner = (async () => {
 })();
 planner.catch(() => post({ type: 'failed' }));
 
+let newest = 0;
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
+  const { id, request } = e.data;
+  newest = id;
   try {
     const p = await planner;
     const t = performance.now();
-    const answer = p.answer(e.data.request);
-    post({ type: 'answer', id: e.data.id, answer, ms: performance.now() - t });
+    for (const answer of p.steps(request)) {
+      post({ type: 'answer', id, answer, ms: performance.now() - t });
+      // Let a newer request in: the trip on screen is out, the other offers can wait.
+      await new Promise((r) => setTimeout(r));
+      if (newest !== id) return;
+    }
   } catch {
     post({ type: 'failed' });
   }

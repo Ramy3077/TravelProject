@@ -8,8 +8,9 @@ import { seasonality } from '@/lib/engine/seasonality';
 import { TIERS } from '@/lib/engine/tiers';
 import type { CityRecord, CostRange, DataContext, LivingCostLine, Tier } from '@/lib/engine/types';
 import tourJson from '@/lib/data/generated/tour.json';
-import { bestHop, type Hop } from './ground';
-import { MIN_APART_KM, matchOf } from './objective';
+import { GROUND_REACH_KM, bestHop, type Hop } from './ground';
+import { COUNTRY_BONUS, MIN_APART_KM, hopToll, matchOf, weigh } from './objective';
+import { renownOf } from './renown';
 import type { TourCity, TourSettings } from './types';
 
 // Turns the traveller's settings into plain cost and time tables, all priced by
@@ -50,12 +51,16 @@ export interface Problem {
   /** Cost and hours from i to j: [i * size + j]. Infinity when there is no way. */
   hopCost: Float64Array;
   hopHours: Float64Array;
+  /** The score that journey takes off. */
+  hopToll: Float64Array;
+  /** Straight-line km between any two. */
+  apart: Float32Array;
   /** 1 when the two are too close together to both be stops. */
   tooClose: Uint8Array;
   /** Country of each city, as a small number. */
   country: Uint8Array;
-  /** The same numbering for home, or -1 outside the candidate countries. */
-  homeCountry: number;
+  /** What arriving earns when its country is new to the trip. Zero at home, or when nobody asked. */
+  arrival: Float64Array;
   /** Between home and city i. Out and home cost the same. */
   homeCost: Float64Array;
   homeHours: Float64Array;
@@ -126,10 +131,13 @@ export function homeHop(p: Pick<Problem, 'settings' | 'origin' | 'cities'>, i: n
 
 export function stopHop(p: Pick<Problem, 'settings' | 'cities'>, i: number, j: number, geo = TOUR_GEO): Hop | null {
   const s = p.settings;
+  // Most pairs are too far apart to bother with, and there are 77,000 of them.
+  const over = overlandKm(geo, i, j);
+  if (!s.fly && (over === 0 || over > GROUND_REACH_KM)) return null;
   const [a, b] = [p.cities[i], p.cities[j]];
   return bestHop({
     distanceKm: haversineKm(a.lat, a.lon, b.lat, b.lon),
-    overlandKm: overlandKm(geo, i, j),
+    overlandKm: over,
     travellers: s.travellers,
     tier: s.tier,
     season: seasonality(monthOf(s.start), b.lat).multiplier,
@@ -181,6 +189,8 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
   const partial = { settings, origin, cities };
   const hopCost = new Float64Array(n * n).fill(Infinity);
   const hopHours = new Float64Array(n * n).fill(Infinity);
+  const tolls = new Float64Array(n * n).fill(Infinity);
+  const apart = new Float32Array(n * n);
   const tooClose = new Uint8Array(n * n);
   const homeCost = new Float64Array(n);
   const homeHours = new Float64Array(n);
@@ -189,13 +199,18 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
     homeCost[i] = h.cost.point;
     homeHours[i] = h.hours;
     for (let j = i + 1; j < n; j++) {
-      if (haversineKm(cities[i].lat, cities[i].lon, cities[j].lat, cities[j].lon) < MIN_APART_KM) tooClose[i * n + j] = tooClose[j * n + i] = 1;
+      apart[i * n + j] = apart[j * n + i] = haversineKm(cities[i].lat, cities[i].lon, cities[j].lat, cities[j].lon);
+      if (apart[i * n + j] < MIN_APART_KM) tooClose[i * n + j] = tooClose[j * n + i] = 1;
       const hop = stopHop(partial, i, j, geo);
       if (!hop) continue;
       hopCost[i * n + j] = hopCost[j * n + i] = hop.cost.point;
       hopHours[i * n + j] = hopHours[j * n + i] = hop.hours;
+      tolls[i * n + j] = tolls[j * n + i] = hopToll(hop.hours);
     }
   }
+  // Against the best on offer, so a match means the same whatever was ticked.
+  const match = cities.map((c, i) => matchOf(settings.cares, { population: c.population, coastKm: c.coastKm, lat: c.lat, costRank: rank[i], renown: renownOf(i) }));
+  const top = Math.max(...match.filter((_, i) => cities[i].coverage !== 'global-fallback' && !isHome(origin, cities[i])));
   const codes = [...new Set(cities.map((c) => c.iso2))];
   return {
     settings,
@@ -203,14 +218,16 @@ export function buildProblem(settings: TourSettings, ctx: DataContext, geo: Tour
     nights,
     cities,
     indexOf: new Map(cities.map((c, i) => [c.id, i])),
-    match: Float64Array.from(cities, (c, i) => matchOf(settings.cares, { population: c.population, coastKm: c.coastKm, lat: c.lat, costRank: rank[i] })),
+    match: Float64Array.from(match, (m) => Math.min(1, m / top)),
     stay,
     stayLast,
     hopCost,
     hopHours,
+    hopToll: tolls,
+    apart,
     tooClose,
     country: Uint8Array.from(cities, (c) => codes.indexOf(c.iso2)),
-    homeCountry: codes.indexOf(origin.iso2),
+    arrival: Float64Array.from(cities, (c, i) => (settings.cares.includes('borders') && c.iso2 !== origin.iso2 ? COUNTRY_BONUS * weigh(renownOf(i)) : 0)),
     homeCost,
     homeHours,
   };

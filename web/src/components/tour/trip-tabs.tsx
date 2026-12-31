@@ -19,8 +19,9 @@ function Sketch({ plan }: { plan: Plan }) {
   );
 }
 
-export function TripTabs({ offers, variant, pace, bent, onPick, money }: {
+export function TripTabs({ offers, weakThird, variant, pace, bent, onPick, money }: {
   offers: Outcome[];
+  weakThird: boolean;
   variant: Variant;
   pace: Pace;
   bent: boolean;
@@ -29,10 +30,14 @@ export function TripTabs({ offers, variant, pace, bent, onPick, money }: {
 }) {
   return (
     <fieldset className="t-tabs">
-      <legend>Three different trips</legend>
+      <legend>{weakThird && variant !== 2 ? 'Two' : 'Three'} different trips</legend>
       <div>
         {VARIANTS.map((v, i) => {
           const o = offers[i];
+          // A weak third trip is not suggested, unless a link or a change of budget already has it open.
+          if (i === 2 && weakThird && variant !== 2) {
+            return <p key={v.name} className="t-tab t-only-two"><small>Only two today. A third trip would mean long hops or places few would choose.</small></p>;
+          }
           return (
             <label key={v.name} className={o && !o.ok ? 'none' : undefined}>
               <input type="radio" name="trip" checked={variant === i} disabled={!o?.ok && variant !== i} onChange={() => onPick(i as Variant)} />
@@ -40,7 +45,7 @@ export function TripTabs({ offers, variant, pace, bent, onPick, money }: {
                 {o?.ok ? <Sketch plan={o.plan} /> : <svg viewBox="0 0 48 48" aria-hidden />}
                 <span>
                   <b><span>{variantName(i as Variant, pace)}</span>{o?.ok && <em>{money(o.plan.total.point)}</em>}</b>
-                  <small>{o?.ok ? `${bent && variant === i ? 'First offered as ' : ''}${o.plan.stops.map((s) => s.city.name).join(', ')}` : o ? 'Nothing else fits this budget' : v.what}</small>
+                  <small>{o?.ok ? `${bent && variant === i ? 'First offered as ' : ''}${o.plan.stops.map((s) => s.city.name).join(', ')}` : o ? 'Nothing else fits this budget' : i > 0 && offers.length ? 'Looking for this one…' : v.what}</small>
                 </span>
               </span>
             </label>

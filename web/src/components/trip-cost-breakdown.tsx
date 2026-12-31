@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plane, Hotel, Utensils, Bus, Info } from 'lucide-react';
+import { Plane, Hotel, Utensils, Bus } from 'lucide-react';
 import type { EstimateResult } from '@/lib/api/tripApi';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
 import { CONFIDENCE_STYLE, livingCostNote } from '@/lib/verdictStyle';
@@ -20,51 +20,41 @@ export function TripCostBreakdown({ estimate, destination, currency }: {
   const { breakdown, factors, metadata, nights, days } = estimate;
 
   const sections = [
-    { icon: Plane, label: 'Transport', cost: breakdown.transport, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { icon: Hotel, label: 'Accommodation', cost: breakdown.accommodation, color: 'text-purple-600', bg: 'bg-purple-50' },
-    { icon: Utensils, label: 'Food & Dining', cost: breakdown.food, color: 'text-orange-600', bg: 'bg-orange-50' },
-    { icon: Bus, label: 'Getting around', cost: breakdown.localTransport, color: 'text-teal-600', bg: 'bg-teal-50' },
+    { icon: Plane, label: 'Transport', cost: breakdown.transport, colour: '#d63f23' },
+    { icon: Hotel, label: 'Accommodation', cost: breakdown.accommodation, colour: '#2f6277' },
+    { icon: Utensils, label: 'Food & dining', cost: breakdown.food, colour: '#dba53f' },
+    { icon: Bus, label: 'Getting around', cost: breakdown.localTransport, colour: '#8fb3a4' },
   ];
+  const most = Math.max(...sections.map((s) => s.cost.point));
 
   const season = factors.seasonality;
   const seasonNote = `${MONTHS[season.month - 1]} is ${season.label} season`;
 
   return (
-    <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-5">
-      <div className="flex items-center justify-between">
-        <h3 className="text-foreground flex items-center gap-2">
-          <Info className="size-4 text-muted-foreground" />
-          Cost breakdown
-        </h3>
-        <span className="text-xs text-muted-foreground">
-          {nights} {nights === 1 ? 'night' : 'nights'} · {days} days
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h3 className="display text-2xl!">Where it goes</h3>
+        <span className="text-sm text-muted-foreground">
+          {nights} {nights === 1 ? 'night' : 'nights'}, {days} days
         </span>
       </div>
 
-      <div className="space-y-3">
-        {sections.map((section) => {
-          const Icon = section.icon;
-          const conf = CONFIDENCE_STYLE[section.cost.confidence];
+      <ul>
+        {sections.map(({ icon: Icon, label, cost, colour }) => {
+          const conf = CONFIDENCE_STYLE[cost.confidence];
           return (
-            <div key={section.label} className="flex items-center gap-4 p-4 bg-accent/50 rounded-lg border border-border">
-              <div className={`p-3 ${section.bg} rounded-lg`}>
-                <Icon className={`size-6 ${section.color}`} />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-foreground font-medium">{section.label}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded border ${conf.color}`}>{conf.label}</span>
-                </div>
-                <div className="flex items-baseline gap-2 text-muted-foreground">
-                  <span>{fmt(section.cost.min)}</span>
-                  <span>–</span>
-                  <span>{fmt(section.cost.max)}</span>
-                </div>
-              </div>
-            </div>
+            <li key={label} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3 border-t border-border">
+              <Icon className="size-5 text-muted-foreground" aria-hidden />
+              <span className="font-medium">
+                {label} <span className={`ml-1 text-xs font-normal px-1.5 py-0.5 rounded border whitespace-nowrap ${conf.color}`}>{conf.label}<span> confidence</span></span>
+              </span>
+              <span className="display text-xl tabular-nums text-right">{fmt(cost.point)}</span>
+              <span className="col-start-2 h-1.5 rounded-full transition-all duration-700" style={{ width: `${(100 * cost.point) / most}%`, background: colour }} aria-hidden />
+              <span className="text-sm text-muted-foreground tabular-nums text-right">{fmt(cost.min)} to {fmt(cost.max)}</span>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
       <div className="pt-4 border-t border-border space-y-1.5 text-xs text-muted-foreground">
         <p>{livingCostNote(destination, factors)}</p>
@@ -74,11 +64,11 @@ export function TripCostBreakdown({ estimate, destination, currency }: {
         <p>
           {metadata.dataSource}. Estimates only. Actual prices vary with availability, season, and how you book.
         </p>
-        <p className="text-muted-foreground/70">
+        <p className="">
           Data: SimpleMaps WorldCities · OurAirports · Numbeo-derived cost of living ({metadata.dataVintage}) ·
           World Bank CPI.
         </p>
       </div>
-    </div>
+    </section>
   );
 }

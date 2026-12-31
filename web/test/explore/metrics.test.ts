@@ -90,6 +90,14 @@ describe('brushing', () => {
     expect(kept.reduce((a, b) => a + b)).toBeGreaterThan(10);
   });
 
+  it('gives the weather a bar for each degree, and clips the extremes into the last ones', () => {
+    const axis = axisFor(metric('warm'), Float64Array.from([10, 11, 12, 20, NaN]));
+    expect([axis.lo, axis.hi, axis.bins]).toEqual([10, 21, 11]);
+    expect([...binsOf(Float64Array.from([10, 11, 20, 45]), axis)]).toEqual([0, 1, 10, 10]);
+    expect(rangeBetween(axis, 1, 3)).toEqual([11, 12]);
+    expect(edgesOf(axis, [11, 12])).toEqual([1, 3]);
+  });
+
   it('leaves a chart whole under its own brush but narrows the others', () => {
     const count = (id: 'day' | 'light', ranges: Parameters<typeof failures>[3]) => {
       const axis = axisFor(metric(id), values[id]);

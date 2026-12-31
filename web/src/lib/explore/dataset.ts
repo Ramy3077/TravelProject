@@ -1,6 +1,6 @@
 import metaJson from '@/lib/data/generated/meta.json';
 import factsVersion from '@/lib/data/generated/factsVersion.json';
-import type { CityFacts } from './facts';
+import type { BakedFacts, CityFacts } from './facts';
 import type { CityRecord, CostRecord, DataContext, DatasetMeta } from '@/lib/engine/types';
 
 // The whole dataset in a compact, column-wise shape the browser can download
@@ -24,7 +24,7 @@ export interface PackedDataset {
   population: number[];
   /** 0 when the city has no cost row of its own. */
   cost: (PackedCost | 0)[];
-  facts: CityFacts;
+  facts: BakedFacts;
 }
 
 /** Raise when PackedDataset changes shape: browsers cache the download for good. */
@@ -40,7 +40,7 @@ const unpack = ([foodDaily, transitDaily, accLow, accMid]: PackedCost): CostReco
   dataQuality: null, // not used by the engine
 });
 
-export function packDataset(cities: readonly CityRecord[], ctx: DataContext, facts: CityFacts): PackedDataset {
+export function packDataset(cities: readonly CityRecord[], ctx: DataContext, facts: BakedFacts): PackedDataset {
   const countryIndex = new Map<string, number>();
   const out: PackedDataset = {
     meta: ctx.meta(), countries: [], id: [], name: [], country: [], lat: [], lon: [], population: [], cost: [], facts,
@@ -94,7 +94,7 @@ export function unpackDataset(p: PackedDataset): ExploreDataset {
   return {
     cities,
     indexById,
-    facts: p.facts,
+    facts: { ...p.facts, climate: null },
     ctx: {
       getCity: (id) => cities[indexById.get(id) ?? -1],
       getCost: (id) => costs.get(id),

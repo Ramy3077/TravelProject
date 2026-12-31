@@ -217,7 +217,7 @@
 
 /* The spreads under the map: bars grow from the floor, marks slide to the chosen city. */
 .spread-bar { transform-origin: 0 100%; transform-box: view-box; transition: transform 0.18s var(--ease); }
-[aria-label^='How the cities']:has([data-dragging]) .spread-bar { transition: none; } /* the bars keep up with the finger instead */
+[aria-label^='How the cities']:is([data-moving], :has([data-dragging])) .spread-bar { transition: none; } /* the bars keep up with the finger instead */
 .spread-mark { transition: left 0.35s var(--ease); }
 @media (prefers-reduced-motion: no-preference) {
   .rise-in { animation: rise-in 0.35s var(--ease); }

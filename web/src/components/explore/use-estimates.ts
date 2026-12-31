@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { estimateAll, type Estimates, type TripInput } from '@/lib/explore/compute';
+import { fetchClimate, joinClimate, type ClimateFile } from '@/lib/explore/climate';
 import { DATASET_URL, readPackedDataset, unpackDataset, type ExploreDataset } from '@/lib/explore/dataset';
 import type { WorkerRequest, WorkerResponse } from '@/lib/explore/worker';
 
@@ -21,6 +22,7 @@ interface Loaded {
 export function useEstimates(input: TripInput) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [computed, setComputed] = useState<Computed | null>(null);
+  const [climate, setClimate] = useState<ClimateFile | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const latestId = useRef(0);
@@ -58,6 +60,18 @@ export function useEstimates(input: TripInput) {
     };
   }, [attempt]);
 
+  // The weather comes separately and may come late or never: prices do not wait for it.
+  useEffect(() => {
+    const abort = new AbortController();
+    void fetchClimate(abort.signal).then((file) => { if (file && !abort.signal.aborted) setClimate(file); });
+    return () => abort.abort();
+  }, [attempt]);
+
+  const plain = loaded?.dataset ?? null;
+  const dataset = useMemo((): ExploreDataset | null => (plain && climate
+    ? { ...plain, facts: { ...plain.facts, climate: joinClimate(climate, plain.cities) } }
+    : plain), [plain, climate]);
+
   const { originCityId, startDate, endDate, travellers, tier } = input;
   useEffect(() => {
     if (!loaded) return;
@@ -78,5 +92,5 @@ export function useEstimates(input: TripInput) {
     setAttempt((n) => n + 1);
   }, []);
 
-  return { dataset: loaded?.dataset ?? null, computed, failed, retry };
+  return { dataset, computed, failed, retry };
 }

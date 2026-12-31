@@ -28,13 +28,18 @@ export interface Metric {
 export const METRICS: readonly Metric[] = [
   { id: 'total', label: 'Whole trip', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest trip first', ramp: 'sea', basis: 'estimate, fares modelled' },
   { id: 'day', label: 'A day there', unit: 'money', log: true, best: 'low', rankLabel: 'Cheapest days first', ramp: 'sea', basis: 'estimate per person: bed, food, getting around' },
-  { id: 'warm', label: 'Warmth', unit: 'celsius', log: false, best: 'high', rankLabel: 'Warmest first', ramp: 'glow', basis: 'average daily high that month over 30 years, for a 50 km square' },
-  { id: 'wet', label: 'Wet days', unit: 'days', log: false, best: 'low', rankLabel: 'Driest first', ramp: 'sea', basis: 'days with any rain or snow that month, 30-year average, for a 50 km square' },
+  { id: 'warm', label: 'Warmth', unit: 'celsius', log: false, best: 'high', rankLabel: 'Warmest first', ramp: 'glow', basis: 'average daily high that month over 30 years, for a square about 50 km across' },
+  { id: 'wet', label: 'Wet days', unit: 'days', log: false, best: 'low', rankLabel: 'Driest first', ramp: 'sea', basis: 'days with any rain or snow that month, 30-year average, for a square about 50 km across' },
   { id: 'light', label: 'Daylight', unit: 'hours', log: false, best: 'high', rankLabel: 'Longest days first', ramp: 'glow', basis: 'worked out from latitude and date' },
   { id: 'sites', label: 'World Heritage nearby', unit: 'count', log: false, best: 'high', rankLabel: 'Most World Heritage nearby', ramp: 'glow', basis: 'cultural sites within 50 km, Europe and its edges only' },
   { id: 'km', label: 'Distance', unit: 'km', log: true, best: 'low', rankLabel: 'Nearest first', ramp: 'sea', basis: 'straight line' },
 ];
-/** Measures we have data for. Weather is left out altogether until its data is in the repo. */
+/** "Warm and dry": T-shirt weather short of real heat, and rain on about one day in four at most. */
+export const WARM_AND_DRY = { warm: [22, 31], wet: [null, 8] } as const satisfies Ranges;
+export const isWarmAndDry = (r: Ranges): boolean =>
+  (['warm', 'wet'] as const).every((id) => r[id]?.[0] === WARM_AND_DRY[id][0] && r[id]?.[1] === WARM_AND_DRY[id][1]);
+
+/** Measures we have data for. Weather is left out altogether until its own file has arrived. */
 export const metricsOf = (facts: CityFacts): readonly Metric[] => METRICS.filter((m) => facts.climate || (m.id !== 'warm' && m.id !== 'wet'));
 export const metric = (id: MetricId): Metric => METRICS.find((m) => m.id === id)!;
 export const isMetricId = (s: string | null): s is MetricId => METRICS.some((m) => m.id === s);
@@ -45,12 +50,12 @@ export type Values = Record<MetricId, Float64Array>;
 export function metricValues(input: TripInput, est: Estimates, cities: readonly CityRecord[], facts: CityFacts): Values {
   const middle = middleOf(input.startDate, input.endDate);
   const day = dayOfYear(middle);
-  const inMonth = (months?: (number[] | null)[]) => Float64Array.from(cities, (_, i) => months?.[i]?.[monthOf(middle) - 1] ?? NaN);
+  const weather = (of: 'high' | 'wet') => Float64Array.from(cities, (_, i) => facts.climate?.at[i]?.[of][monthOf(middle) - 1] ?? NaN);
   return {
     total: est.point,
     day: est.day,
-    warm: inMonth(facts.climate?.high),
-    wet: inMonth(facts.climate?.wet),
+    warm: weather('high'),
+    wet: weather('wet'),
     light: Float64Array.from(cities, (c) => daylightHours(c.lat, day)),
     sites: Float64Array.from(facts.near, (n) => (n ? n.length : NaN)),
     km: est.distanceKm,
@@ -79,6 +84,8 @@ export function axisFor(m: Metric, values: Float64Array): Axis {
   }
   const lo = known[Math.floor(known.length * 0.002)];
   const hi = known[Math.ceil(known.length * 0.998) - 1];
+  // The weather comes in whole degrees and days. A bar for each, or some bars would hold two and others one.
+  if (m.unit === 'celsius' || m.unit === 'days') return { lo, hi: hi + 1, log: false, bins: hi + 1 - lo, whole: true };
   return { lo, hi: hi > lo ? hi : lo + 1, log: m.log, bins: BINS, whole: false };
 }
 

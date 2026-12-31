@@ -1,6 +1,7 @@
 import { addDays } from '@/lib/engine/date';
 import { convert, toUsd } from '@/lib/currency';
 import { inMonth } from './cityView';
+import { WARM_AND_DRY } from './metrics';
 import type { Filters } from './select';
 import { ALL_VERDICTS, type ExploreState } from './urlState';
 
@@ -23,7 +24,7 @@ export const QUESTIONS: readonly Question[] = [
       const start = inMonth('2000-01-12', 2, today);
       return {
         trip: { ...s.trip, start, end: addDays(start, 4), people: 1, style: 'budget', budget: convert(400, 'GBP', s.trip.cur) },
-        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: {}, sort: 'fit', onePer: true, layer: 'light',
+        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: {}, sort: 'fit', onePer: true, layer: 'warm',
       };
     },
   },
@@ -34,7 +35,7 @@ export const QUESTIONS: readonly Question[] = [
       const start = inMonth('2000-01-10', 5, today);
       return {
         trip: { ...s.trip, start, end: addDays(start, 10), people: 2 },
-        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: { warm: [22, 31], wet: [null, 8] }, sort: 'total', onePer: true, layer: 'warm',
+        filters: { ...OPEN, verdicts: WITHIN, data: 'checked' }, ranges: WARM_AND_DRY, sort: 'total', onePer: true, layer: 'warm',
       };
     },
   },

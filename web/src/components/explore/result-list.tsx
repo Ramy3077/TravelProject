@@ -59,7 +59,7 @@ export const ResultList = memo(function ResultList({
                       <span className="text-sm text-muted-foreground">{city.country}</span>
                     </span>
                     <span className="block text-xs text-muted-foreground truncate">
-                      {verdict} · {factFor(i)}
+                      {factFor(i)} · {verdict}
                       {BASIS_NOTE[basis] && ` · ${BASIS_NOTE[basis]}`}
                     </span>
                   </span>

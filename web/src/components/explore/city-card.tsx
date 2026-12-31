@@ -3,9 +3,12 @@ import Link from 'next/link';
 import { ArrowRight, Check, Plus, X } from 'lucide-react';
 import { formatUsd, type DisplayCurrency } from '@/lib/currency';
 import { caveatFor, verdictFor } from '@/lib/engine/afford';
+import { monthOf } from '@/lib/engine/date';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { CityRecord } from '@/lib/engine/types';
 import { heritageText, hoursText, MONTHS, whyThisMuch, yearOf } from '@/lib/explore/cityView';
+import { weatherText } from '@/lib/explore/climate';
+import { middleOf } from '@/lib/explore/daylight';
 import { BASES, VERDICTS, basisOf, type TripInput } from '@/lib/explore/compute';
 import type { ExploreDataset } from '@/lib/explore/dataset';
 import { CAVEAT_LABELS, CONFIDENCE_STYLE, VERDICT_LABELS, livingCostNote } from '@/lib/verdictStyle';
@@ -48,8 +51,10 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
   const end = Math.max(b.total.max, Math.min(budgetUsd, b.total.max * 2)) * 1.04;
   const at = (n: number) => `${(100 * n) / end}%`;
   const { climate } = dataset.facts;
-  const year = yearOf(input, city.id, dataset.ctx, today, climate ? { high: climate.high[index], wet: climate.wet[index] } : undefined);
+  const year = yearOf(input, city.id, dataset.ctx, today, climate?.at[index]);
   const dearest = Math.max(...year.map((m) => m.total));
+  // The weather is that of the month the middle of the trip is in, as on the map.
+  const middle = monthOf(middleOf(input.startDate, input.endDate)) - 1;
   const now = year.find((m) => m.current)!;
 
   return (
@@ -120,10 +125,19 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
         </ul>
       </section>
 
+      {climate && (
+        <section>
+          <h4 className="text-sm! font-semibold!">The weather</h4>
+          <div className="mt-1 space-y-1.5">
+            {weatherText(climate.at[index], MONTHS[middle], middle, city.name, climate.period).map((line, k) => <p key={line} className={k ? 'text-muted-foreground' : ''}>{line}</p>)}
+          </div>
+        </section>
+      )}
+
       <section>
         <h4 className="text-sm! font-semibold!">Through the year</h4>
         <p className="text-muted-foreground">
-          {MONTHS[now.month - 1]}: about {fmt(now.total)}, {hoursText(now.light)}{now.light > 0 && now.light < 24 ? ' of daylight' : ''}{now.warm !== null && `, highs near ${now.warm}°C, ${now.wet} wet days`}. Pick a month to move the trip.
+          {MONTHS[now.month - 1]}: about {fmt(now.total)}, {hoursText(now.light)}{now.light > 0 && now.light < 24 ? ' of daylight' : ''}. Pick a month to move the trip.
         </p>
         <div className="grid grid-cols-12 gap-0.5 mt-2">
           {year.map((m) => (
@@ -141,7 +155,7 @@ export function CityCard({ city, index, input, budgetUsd, currency, dataset, all
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">Bars: trip cost. Yellow lines: hours of daylight.{now.warm !== null && climate && ` Highs: ${climate.period} average for the 50 km square, so hills and coasts can differ.`}</p>
+        <p className="text-xs text-muted-foreground mt-1">Bars: trip cost. Yellow lines: hours of daylight.{now.warm !== null && ' Degrees: average daily high.'}</p>
       </section>
 
       <p>{heritageText(dataset.facts, index)}</p>

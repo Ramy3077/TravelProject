@@ -2,16 +2,17 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Dices, Search } from 'lucide-react';
+import { Dices, Search, Sun } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
 import { FX, convertBudget, toUsd, type DisplayCurrency } from '@/lib/currency';
 import type { City } from '@/lib/api/tripApi';
 import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
 import { verdictFor } from '@/lib/engine/afford';
+import { CLIMATE_URL, rowWeather } from '@/lib/explore/climate';
 import { MONTHS, inMonth, valueText } from '@/lib/explore/cityView';
 import { NO_VERDICT, VERDICTS, verdictCodes, type TripInput } from '@/lib/explore/compute';
 import {
-  METRICS, metricsOf, RAMP_STEPS, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
+  METRICS, RAMP_STEPS, WARM_AND_DRY, isWarmAndDry, metricsOf, along, axisFor, binsOf, failures, metric, metricValues, overlooked, passing, spread, valueAt, type MetricId, type Range,
 } from '@/lib/explore/metrics';
 import { QUESTIONS } from '@/lib/explore/questions';
 import { DOT_COLOURS, dotColour, type Scene } from '@/lib/explore/renderer';
@@ -190,8 +191,12 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   const fact = metric(layer && layer !== 'total' ? layer : 'day');
   const factFor = useCallback((i: number) => {
     const text = calm ? valueText(fact, calm.measured.values[fact.id][i], trip.cur) : '';
+    if (calm && layer && (layer === 'warm' || layer === 'wet')) {
+      const { warm, wet } = calm.measured.values;
+      return rowWeather(facts?.climate?.at[i] ?? null, warm[i], wet[i]);
+    }
     return `${text}${{ total: '', day: ' a day', warm: '', wet: ' wet days', light: ' of light', sites: ' heritage sites', km: '' }[fact.id]}`;
-  }, [calm, fact, trip.cur]);
+  }, [calm, fact, facts, layer, trip.cur]);
   const pickOnMap = useCallback((i: number) => { setPickedOnMap(true); pick(i); }, [pick]);
   const pickInList = useCallback((i: number) => {
     setPickedOnMap(false);
@@ -230,6 +235,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
   }, [cities, facts, picks, trip, today]);
 
   const setBudget = useCallback((budget: number) => patchTrip({ budget }), [patchTrip]);
+  const warmAndDry = isWarmAndDry(ranges);
   const changeCurrency = useCallback((cur: DisplayCurrency) => patchTrip({ cur, budget: convertBudget(trip.budget, trip.cur, cur) }), [patchTrip, trip.budget, trip.cur]);
   const tripUrl = state.city ? hrefFor(state.city) : tripBase;
   const filtered = Boolean(region || minPopulation || search) || data !== 'all' || state.onePer || Object.keys(ranges).length > 0 || filters.verdicts.includes(false);
@@ -259,19 +265,32 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] gap-4">
           <section aria-label="Map" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <label className="flex items-center gap-2 text-sm!">
-                <span className="text-muted-foreground font-normal whitespace-nowrap">Colour by</span>
-                <select className="h-11 px-2 text-sm font-medium bg-input-background border border-border rounded-lg" value={layer ?? ''} onChange={(e) => patch({ layer: (e.target.value || null) as MetricId | null })}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <label className="flex items-center gap-2 text-sm! flex-1 sm:flex-none sm:w-60 min-w-0">
+                <span className="hidden sm:inline text-muted-foreground font-normal whitespace-nowrap">Colour by</span>
+                <select aria-label="Colour by" className="h-11 w-full min-w-0 px-2 text-sm font-medium bg-input-background border border-border rounded-lg" value={layer ?? ''} onChange={(e) => patch({ layer: (e.target.value || null) as MetricId | null })}>
                   <option value="">How well the budget covers it</option>
                   {shownMetrics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                 </select>
               </label>
-              <div role="group" aria-label="Month of travel" className="grid grid-cols-12 w-full sm:w-auto rounded-lg bg-muted p-1">
+              {facts?.climate && (
+                <button
+                  type="button" aria-pressed={warmAndDry} title="Average highs of 22 to 31°C and at most 8 wet days that month, within your budget"
+                  onClick={() => {
+                    const { warm: _warm, wet: _wet, ...others } = ranges;
+                    patchFilters({ verdicts: warmAndDry ? ALL_VERDICTS : [true, true, false, false] },
+                      { ranges: warmAndDry ? others : { ...others, ...WARM_AND_DRY }, layer: warmAndDry ? null : 'warm' });
+                  }}
+                  className="flex items-center gap-2 h-11 px-3 text-sm! whitespace-nowrap rounded-lg border border-border bg-card hover:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white"
+                >
+                  <Sun className="size-4" /> Warm and dry
+                </button>
+              )}
+              <div role="group" aria-label="Month of travel" className="grid grid-cols-12 w-full sm:w-auto sm:ml-auto rounded-lg bg-muted p-1">
                 {MONTHS.map((name, k) => (
                   <button
                     key={name} type="button" aria-label={name} aria-pressed={monthOf(trip.start) === k + 1} onClick={() => toMonth(k + 1)}
-                    className="h-9 sm:w-10 text-sm! rounded-md font-normal! aria-pressed:bg-card aria-pressed:shadow-sm aria-pressed:font-semibold! hover:bg-card/60"
+                    className="h-9 sm:w-9 xl:w-10 text-sm! rounded-md font-normal! aria-pressed:bg-card aria-pressed:shadow-sm aria-pressed:font-semibold! hover:bg-card/60"
                   >
                     <span className="sm:hidden">{name[0]}</span><span className="hidden sm:inline">{name.slice(0, 3)}</span>
                   </button>
@@ -299,7 +318,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
             {card && pickedOnMap && <div className="lg:hidden rise-in border border-border rounded-lg overflow-hidden">{card}</div>}
             <Legend counts={counts} verdicts={verdicts} coloured={!layer} onChange={(v) => patchFilters({ verdicts: v })} />
             {measured && spreads && (
-              <div className={`grid grid-cols-2 ${measured.by.length > 5 ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-x-5 gap-y-4 pt-1`} role="group" aria-label="How the cities spread. Drag across a chart to keep a stretch.">
+              <div className={`grid grid-cols-2 ${measured.by.length > 5 ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-x-5 gap-y-4 pt-1`} role="group" data-moving={live !== calm || undefined} aria-label="How the cities spread. Drag across a chart to keep a stretch.">
                 {measured.by.map(({ m, axis, all }, k) => (
                   <Spread
                     key={m.id} metric={m} axis={axis} all={all} kept={spreads[k].counts} unknown={spreads[k].unknown} range={ranges[m.id]}
@@ -311,7 +330,7 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     }}
                     budget={m.id === 'total' ? along(axis, budgetUsd) : null}
                     marks={[...new Set([...picks, selected])].filter((i) => i >= 0 && i !== origin && !Number.isNaN(measured.values[m.id][i]))
-                      .map((i) => ({ at: axis.whole ? (measured.values[m.id][i] + 0.5) / axis.bins : along(axis, measured.values[m.id][i]), strong: i === selected }))}
+                      .map((i) => ({ at: along(axis, measured.values[m.id][i] + (axis.whole ? 0.5 : 0)), strong: i === selected }))}
                     onRange={(range) => setRange(m.id, range)} onPaint={() => patch({ layer: layer === m.id ? null : m.id })}
                   />
                 ))}
@@ -376,6 +395,9 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground"><strong className="text-foreground">Cost only.</strong> Safety, visas and flight routes are not checked. Some places listed are unsafe to visit.</p>
+                {(layer === 'warm' || layer === 'wet') && (
+                  <p className="text-xs text-muted-foreground"><strong className="text-foreground">Hilly</strong> means a rough figure: nearby squares differ by 5°C or more, so the city may be much warmer or colder.</p>
+                )}
                 {sort === 'overlooked' && (
                   <p className="text-xs text-muted-foreground">Under a million people, not the country’s biggest city, well-reported prices. Ordered by trip cost against the 300 cities at the nearest distance.</p>
                 )}
@@ -388,7 +410,18 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
                     detail={pickedOnMap ? null : card}
                   />
                 )}
-                {calm && shown === 0 && (
+                {calm && shown === 0 && warmAndDry && (
+                  <p className="p-6 text-sm text-center text-muted-foreground">
+                    Nowhere here is that warm and dry in {MONTHS[monthOf(trip.start) - 1]} for this budget.{' '}
+                    <button
+                      type="button" className="text-sm! underline underline-offset-4 text-foreground"
+                      onClick={() => { const { warm: _warm, wet: _wet, ...others } = ranges; setLimit(PAGE); patch({ ranges: others, sort: 'warm' }); }}
+                    >
+                      Show the warmest you can afford
+                    </button>
+                  </p>
+                )}
+                {calm && shown === 0 && !warmAndDry && (
                   <p className="p-6 text-sm text-center text-muted-foreground">No city matches. Raise the budget, or clear a filter or a chart.</p>
                 )}
               </div>
@@ -408,7 +441,14 @@ export function ExploreApp({ today, initialOrigin, unknownOrigin }: ExploreAppPr
           modelled fares. Currency uses fixed reference rates as of {FX.asOf}. Transport is modelled as a flight, even to places
           you could reach by train.
         </p>
-        {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.{facts.climate && ` Weather: ${facts.climate.source}, ${facts.climate.period} averages (${facts.climate.licence}).`}</p>}
+        {facts && <p>World Heritage: cultural sites from Wikidata ({facts.heritage.licence}), as of {facts.heritage.date}. Daylight is calculated.</p>}
+        {facts?.climate && (
+          <p>
+            Weather: {facts.climate.period} averages from CRU TS 4.08, {facts.climate.credit}, under the{' '}
+            <a className="underline underline-offset-2" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">Open Database License</a>.{' '}
+            <a className="underline underline-offset-2" href={CLIMATE_URL} download>Our table made from it</a> is shared under the same licence.
+          </p>
+        )}
         <p>Map: Natural Earth coasts, relief from open Terrain Tiles (Mapzen, AWS; ETOPO1 and GMTED2010), Equal Earth projection.</p>
       </footer>
       <p className="sr-only" role="status">

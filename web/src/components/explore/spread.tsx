@@ -135,7 +135,7 @@ export function Spread({ metric: m, axis, all, kept, unknown, range, colourOf, m
         ))}
       </div>
       <p className="flex justify-between text-[11px] text-muted-foreground tabular-nums pt-1.5" aria-hidden="true">
-        <span>{text(0)}</span><span>{axis.whole ? upper(bins) : `${upper(bins)}${m.unit === 'hours' ? '' : '+'}`}</span>
+        <span>{text(0)}</span><span>{upper(bins)}{m.unit !== 'hours' && m.unit !== 'count' && m.unit !== 'days' && '+'}</span>
       </p>
       {unknown > 0 && <p className="text-[11px] text-muted-foreground">{unknown.toLocaleString('en-GB')} not known{range && ', left out'}</p>}
     </div>

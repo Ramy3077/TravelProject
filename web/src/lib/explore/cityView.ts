@@ -3,6 +3,7 @@ import { computeMaxDays } from '@/lib/engine/afford';
 import { addDays, monthOf, nightsBetween } from '@/lib/engine/date';
 import { estimateTrip } from '@/lib/engine/estimate';
 import type { DataContext, EstimateResult } from '@/lib/engine/types';
+import type { Weather } from './climate';
 import { dayCost, type TripInput } from './compute';
 import { dayOfYear, daylightHours, middleOf } from './daylight';
 import type { CityFacts } from './facts';
@@ -76,7 +77,7 @@ export interface MonthView {
   current: boolean;
 }
 /** The same trip in each month of the year. */
-export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today: string, weather?: { high: number[] | null; wet: number[] | null }): MonthView[] {
+export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today: string, weather: Weather | null = null): MonthView[] {
   const nights = nightsBetween(input.startDate, input.endDate);
   const lat = ctx.getCity(cityId)!.lat;
   return MONTHS.map((_, k) => {
@@ -87,8 +88,8 @@ export function yearOf(input: TripInput, cityId: string, ctx: DataContext, today
       month: k + 1,
       total: estimateTrip({ ...input, startDate, endDate, destinationCityId: cityId }, ctx).breakdown.total.point,
       light: daylightHours(lat, dayOfYear(middleOf(startDate, endDate))),
-      warm: weather?.high?.[k] ?? null,
-      wet: weather?.wet?.[k] ?? null,
+      warm: weather?.high[k] ?? null,
+      wet: weather?.wet[k] ?? null,
       current,
     };
   });

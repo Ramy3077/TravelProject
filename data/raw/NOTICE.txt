@@ -1,0 +1,12 @@
+climate-normals.csv.gz contains information from CRU TS 4.08, made by the Climatic Research Unit,
+University of East Anglia, which is made available under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Any rights in individual contents are licensed under the Database Contents License 1.0:
+https://opendatacommons.org/licenses/dbcl/1-0/
+
+climate-normals.csv.gz is itself a database made from that one, and is shared under the same licence.
+It is separate from the rest of this app's data, which the ODbL does not cover.
+
+Reference: Harris, Osborn, Jones and Lister (2020), Version 4 of the CRU TS monthly high-resolution
+gridded multivariate climate dataset, Scientific Data 7:109, doi 10.1038/s41597-020-0453-3

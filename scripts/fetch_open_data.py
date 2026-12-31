@@ -209,7 +209,7 @@ def main():
     }, indent=2) + "\n")
     print(f"{len(table) - 1:,} land cells, {downloaded / 1e6:.0f} MB downloaded, {time.monotonic() - started:.0f} s")
     print("Now read licenceTextFound in data/raw/sources.json. If the licence is open, write its name in")
-    print("'licence', then run 'npm run build:facts' in web/ and commit data/raw and the changed JSON.")
+    print("'licence', then run 'npm run build:climate' in web/ and commit data/raw and the changed JSON.")
 
 
 if __name__ == "__main__":

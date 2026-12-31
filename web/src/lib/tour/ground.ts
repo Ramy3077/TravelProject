@@ -4,15 +4,31 @@ import type { CostRange, Tier } from '@/lib/engine/types';
 import type { Mode } from './types';
 
 // Travel between cities. The engine only prices return flights, so ground travel
-// needs its own model. Every number here is an assumption we chose, not a
-// surveyed fare or a timetable, and the page says so. No operator is implied:
-// the model cannot know whether a direct train or coach exists.
+// needs its own model. The fares are assumptions we chose. The speeds are fitted
+// to published journey times (scripts/journey-times.json, `npm run bench:ground`)
+// but are still one average per area, not a timetable, and the page says so. No
+// operator is implied: the model cannot know whether a direct service exists.
+
+/** Areas with different typical speeds. Drawn by geography, not by how well they fit. */
+export type Area = 'west' | 'southEast' | 'other';
+const AREAS: Record<Exclude<Area, 'other'>, readonly string[]> = {
+  west: ['AT', 'BE', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'LU', 'NL'],
+  southEast: ['AL', 'BA', 'BG', 'GR', 'HR', 'MD', 'ME', 'MK', 'RO', 'RS', 'SI', 'XK'],
+};
+export const areaOf = (iso2: string): Area =>
+  AREAS.west.includes(iso2) ? 'west' : AREAS.southEast.includes(iso2) ? 'southEast' : 'other';
+
+/** Average speed over the modelled distance, stops and changes included. */
+const KMH: Record<'train' | 'coach', Record<Area, number>> = {
+  train: { west: 125, other: 85, southEast: 50 },
+  coach: { west: 75, other: 75, southEast: 50 },
+};
 
 export const GROUND = {
   /** Roads and rails are longer than the shortest way over land. */
   detour: 1.2,
-  train: { base: 9, perKm: 0.13, kmh: 130, overheadHours: 0.75 },
-  coach: { base: 5, perKm: 0.06, kmh: 70, overheadHours: 0.75 },
+  train: { base: 9, perKm: 0.13, kmh: KMH.train, overheadHours: 0.75 },
+  coach: { base: 5, perKm: 0.06, kmh: KMH.coach, overheadHours: 0.75 },
   /** Fare multiplier on trains: advance ticket, standard, first class. */
   trainTier: { budget: 0.85, balanced: 1, comfort: 1.5 } as Record<Tier, number>,
   /** Longest ground journey offered, door to door. */
@@ -56,15 +72,21 @@ export function flightHop(distanceKm: number, travellers: number, tier: Tier, se
   };
 }
 
-function groundHop(mode: 'train' | 'coach', overlandKm: number, travellers: number, tier: Tier): Hop {
+/** Hours on board. Between two areas, half the way is taken at each one's speed. */
+export function hoursOnBoard(mode: 'train' | 'coach', overlandKm: number, from: string, to: string): number {
+  const { kmh } = GROUND[mode];
+  return ((overlandKm * GROUND.detour) / 2) * (1 / kmh[areaOf(from)] + 1 / kmh[areaOf(to)]);
+}
+
+function groundHop(mode: 'train' | 'coach', o: { overlandKm: number; from: string; to: string; travellers: number; tier: Tier }): Hop {
   const m = GROUND[mode];
-  const km = overlandKm * GROUND.detour;
-  const fare = (m.base + m.perKm * km) * (mode === 'train' ? GROUND.trainTier[tier] : 1);
+  const km = o.overlandKm * GROUND.detour;
+  const fare = (m.base + m.perKm * km) * (mode === 'train' ? GROUND.trainTier[o.tier] : 1);
   return {
     mode,
     km: Math.round(km),
-    hours: m.overheadHours + km / m.kmh,
-    cost: rangeFrom(fare * travellers, GROUND.low, GROUND.high, 'low'),
+    hours: m.overheadHours + hoursOnBoard(mode, o.overlandKm, o.from, o.to),
+    cost: rangeFrom(fare * o.travellers, GROUND.low, GROUND.high, 'low'),
   };
 }
 
@@ -80,13 +102,14 @@ export function bestHop(o: {
   tier: Tier;
   season: number;
   fly: boolean;
-  /** False when no passenger train crosses the border between the two. */
-  train?: boolean;
+  /** Countries at each end: they set the speed, and whether a train crosses. */
+  from: string;
+  to: string;
 }): Hop | null {
   const options: Hop[] = [];
   if (o.overlandKm > 0) {
-    if (o.train !== false) options.push(groundHop('train', o.overlandKm, o.travellers, o.tier));
-    options.push(groundHop('coach', o.overlandKm, o.travellers, o.tier));
+    if (trainsCross(o.from, o.to)) options.push(groundHop('train', o));
+    options.push(groundHop('coach', o));
   }
   const allowed = options.filter((h) => h.hours <= GROUND.maxHours);
   if (o.fly) allowed.push(flightHop(o.distanceKm, o.travellers, o.tier, o.season));

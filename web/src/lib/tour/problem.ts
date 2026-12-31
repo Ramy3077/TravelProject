@@ -8,7 +8,7 @@ import { seasonality } from '@/lib/engine/seasonality';
 import { TIERS } from '@/lib/engine/tiers';
 import type { CityRecord, CostRange, DataContext, LivingCostLine, Tier } from '@/lib/engine/types';
 import tourJson from '@/lib/data/generated/tour.json';
-import { bestHop, trainsCross, type Hop } from './ground';
+import { bestHop, type Hop } from './ground';
 import { MIN_APART_KM, matchOf } from './objective';
 import type { TourCity, TourSettings } from './types';
 
@@ -119,7 +119,8 @@ export function homeHop(p: Pick<Problem, 'settings' | 'origin' | 'cities'>, i: n
     tier: s.tier,
     season: seasonality(monthOf(s.start), c.lat).multiplier,
     fly: true,
-    train: trainsCross(p.origin.iso2, c.iso2),
+    from: p.origin.iso2,
+    to: c.iso2,
   })!;
 }
 
@@ -133,7 +134,8 @@ export function stopHop(p: Pick<Problem, 'settings' | 'cities'>, i: number, j: n
     tier: s.tier,
     season: seasonality(monthOf(s.start), b.lat).multiplier,
     fly: s.fly,
-    train: trainsCross(a.iso2, b.iso2),
+    from: a.iso2,
+    to: b.iso2,
   });
 }
 

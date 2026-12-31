@@ -61,7 +61,7 @@ describe('ground travel', () => {
   it('never offers a ground journey longer than the limit, and never a flight unless allowed', () => {
     for (let km = 50; km <= 1100; km += 50) {
       for (const tier of ['budget', 'balanced', 'comfort'] as const) {
-        const hop = bestHop({ distanceKm: km, overlandKm: km, travellers: 2, tier, season: 1, fly: false });
+        const hop = bestHop({ distanceKm: km, overlandKm: km, travellers: 2, tier, season: 1, fly: false, from: 'FR', to: 'DE' });
         if (hop) {
           expect(hop.mode).not.toBe('flight');
           expect(hop.hours).toBeLessThanOrEqual(GROUND.maxHours);
@@ -69,6 +69,6 @@ describe('ground travel', () => {
         }
       }
     }
-    expect(bestHop({ distanceKm: 300, overlandKm: 0, travellers: 1, tier: 'budget', season: 1, fly: false })).toBeNull();
+    expect(bestHop({ distanceKm: 300, overlandKm: 0, travellers: 1, tier: 'budget', season: 1, fly: false, from: 'FR', to: 'DE' })).toBeNull();
   });
 });

@@ -45,6 +45,7 @@ npm run build        # production build (does NOT need the source CSVs)
 npm run fetch:cpi    # World Bank CPI → scripts/cpi-factors.json (committed)
 npm run build:map    # Natural Earth → src/lib/data/generated/world.json (committed)
 npm run build:tour   # overland distances + map → src/lib/data/generated/tour.json, public/tour/europe.svg (committed)
+npm run bench:ground   # modelled ground times vs published ones (fits on one set, reports on a held-out set)
 npm run bench:tour -- small 1   # optimiser vs brute force (`full 1` = vs a much wider search)
 npm run build:data   # worker/data/*.csv → src/lib/data/generated/*.json (committed)
 ```
@@ -95,7 +96,8 @@ Multi-city European trips, planned in a web worker. Read `docs/grand-tour.md` be
 
 - `lib/tour/objective.ts` states what "best" means; `optimise.ts` searches; `exact.ts` is brute force, for tests and
   the benchmark only. Keep the objective, the page's notes (`components/tour/notes.tsx`) and the doc in step.
-- Every city cost and flight comes from `lib/engine`. Only ground travel is new (`ground.ts`), and it is an assumption:
+- Every city cost and flight comes from `lib/engine`. Only ground travel is new (`ground.ts`): fares are assumptions, and speeds per area are
+  fitted to `scripts/journey-times.json`. Never tune them to the held-out routes there. It is an estimate:
   never present it as a timetable, an operator or a quoted fare.
 - The search is deterministic, because a shared link re-plans on load. Do not add randomness or a time limit.
 - Tests must keep proving that budget and days are never exceeded (`test/tour`).

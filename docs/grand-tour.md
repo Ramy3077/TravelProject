@@ -12,7 +12,7 @@ Each city gets a match from 0 to 1: the average of the things the traveller tick
 | Cheap days | the engine's cost per person per day |
 | New countries | each country on the route, counted once |
 
-The match is then weighed by how well known the place is, on a scale we call renown: half is Natural Earth's map rank for the city (how early an atlas names it), half is the number of cultural UNESCO World Heritage sites in the city's own country that are within 12 km, or that name the city and are within 60 km (the point given for Prague's is 14 km out). An unknown city keeps 5% of its match. Renown is not a rating: it says a place is famous, not that a visit is good. The best city then counts as 1.
+The match is then weighed by how well known the place is, on a scale we call renown: `((9 − rank) / 7)²`, where rank is Natural Earth's map rank, from 0 (London) to 10 (a town only a local map names). An unknown city keeps 5% of its match. Renown is not a rating: it says a place is on the map, not that a visit is good. The best city then counts as 1.
 
 A trip scores the sum of `match × (1 − e^(−nights/τ))`, plus up to 0.2 for each new country if ticked, and loses:
 
@@ -39,19 +39,39 @@ The first planner's default trip was Barcelona, Marseille, Genoa, Antwerp, Kiel,
 
 `npm run audit:tour` runs them over 36 varied requests; `-- held-out` runs 36 more that were not looked at until the weights were final.
 
-| Best match passes all five | Before | After |
+| Pass all five | First planner | Now |
 |---|---|---|
-| The 36 used while adjusting | 3 | 32 |
-| The held-out requests (35 have a trip in budget) | 2 | 29 |
+| Best match, the 36 used while adjusting | 3 | 34 |
+| Best match, held out (35 have a trip in budget) | 2 | 29 |
+| All three offers, the 36 used while adjusting | 16 of 108 | 97 of 108 |
+| All three offers, held out | 9 of 104 | 91 of 104 |
 
-Counting all three offers, 16 of 108 became 87, and on the held-out set 9 of 104 became 88. No trip in either set went over its budget or days. The default is now Barcelona, Nice, Rome, Naples.
+No trip in either set went over its budget or days. The default is now Marseille, Montpellier, Perpignan, Barcelona.
 
 Read those numbers with care:
 
-- The planner is now rewarded for much of what the checks measure, so a high score is partly by design. The held-out set is the fairer figure.
-- The fifth check was added late, after "Athens for 13 nights" passed the first four. The old planner was marked again with it.
-- The four misses are close: 1.13 against 1.1 for backtracking, for instance.
-- The second and third offers must avoid the first one's cities, so they are weaker. The default's second is Helsinki and Turku.
+- The planner is rewarded for much of what the checks measure, so a high score is partly by design. The held-out set is the fairer figure.
+- The fifth check was added late, after "Athens for 13 nights" passed the first four. The first planner was marked again with it.
+- "Known places" is judged by the same map rank the planner uses. The next section marks it against a second source.
+
+### Why there is no World Heritage count
+
+Until 31 December 2026 half of renown was the number of cultural UNESCO World Heritage sites near a city. The counts came from an npm package whose licence was contradictory (Elastic License 2.0 in one file, ISC in another), so they are gone. Wikidata (CC0) would be a clean replacement, but neither it nor UNESCO's own site could be reached from where this was done, and no package with a clear licence had the data.
+
+That cost quality. Marked on the old scale, which still counted heritage sites:
+
+| Pass all five, old scale | With heritage | Without |
+|---|---|---|
+| First, second, third offer: the 36 used while adjusting | 32, 33, 22 | 29, 32, 23 |
+| First, second, third offer: held out (35, 35, 34) | 29, 31, 28 | 24, 27, 24 |
+
+What it looks like: the default trip was Barcelona, Nice, Rome, Naples. Small famous towns such as Granada, Verona and Dubrovnik count for less, and places with a prominent spot on the map, such as Kristiansand, count for more. The curve was squared after trying four shapes on the first set only. The head start for a changed trip went from 0.35 to 0.45, because skipping one city had begun to replace the whole trip more often (12 of 147 skips, now 7; 6 of 149 before).
+
+To put it back: ask Wikidata for items with a World Heritage ID (P757) and coordinates (P625), count per city in `scripts/build-renown.ts`, and record the date and the licence there.
+
+### Two offers when the third is weak
+
+The third trip must avoid every city in the first two, so it is often the poorest. When it fails any of the five checks, the page says there are only two. That happens for 6 of the 36 requests, and 3 of the 34 held-out ones with a third trip. A link to a third trip still opens it.
 
 ## How it searches
 
@@ -61,12 +81,23 @@ The search is fast, not a proof. Results from `npm run bench:tour`:
 
 | Compared with | Cases | Best found | Mean loss | Worst loss |
 |---|---|---|---|---|
-| Brute force, small cases (seeds 1, 2) | 383 | 380 (99%) | 0.1% | 19% |
-| A much wider search, all cities (seeds 1 to 3) | 76 | 69 (91%) | 1.4% | 70% |
+| Brute force, small cases (seeds 1, 2) | 337 | 335 (99%) | 0.05% | 10% |
+| A much wider search, all cities (seeds 1 to 3) | 96 | 89 (93%) | 0.5% | 32% |
 
-The worst small case used to lose 108%: on a tight budget the labels kept per city were the dear ones, and the affordable trip was dropped. When the best trip scores below zero the search now runs again, wider. The 70% is a trip of more than 14 nights with flights, where only two labels are kept to save time; eight roughly halved the average loss there but more than doubled the search time. In 67 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
+The worst small case used to lose 108%: on a tight budget the labels kept per city were the dear ones, and the affordable trip was dropped. When the best trip scores below zero the search now runs again, wider. On trips of more than 14 nights with flights only two labels are kept to save time, and an earlier version lost 70% on one of them; eight labels roughly halved the average loss there but more than doubled the search time. In 62 more small cases both agree that nothing fits. The wider search is not exact either, so the second row is a lower bound on the loss. The number of full-size cases depends on the machine's speed.
 
-One full-size search typically takes about 60 ms, and took 1.4 s at worst with three benchmarks running at once. A page load needs up to three plus the bends. The default three trips take about 0.4 s in Node, and the longest trips with flights about 2.5 s.
+One full-size search typically takes about 35 ms, and took 0.7 s at worst with five benchmarks running at once.
+
+The page does not wait for all three trips. The worker sends the chosen one as soon as it has it, then the others, and drops the rest if a newer request comes in. Until then the page says which step it is on. The search also skips moves that cannot win before trying them (checked to give the same trips on 72 requests, with changes made to each), and moving the budget reuses the table of journeys. With the whole browser on one shared core, about a quarter of its speed:
+
+| Two runs each | Before | Now |
+|---|---|---|
+| Default trip: planning until it shows | 1.4 to 1.7 s | 0.9 s |
+| Default trip: from opening the page | 2.6 to 3.0 s | 2.7 s |
+| 31 days with flights: planning until it shows | 4.3 to 5.0 s | 2.6 s |
+| 31 days with flights: from opening the page | 5.7 to 6.3 s | 4.2 to 4.4 s |
+
+On the default trip most of the wait is now loading the page and the city data. All three offers of the 31-day trip take longer than before in this test (8.8 s against about 6), because the map is already moving on the same core.
 
 ## How close the ground times are
 
@@ -102,7 +133,7 @@ Routes, quoted times and links are in `web/scripts/journey-times.json`.
 - **No trains across four countries' borders.** Albania, North Macedonia, Kosovo and Greece have no regular international passenger trains (checked December 2026), so journeys there go by coach. Elsewhere the model is generous: it offers a train wherever there is a way over land, and it looks only at the two ends, not the countries between.
 - **Distances follow land.** They come from the shortest path over a 6 km land grid, with the Channel Tunnel, the Danish and Swedish bridges and the Messina train ferry added by hand. Other ferries are missing, so islands are reached by air.
 - **Flights use the engine's fare,** half the return each way.
-- **Bending keeps the trip recognisable.** Cities already on the route get a head start of 0.35 in match. Without it, skipping one city replaced the whole trip.
+- **Bending keeps the trip recognisable.** Cities already on the route get a head start of 0.45 in match. Without it, skipping one city replaced the whole trip.
 - **A hand-made order wins.** All its cities stay if the budget allows, and a leg with no ground route is flown.
 - **Links hold the choices, not the result.** A link gives the same trip until the data or the model changes.
 - **Left out:** Russia, Belarus, Ukraine and Transnistria, because of the war and official warnings. Two bad rows in the source data (Aves and Vila Nova de Gaia) are dropped and one population (Tilburg) corrected in `build-tour.ts`.

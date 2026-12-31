@@ -133,7 +133,7 @@ export function planTrip(p: Problem, ctx: DataContext, bends: Bends, avoid: Read
       if (bans.has(i)) return false;
       if (pins.includes(i)) return true;
       // Never suggest a city priced from a world average, one in a country with a travel warning, or the traveller's own.
-      return (ctx.adviceClear?.(p.cities[i].iso2) ?? true) && !avoid.has(i) && p.cities[i].coverage !== 'global-fallback' && !isHome(p.origin, p.cities[i]);
+      return (ctx.adviceClear?.(p.cities[i]) ?? true) && !avoid.has(i) && p.cities[i].coverage !== 'global-fallback' && !isHome(p.origin, p.cities[i]);
     });
 
   const rules: Rules = {

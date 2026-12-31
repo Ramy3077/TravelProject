@@ -163,8 +163,8 @@ export interface DataContext {
   /** All cities that have city-level cost data — used to find cheaper nearby
    *  destinations for the affordability levers. */
   costCities(): CityRecord[];
-  /** False when the UK government warns against travel to any part of the country, or we hold no advice for it. */
-  adviceClear?(iso2: string): boolean;
+  /** False when the UK government warns against travel to any part of the city's country, or we hold no advice for it. */
+  adviceClear?(city: Pick<CityRecord, 'iso2' | 'country' | 'lat'>): boolean;
   /** Whether an airport with scheduled flights is near enough to suggest flying there. */
   airportNear?(cityId: string): boolean;
   meta(): DatasetMeta;

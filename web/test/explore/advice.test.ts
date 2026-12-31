@@ -5,7 +5,7 @@ import { allCities, repository } from '@/lib/data/repository';
 import { assessAffordability } from '@/lib/engine/afford';
 import { addDays } from '@/lib/engine/date';
 import { haversineKm } from '@/lib/engine/distance';
-import { AIR_KM, adviceFor, airText, airportNear, staleDays, suggestable } from '@/lib/explore/advice';
+import { AIR_KM, adviceFor, advicePlace, airText, airportNear, staleDays, suggestable } from '@/lib/explore/advice';
 import { estimateAll, verdictCodes } from '@/lib/explore/compute';
 import type { BakedFacts, CityFacts } from '@/lib/explore/facts';
 import { failures, metricValues, overlooked, passing } from '@/lib/explore/metrics';
@@ -26,7 +26,7 @@ const at = (name: string, iso2: string) => allCities.findIndex((c) => c.name ===
 const level = (name: string, iso2: string) => adviceFor(facts.advice, allCities[at(name, iso2)]).level;
 // Straight from the source file, so the baked copy cannot vouch for itself.
 const row = new Map(advice.countries.map((c) => [c.name, c.alertStatus]));
-const warned = (i: number) => (row.get(adviceName(allCities[i].country)) ?? ['no row']).length > 0;
+const warned = (i: number) => (row.get(adviceName(advicePlace(allCities[i]).country)) ?? ['no row']).length > 0;
 
 describe('travel advice', () => {
   it('reads each kind of warning, and does not guess which part', () => {
@@ -35,6 +35,17 @@ describe('travel advice', () => {
     const egypt = adviceFor(facts.advice, allCities[at('Cairo', 'EG')]);
     expect(egypt.text).toContain('We do not know whether Cairo is in one of them');
     expect(egypt.url).toBe('https://www.gov.uk/foreign-travel-advice/egypt');
+  });
+  it('files Western Sahara under its own page, not Morocco’s', () => {
+    for (const name of ['Laayoune', 'Ad Dakhla']) {
+      const i = at(name, 'MA');
+      const a = adviceFor(facts.advice, allCities[i]);
+      expect([a.level, a.url]).toEqual(['parts', 'https://www.gov.uk/foreign-travel-advice/western-sahara']);
+      expect(a.text).toContain('parts of Western Sahara');
+      expect(suggestable(facts, allCities, 'clear')[i]).toBe(0);
+      expect(repository.adviceClear!(allCities[i])).toBe(false);
+    }
+    expect([level('Guelmim', 'MA'), level('Agadir', 'MA')]).toEqual(['none', 'none']);
   });
   it('treats no row, and a warning in new words, as not checked rather than safe', () => {
     expect(level('San Juan', 'PR')).toBe('unchecked');

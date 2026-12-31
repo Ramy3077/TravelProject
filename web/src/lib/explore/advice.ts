@@ -21,9 +21,21 @@ export interface Advice {
   updated: string | null;
 }
 
+type Place = Pick<CityRecord, 'iso2' | 'country' | 'lat'>;
+
+/**
+ * Where the advice for a city is filed. The city list puts Western Sahara (south of 27°40'N) under
+ * Morocco, but GOV.UK has a page for each, and only one of them carries a warning.
+ */
+export const advicePlace = (c: Place): { key: string; country: string } =>
+  c.iso2 === 'MA' && c.lat < 27.6667 ? { key: 'EH', country: 'Western Sahara' } : { key: c.iso2, country: c.country };
+
 /** The rules as the engine and Grand Tour ask them. The UK does not advise on itself, which there is no reason to leave Leeds out of a trip from London. */
 export const adviceRules = (facts: BakedFacts, indexOf: (id: string) => number | undefined) => ({
-  adviceClear: (iso2: string): boolean => iso2 === 'GB' || (Object.hasOwn(facts.advice.by, iso2) && facts.advice.by[iso2][0].length === 0),
+  adviceClear: (city: Place): boolean => {
+    const { key } = advicePlace(city);
+    return key === 'GB' || (Object.hasOwn(facts.advice.by, key) && facts.advice.by[key][0].length === 0);
+  },
   airportNear: (id: string): boolean => {
     const i = indexOf(id);
     return i !== undefined && airportNear(facts, i);
@@ -38,25 +50,26 @@ const KNOWN: Record<string, readonly [part: 0 | 1, all: 0 | 1]> = {
   avoid_all_but_essential_travel_to_parts: [1, 0],
 };
 
-export function adviceFor(table: BakedFacts['advice'], city: Pick<CityRecord, 'iso2' | 'country' | 'name'>): Advice {
-  const row = Object.hasOwn(table.by, city.iso2) ? table.by[city.iso2] : undefined;
+export function adviceFor(table: BakedFacts['advice'], city: Place & Pick<CityRecord, 'name'>): Advice {
+  const { key, country } = advicePlace(city);
+  const row = Object.hasOwn(table.by, key) ? table.by[key] : undefined;
   const unchecked = (text: string): Advice => ({ level: 'unchecked', short: 'travel advice not checked', text, url: row ? `${INDEX}/${row[2]}` : INDEX, updated: row?.[1] ?? null });
   if (city.iso2 === 'GB') return unchecked('The UK government gives no travel advice for the UK itself, so it is not checked.');
-  if (!row) return unchecked(`We hold no UK travel advice for ${city.country}, so it is not checked.`);
+  if (!row) return unchecked(`We hold no UK travel advice for ${country}, so it is not checked.`);
   const [warnings, updated, slug] = row;
   // A warning in words we do not know is still a warning.
-  if (warnings.some((w) => !Object.hasOwn(KNOWN, w))) return unchecked(`The UK government has a warning for ${city.country} that we could not read.`);
+  if (warnings.some((w) => !Object.hasOwn(KNOWN, w))) return unchecked(`The UK government has a warning for ${country} that we could not read.`);
   const url = `${INDEX}/${slug}`;
-  if (warnings.length === 0) return { level: 'none', short: '', text: `The UK government has no warning against travel to ${city.country}.`, url, updated };
+  if (warnings.length === 0) return { level: 'none', short: '', text: `The UK government has no warning against travel to ${country}.`, url, updated };
   const kinds = warnings.map((w) => KNOWN[w]);
   const whole = kinds.filter(([part]) => !part);
   const all = (whole.length ? whole : kinds).some(([, every]) => every);
   const what = all ? 'all travel' : 'all but essential travel';
   return whole.length
-    ? { level: 'whole', short: `UK advises against ${what}`, text: `The UK government advises against ${what} to ${city.country}.`, url, updated }
+    ? { level: 'whole', short: `UK advises against ${what}`, text: `The UK government advises against ${what} to ${country}.`, url, updated }
     : {
       level: 'parts', short: 'UK warning: some regions',
-      text: `The UK government advises against ${what} to parts of ${city.country}. We do not know whether ${city.name} is in one of them: check the page.`,
+      text: `The UK government advises against ${what} to parts of ${country}. We do not know whether ${city.name} is in one of them: check the page.`,
       url, updated,
     };
 }
@@ -69,8 +82,9 @@ export const airportNear = (facts: BakedFacts, i: number): boolean => facts.air[
 export function suggestable(facts: BakedFacts, cities: readonly CityRecord[], allow: AdviceFilter): Uint8Array {
   const level = new Map<string, AdviceLevel>();
   return Uint8Array.from(cities, (c, i) => {
-    if (!level.has(c.iso2)) level.set(c.iso2, adviceFor(facts.advice, c).level);
-    const l = level.get(c.iso2)!;
+    const { key } = advicePlace(c);
+    if (!level.has(key)) level.set(key, adviceFor(facts.advice, c).level);
+    const l = level.get(key)!;
     return (l === 'none' || (l === 'parts' && allow === 'parts')) && airportNear(facts, i) ? 1 : 0;
   });
 }
